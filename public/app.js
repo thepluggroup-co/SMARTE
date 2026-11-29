@@ -11,6 +11,7 @@ const MESSAGES = {
   session_complete: "Cette session est complète.",
   session_fermee: "Cette session n'accepte plus d'inscriptions.",
   existe_deja: "Cet élément existe déjà.",
+  deja_inscrit: "Cette personne est déjà inscrite à cette session.",
   reference_obligatoire: "Indiquez la référence de la transaction.",
   taxe_non_autorisee: "Seul un superviseur peut changer la taxe sur une vente.",
   reajustement_en_attente: "Un réajustement attend déjà une décision pour ce produit.",
@@ -107,7 +108,7 @@ const MESSAGES = {
   resultat_non_rattachable: "Ce résultat clé n'est pas de votre branche ou n'est plus en cours.",
   fichier_illisible: "Ce fichier ne peut pas être lu. Enregistrez-le au format Excel (.xlsx) ou CSV, puis réessayez.",
   quantite_superieure_a_lexpedie: "La quantité reçue dépasse ce qui a été expédié.",
-  motif_ecart_obligatoire: "Indiquez le motif de l'écart entre l'expédié et le reçu.",
+  motif_ecart_obligatoire: "Indiquez le motif de l'écart.",
   transfert_non_expedie: "Le transfert doit d'abord être expédié.",
   transfert_deja_traite: "Ce transfert a déjà été traité.",
   deja_decide: "Ce réajustement a déjà été traité.",
@@ -896,7 +897,7 @@ async function ecranSessions({ periodeChoisie = contexteSessions.periode, messag
           entiteId: gta.id, code: v.code.trim(), nom: v.nom.trim(), planPaiement: plan,
           seuilPresence: Number(v.seuil),
         });
-        ecranSessions();
+        ecranSessions({ message: `Programme ${v.nom.trim()} créé.` });
       }, [
         h("div", { class: "grille" },
           champ("Nom du programme", { name: "nom", required: true }),
@@ -928,7 +929,7 @@ function formProgramme(p) {
       nom: v.nom.trim(), seuilPresence: Number(v.seuil),
       planPaiement: lignesPlan(v.plan, "jours_apres_debut", Number),
     });
-    ecranSessions();
+    ecranSessions({ message: `Programme ${v.nom.trim()} modifié.` });
   }, [
     champ("Nom", { name: "nom", value: p.nom, required: true }),
     champ("Présence minimale pour le certificat (%)", { name: "seuil", type: "number", min: 0, max: 100, value: p.seuil_presence, required: true }),
@@ -1000,7 +1001,9 @@ async function ecranSession(id, message) {
       telephone: v.telephone.trim() || undefined, email: v.email.trim() || undefined,
     };
     const inscrire = async (tiersId) => {
-      await api("POST", `/sessions/${id}/inscriptions`, { tiersId });
+      await api("POST", `/sessions/${id}/inscriptions`, { tiersId }).catch((e) => {
+        throw e.code === "existe_deja" ? Object.assign(new Error(), { code: "deja_inscrit" }) : e;
+      });
       ecranSession(id, `${corps.nom} est inscrit.`);
     };
     try {

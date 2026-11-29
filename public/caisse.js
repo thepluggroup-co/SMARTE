@@ -227,10 +227,10 @@ async function ecranCaisse(message) {
         l.remise ? `remise ${l.remise.type === "pct" ? `${l.remise.valeur} %` : fcfa(l.remise.valeur)}` : null, l.series?.length ? `série : ${l.series.join(", ")}` : null].filter(Boolean).join(" · "))))
       : [h("p", { class: "discret-texte" }, "Panier vide. Touchez un article, cherchez-le ou scannez son code.")]));
     const g = montantRemiseGlobale();
-    zoneTotaux.replaceChildren(
+    zoneTotaux.replaceChildren(...[
       g ? h("div", { class: "ligne" }, h("span", {}, "Sous-total"), h("span", {}, fcfa(sousTotal()))) : null,
       g ? h("div", { class: "ligne" }, h("span", {}, `Remise sur la vente${remiseGlobale.type === "pct" ? ` (${remiseGlobale.valeur} %)` : ""}`), h("span", {}, `− ${fcfa(g)}`)) : null,
-      h("div", { class: "ligne caisse-total" }, h("span", {}, "Total"), h("b", {}, fcfa(total()))));
+      h("div", { class: "ligne caisse-total" }, h("span", {}, "Total"), h("b", {}, fcfa(total())))].filter(Boolean));
   };
   const ajouter = (p, q = 1) => {
     const l = panier.get(p.id) || { p, q: 0 };

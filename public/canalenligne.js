@@ -75,7 +75,7 @@ function carteCommandeWeb(c, gere, actualiser) {
         await actualiser(avis);
       };
       const livraison = [MODES_WEB[d.mode_livraison], d.zone, d.point_relais, d.adresse].filter(Boolean).join(" · ");
-      detail.replaceChildren(
+      detail.replaceChildren(...[
         h("p", {}, `${d.client} · ${d.telephone}`),
         h("p", { class: "discret-texte" }, [d.lieu, livraison, MOYENS_WEB[d.moyen_paiement]].filter(Boolean).join(" · ")),
         h("ul", {}, d.lignes.map((l) => h("li", {}, `${l.nom} × ${quantiteFr(l.quantite)} : ${fcfa(l.total_ttc)}`))),
@@ -110,7 +110,7 @@ function carteCommandeWeb(c, gere, actualiser) {
           h("details", {}, h("summary", {}, "Annuler"), formulaire(async (v) => {
             await api("POST", `/commandes-web/${c.id}/annuler`, { motif: v.m.trim() });
             await relire("Commande annulée : le stock est remis en vente.");
-          }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation"))) : null);
+          }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation"))) : null].filter(Boolean));
     } catch (erreur) {
       if (dialogue.open && erreur.code !== "obsolete" && erreur.code !== "expire") {
         detail.replaceChildren(h("p", { class: "erreur", role: "alert" }, texteErreur(erreur)));
