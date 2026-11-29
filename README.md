@@ -8,6 +8,10 @@ Les choix techniques sont expliqués dans [le dossier d'architecture](<docs/Doss
 
 ## Démarrer en local
 
+Pour essayer les deux espaces avec des données fictives sur ce poste Windows, lancer `npm.cmd run apercu` puis ouvrir [SMARTE Démonstration](http://127.0.0.1:3100/?organisation=demo). [Comptes et parcours de démonstration](<docs/Essai local SMARTE.md>)
+
+Pour essayer la boutique GLOMARI avec une copie distincte de SMARTE, suivre le [guide de démarrage et d’intégration](<docs/GLOMARI et SMARTE en local.md>).
+
 Prérequis : Node.js 22 et Docker.
 
 ```bash

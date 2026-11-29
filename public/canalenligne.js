@@ -83,6 +83,7 @@ function carteCommandeWeb(c, gere, actualiser) {
         d.note ? h("p", {}, d.note) : null,
         d.motif ? h("p", { class: "discret-texte" }, `Motif : ${d.motif}`) : null,
         d.colis ? h("p", {}, `Colis ${d.colis.numero} (${d.colis.statut}), à encaisser : ${fcfa(d.colis.a_encaisser)}`) : null,
+        d.reference_glomari ? h("p", { class: "discret-texte" }, "Référence GLOMARI " + d.reference_glomari) : null,
         d.facture ? h("p", {}, `Facture ${d.facture}`) : null,
         (d.paiements || []).length ? h("ul", { class: "discret-texte" }, d.paiements.map((x) => h("li", {},
           `${MOYENS_WEB[x.moyen]} ${x.reference_prestataire} : ${fcfa(x.montant)}, ${PAIEMENTS_WEB[x.statut]}${x.traite_le ? ` le ${dateHeureFr(x.traite_le)}` : ""}`))) : null,
@@ -93,7 +94,14 @@ function carteCommandeWeb(c, gere, actualiser) {
           },
         }, "Terminer la vente")) : null,
         gere && d.statut === "reservee" ? h("div", { class: "actions" },
-          d.moyen_paiement === "a_la_livraison" && !d.colis ? h("button", {
+          d.reference_glomari && d.mode_livraison === "retrait_magasin" && d.moyen_paiement === "a_la_livraison"
+            ? (droits.includes("facturation.encaisser") ? h("details", {}, h("summary", {}, "Encaisser et remettre"),
+              formulaire(async (v) => {
+                const r = await api("POST", "/commandes-web/" + c.id + "/remettre", { montant: Number(v.montant) });
+                await relire("Commande remise. Facture " + r.facture + ".");
+              }, [champ("Montant encaissé en FCFA", { name: "montant", type: "number", min: 1, step: 1, required: true, value: d.total_ttc })],
+              "Confirmer le retrait")) : null)
+            : d.moyen_paiement === "a_la_livraison" && !d.colis ? h("button", {
             onclick: async () => {
               const r = await api("POST", `/commandes-web/${c.id}/confirmer`);
               await relire(`Commande confirmée : colis ${r.colis.numero} créé, à encaisser à la livraison.`);

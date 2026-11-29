@@ -329,6 +329,11 @@ const MESSAGES = {
   mode_livraison_invalide: "Ce mode de livraison n'est pas proposé.",
   commande_non_modifiable: "Cette commande est déjà traitée.",
   confirmation_impossible: "Seule une commande payée à la livraison se confirme ici ; les autres attendent le paiement en ligne.",
+  remise_impossible: "Seule une commande de la boutique GLOMARI encore réservée, en retrait au magasin et payée au retrait, se remet ici.",
+  montant_different: "Le montant encaissé doit être égal au total de la commande.",
+  prix_modifie: "Le prix a changé depuis le panier : vérifiez le nouveau total.",
+  reference_glomari_en_conflit: "Cette référence de la boutique GLOMARI a déjà servi pour une autre commande.",
+  acces_refuse: "Accès refusé.",
   boutique_deja_active: "Une autre branche a déjà sa boutique en ligne ouverte.",
   import_clients_invalide: "Rien n'a été importé : corrigez les lignes ci-dessous (nom vide, téléphone ou e-mail invalide, ou ni téléphone ni e-mail).",
   import_colonnes_clients: "La première ligne du fichier doit contenir la colonne Nom, et Téléphone ou E-mail.",
@@ -507,73 +512,79 @@ function groupesNavigation() {
   return [
     ["Accueil", [
       ["Tableau de bord", ecranTableauDeBord],
-      ["Mon espace", ecranMonEspace],
-      ["Agenda", ecranAgenda, droits.includes("agenda.voir")],
-      ["Tâches", ecranTaches],
     ]],
-    ["Formation", [
+    ["Formation et scolarité", [
       ["Formations", ecranSessions, dansEspace("formation") && droits.includes("formations.voir")],
       ["Cours en ligne", ecranCours, dansEspace("formation") && droits.includes("apprentissage.voir")],
-      ["Mentorat", ecranMentorats, dansEspace("formation") && droits.includes("mentorat.voir")],
-      ["Foundation", ecranFoundation, dansEspace("formation") && droits.includes("foundation.voir")],
-      ["Coaching", ecranCoaching, dansEspace("formation") && droits.includes("coaching.voir")],
       ["Université", ecranUniversite, dansEspace("formation") && droits.includes("universite.voir")],
+      ["Mentorat", ecranMentorats, dansEspace("formation") && droits.includes("mentorat.voir")],
+      ["Coaching", ecranCoaching, dansEspace("formation") && droits.includes("coaching.voir")],
+      ["Foundation", ecranFoundation, dansEspace("formation") && droits.includes("foundation.voir")],
     ]],
-    ["Ventes et commandes", [
-      ["Caisse", ecranCaisse, dansEspace("commerce") && droits.includes("caisse.vendre")],
+    [dansEspace("commerce") ? "Ventes et marketing" : "Marketing et développement", [
       ["Commandes en ligne", ecranCommandesEnLigne, dansEspace("commerce") && droits.includes("facturation.voir")],
       ["Précommandes", ecranPrecommandes, dansEspace("commerce") && (droits.includes("achats.voir") || droits.includes("facturation.voir"))],
+      ["Caisse", ecranCaisse, dansEspace("commerce") && droits.includes("caisse.vendre")],
       ["Mall", ecranMall, dansEspace("commerce") && droits.includes("mall.voir")],
       ["Portail grossiste", ecranPortail, dansEspace("commerce") && droits.includes("facturation.voir") && droits.includes("stocks.voir")],
       ["Vendeurs et gros", ecranReseau, dansEspace("commerce") && droits.includes("reseau.voir")],
-    ]],
-    ["Stocks et achats", [
-      ["Achats", ecranAchats, dansEspace("commerce") && droits.includes("achats.voir")],
-      ["Stocks", ecranStocks, dansEspace("commerce") && droits.includes("stocks.voir")],
-      ["Dépôt-vente", ecranDepotVente, dansEspace("commerce") && (droits.includes("achats.voir") || droits.includes("stocks.voir"))],
-      ["Magasins", ecranMagasins, dansEspace("commerce") && droits.includes("magasins.gerer")],
-      ["Rapports stock et ventes", ecranRapportsStockVentes, dansEspace("commerce") && (droits.includes("stocks.voir") || droits.includes("caisse.superviser"))],
-      ["Rayons et étiquettes", ecranRayons, dansEspace("commerce") && droits.includes("stocks.voir")],
-      ["Entrepôt et importation", ecranLogistique, dansEspace("commerce") && droits.includes("stocks.voir")],
-      ["Points relais", ecranRelais, dansEspace("commerce") && droits.includes("transport.voir")],
-      ["Livraisons", ecranLivraisons, dansEspace("commerce") && droits.includes("transport.voir")],
-    ]],
-    ["Clients et marketing", [
-      ["Clients", ecranClients, droits.includes("crm.voir")],
       ["Prospection", ecranProspection, droits.includes("crm.voir")],
-      ["Promotions", ecranPromotions, droits.includes("catalogue.gerer")],
       ["Marketing", ecranMarketing, droits.includes("marketing.voir")],
+      ["Promotions", ecranPromotions, droits.includes("catalogue.gerer")],
       ["Fiches de vente", ecranFichesVente, dansEspace("commerce") && droits.includes("marketing.voir")],
       ["Événements", ecranEvenements, droits.includes("marketing.voir")],
       ["Affiliés", ecranAffilies, droits.includes("affiliation.voir")],
+    ]],
+    ["Achats et logistique", [
+      ["Achats", ecranAchats, dansEspace("commerce") && droits.includes("achats.voir")],
+      ["Stocks", ecranStocks, dansEspace("commerce") && droits.includes("stocks.voir")],
+      ["Entrepôt et importation", ecranLogistique, dansEspace("commerce") && droits.includes("stocks.voir")],
+      ["Dépôt-vente", ecranDepotVente, dansEspace("commerce") && (droits.includes("achats.voir") || droits.includes("stocks.voir"))],
+      ["Magasins", ecranMagasins, dansEspace("commerce") && droits.includes("magasins.gerer")],
+      ["Rayons et étiquettes", ecranRayons, dansEspace("commerce") && droits.includes("stocks.voir")],
+      ["Livraisons", ecranLivraisons, dansEspace("commerce") && droits.includes("transport.voir")],
+      ["Points relais", ecranRelais, dansEspace("commerce") && droits.includes("transport.voir")],
+    ]],
+    ["Relation client", [
+      ["Clients", ecranClients, droits.includes("crm.voir")],
+      ["Service client", ecranSupport, droits.includes("support.voir")],
       ["GLOMARI Care", ecranCare, dansEspace("commerce") && droits.includes("care.voir")],
       ["Assistant Care", ecranAssistantCare, dansEspace("commerce") && (droits.includes("care.voir") || droits.includes("support.voir"))],
-      ["Service client", ecranSupport, droits.includes("support.voir")],
       ["Messages aux clients", ecranMessagesClients, dansEspace("commerce") && (droits.includes("care.voir") || droits.includes("facturation.administrer"))],
     ]],
-    ["Finances", [
+    ["Finance et comptabilité", [
       ["Facturation", ecranFacturation, droits.includes("facturation.voir")],
       ["Recouvrement", ecranRecouvrement, droits.includes("facturation.voir")],
       ["Comptabilité", ecranCompta, droits.includes("compta.voir")],
       ["Trésorerie", ecranTresorerie, droits.includes("tresorerie.voir")],
     ]],
     ["Équipe et administration", [
+      ["Mon espace", ecranMonEspace],
+      ["Agenda", ecranAgenda, droits.includes("agenda.voir")],
+      ["Tâches", ecranTaches],
       ["RH", ecranRh, droits.includes("rh.voir")],
       ["Performance", ecranPerformance],
+      ["Documents", ecranDocuments, droits.includes("documents.voir") || droits.includes("rh.voir") || droits.includes("compta.voir")],
+      ["Accès", ecranAcces, droits.includes("utilisateurs.gerer")],
+    ]],
+    ["Direction et pilotage", [
       ["Tour de contrôle", ecranTour, droits.includes("pilotage.voir")],
       ["Pilotage", ecranPilotage, droits.includes("pilotage.voir")],
-      ["Documents", ecranDocuments, droits.includes("documents.voir") || droits.includes("rh.voir") || droits.includes("compta.voir")],
       ["Indicateurs", ecranIndicateurs],
-      ["Accès", ecranAcces, droits.includes("utilisateurs.gerer")],
+      ["Rapports stock et ventes", ecranRapportsStockVentes, dansEspace("commerce") && (droits.includes("stocks.voir") || droits.includes("caisse.superviser"))],
     ]],
   ];
 }
 
 function menuNavigation() {
   const espace = espaceCourant();
-  const actif = destinationsParEspace.get(espace);
+  const actif = destinationsParEspace.get(espace) ?? "";
+  const precedent = racine.querySelector("nav.navigation");
+  const memeDestination = precedent?.dataset.espace === espace && precedent.dataset.destination === actif;
+  const groupeOuvert = precedent?.querySelector("details[open]")?.dataset.module;
   return h("nav", {
     class: "navigation pas-imprimer", id: "menu-modules", "aria-label": "Modules",
+    "data-espace": espace, "data-destination": actif,
     onkeydown: (e) => {
       if (e.key !== "Escape" || !e.currentTarget.classList.contains("ouvert")) return;
       e.preventDefault();
@@ -586,12 +597,17 @@ function menuNavigation() {
     groupesNavigation().map(([titre, entrees]) => {
       const visibles = entrees.filter(([, , permis = true]) => permis);
       if (!visibles.length) return null;
-      return h("div", { class: "groupe-navigation", role: "group", "aria-label": titre },
-        h("div", { class: "titre-navigation", "aria-hidden": "true" }, titre),
-        visibles.map(([nom, ouvrir]) => h("button", {
-          class: "discret", "aria-current": actif === nom ? "page" : null,
-          onclick: () => ouvrirDestination(nom, ouvrir),
-        }, nom)));
+      const liens = visibles.map(([nom, ouvrir]) => h("button", {
+        class: "discret", "aria-current": actif === nom ? "page" : null,
+        onclick: () => ouvrirDestination(nom, ouvrir),
+      }, nom));
+      if (titre === "Accueil") return liens;
+      const contientActif = visibles.some(([nom]) => nom === actif);
+      return h("details", {
+        class: "groupe-navigation", name: "modules-smarte", "data-module": titre,
+        "data-actif": contientActif ? "" : null, open: memeDestination ? groupeOuvert === titre : contientActif,
+      }, h("summary", { class: "titre-navigation" }, titre),
+      h("div", { class: "sous-modules-navigation" }, liens));
     }));
 }
 
@@ -641,21 +657,27 @@ function vue(...contenu) {
     const menu = racine.querySelector("nav.navigation");
     const ouvert = menu?.classList.toggle("ouvert");
     e.currentTarget.setAttribute("aria-expanded", ouvert ? "true" : "false");
-    if (ouvert) (menu.querySelector('[aria-current="page"]') || menu.querySelector("button"))?.focus();
+    if (ouvert) {
+      const actif = menu.querySelector('[aria-current="page"]');
+      const titreFerme = actif?.closest("details:not([open])")?.querySelector("summary");
+      (titreFerme || actif || menu.querySelector("button"))?.focus();
+    }
   };
   racine.replaceChildren(
     h("a", { class: "lien-evitement pas-imprimer", href: "#contenu-smarte" }, "Aller au contenu"),
     h("p", { class: "statut-navigation pas-imprimer", role: "status" }),
     h("header", { class: "barre barre-espace" },
       h("button", { class: "discret bouton-menu pas-imprimer", "aria-expanded": "false", "aria-controls": "menu-modules", onclick: basculerMenu }, "Menu"),
+      marqueSmart(),
       h("strong", { class: "marque-espace" }, nomEspace),
       deuxEspaces() ? h("label", { class: "selecteur-espace pas-imprimer" }, "Espace de travail",
         h("select", { class: "choix-espace", onchange: (e) => choisirEspace(e.target.value) },
           ESPACES.map(([c, l]) => h("option", { value: c, selected: c === espaceCourant() }, l)))) : null,
       h("input", { class: "recherche-globale pas-imprimer", type: "search", maxlength: 100, placeholder: `Rechercher dans ${nomEspace}`, "aria-label": `Rechercher dans ${nomEspace}`, onkeydown: (e) => { if (e.key === "Enter" && e.target.value.trim().length >= 2) ecranRecherche(e.target.value.trim()); } }),
-      h("button", { class: "discret", onclick: () => ecranNotifications() }, "Notifications"),
-      h("button", { class: "discret bouton-compte", onclick: () => ecranCompte() }, "Mon compte"),
-      h("button", { class: "discret", onclick: sortir }, "Se déconnecter")),
+      h("div", { class: "outils-barre" },
+        h("button", { class: "discret", onclick: () => ecranNotifications() }, "Notifications"),
+        h("button", { class: "discret bouton-compte", onclick: () => ecranCompte() }, "Mon compte"),
+        h("button", { class: "discret", onclick: sortir }, "Se déconnecter"))),
     h("div", { class: "cadre" },
     menuNavigation(),
     h("main", {
@@ -748,28 +770,37 @@ function formulaire(action, enfants, libelle) {
 
 function ecranConnexion() {
   const zoneCode = h("div");
-  racine.replaceChildren(h("main", { class: "centre connexion-smarte" }, h("div", { class: "carte" },
-    h("h1", {}, "Smarte Solutions"),
-    h("p", { class: "discret-texte" }, "Connectez-vous à votre espace."),
-    formulaire(async (v) => {
-      try {
-        const r = await api("POST", "/connexion", {
-          organisation: v.organisation.trim(), email: v.email.trim(), motDePasse: v.motDePasse,
-          ...(v.code ? { code: v.code.trim() } : {}),
-        });
-        jeton = r.jeton;
-        sessionStorage.setItem("jeton", jeton);
-        await ecranAccueil();
-      } catch (e) {
-        if (e.code !== "code_2fa_requis") throw e;
-        zoneCode.replaceChildren(champ("Code à 6 chiffres", { name: "code", inputmode: "numeric", required: true, autofocus: true, autocomplete: "one-time-code" }));
-      }
-    }, [
-      champ("Organisation", { name: "organisation", value: "sgc", required: true }),
-      champ("E-mail", { name: "email", type: "email", required: true, autocomplete: "username" }),
-      champ("Mot de passe", { name: "motDePasse", type: "password", required: true, autocomplete: "current-password" }),
-      zoneCode,
-    ], "Se connecter"))));
+  const organisation = new URLSearchParams(location.search).get("organisation")?.trim() || "sgc";
+  racine.replaceChildren(h("main", { class: "connexion-smarte" },
+    h("section", { class: "connexion-identite" },
+      h("div", { class: "visuel-smart", "data-relief": "", "aria-hidden": "true" },
+        h("div", { class: "scene-smart" },
+          h("span", { class: "orbite-smart" }),
+          h("span", { class: "orbite-smart orbite-smart-interieure" }),
+          h("img", { src: SIGNE_SMART, alt: "", width: "512", height: "512" }))),
+      h("h1", {}, "Smart Solutions"),
+      h("p", {}, "GTA et GLOMARI")),
+    h("section", { class: "carte connexion-formulaire" },
+      h("h2", {}, "Connexion"),
+      formulaire(async (v) => {
+        try {
+          const r = await api("POST", "/connexion", {
+            organisation: v.organisation.trim(), email: v.email.trim(), motDePasse: v.motDePasse,
+            ...(v.code ? { code: v.code.trim() } : {}),
+          });
+          jeton = r.jeton;
+          sessionStorage.setItem("jeton", jeton);
+          await ecranAccueil();
+        } catch (e) {
+          if (e.code !== "code_2fa_requis") throw e;
+          zoneCode.replaceChildren(champ("Code à 6 chiffres", { name: "code", inputmode: "numeric", required: true, autofocus: true, autocomplete: "one-time-code" }));
+        }
+      }, [
+        champ("Organisation", { name: "organisation", value: organisation, required: true }),
+        champ("E-mail", { name: "email", type: "email", required: true, autocomplete: "username" }),
+        champ("Mot de passe", { name: "motDePasse", type: "password", required: true, autocomplete: "current-password" }),
+        zoneCode,
+      ], "Se connecter"))));
 }
 
 let contexteSessions = {};

@@ -44,3 +44,10 @@ Le devis GLOMARI illustre la pagination sur quatre pages. Les exports A4 utilise
 
 - **T021 et T026** — Reprendre les variantes de l’inventaire qui dépassent les contrôles d’ouverture. Consigner pour chacune le rôle utilisé, l’action essayée, le résultat et la preuve. Les contrôles prioritaires portent sur les parcours de scolarité et d’apprenant GTA, ainsi que sur les actions détaillées des précommandes, stocks et achats, catalogue, réseau et Service client GLOMARI.
 - **T036 et SC-002** — Faire exécuter les parcours GTA et GLOMARI à au moins cinq utilisateurs représentatifs chacun. Pour chaque essai, noter le rôle, la réussite au premier essai sans aide et la difficulté observée. Calculer le taux séparément pour chaque parcours. L’objectif est d’au moins 80 % par parcours.
+
+### Consignes à présenter aux participants
+
+- **GTA, formateur** — « Depuis l’accueil, relevez les présences de la session indiquée, enregistrez votre appel et revenez à la liste des présences à saisir. »
+- **GLOMARI, Commercial** — « Depuis l’accueil, retrouvez la commande indiquée parmi les commandes à préparer du magasin donné. Consultez les articles commandés, puis revenez à la liste du magasin. »
+
+Préparer une session avec des inscrits et une commande à préparer avant chaque essai. Consigner un identifiant anonyme par participant, son rôle, le parcours, l’appareil, la réussite au premier essai sans aide et la difficulté observée. Compter les essais aidés ou interrompus comme des échecs. Pour chaque parcours, diviser le nombre de réussites sans aide par le nombre total d’essais. Avec cinq participants, le seuil correspond à quatre réussites.

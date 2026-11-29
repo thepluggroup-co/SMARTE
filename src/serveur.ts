@@ -115,6 +115,8 @@ export interface OptionsServeur {
   prestatairesPaiement?: PrestatairePaiement[];
   /** Prestataire SMS et WhatsApp ; sans lui, les messages aux clients attendent dans la file. */
   prestataireMessages?: PrestataireMessages;
+  /** Accès limité aux devis et aux transmissions de commandes d’une boutique GLOMARI. */
+  glomari?: { organisationId: string; jeton: string };
   /** Commandes et lancements de paiement par minute et par adresse IP sur la Marketplace (20 et 10 par défaut). */
   /** Demandes de code et tentatives de connexion des comptes clients par minute (30 et 60 par défaut). */
   /** Messages à l'assistant GLOMARI Care par minute (30 par défaut) : chacun coûte un appel à l'IA. */
@@ -135,7 +137,14 @@ const paramId = {
 export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Promise<FastifyInstance> {
   if (options.cleSecrets.length !== 32) throw new Error("La clé des secrets doit faire 32 octets");
   const app = Fastify({
-    logger: process.env.NODE_ENV !== "test",
+    logger: process.env.NODE_ENV !== "test" && {
+      serializers: {
+        req: (req: FastifyRequest) => ({
+          method: req.method, url: req.url?.split("?")[0], host: req.host,
+          remoteAddress: req.ip, remotePort: req.socket?.remotePort,
+        }),
+      },
+    },
     trustProxy: options.derriereProxy ?? false,
   });
 
@@ -850,7 +859,8 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
   enregistrerRapports(app, { protege, exigerSurEntite, exiger });
   enregistrerCommerce(app, pool, { protege, exigerSurEntite, exiger }, options.urlPublique);
   enregistrerMall(app, pool, { protege, exigerSurEntite, exiger }, options.urlPublique);
-  enregistrerCanalEnLigne(app, pool, { protege, exigerSurEntite, exiger }, taches, options.urlPublique, options.debitCanal?.commandes ?? 20);
+  enregistrerCanalEnLigne(app, pool, { protege, exigerSurEntite, exiger }, taches, options.urlPublique, options.debitCanal?.commandes ?? 20,
+    options.glomari && { ...options.glomari, cleSecrets: options.cleSecrets });
   enregistrerPaiementEnLigne(app, pool, { protege, exigerSurEntite, exiger }, {
     prestataires: options.prestatairesPaiement ?? [], urlPublique: options.urlPublique, paiementsParMinute: options.debitCanal?.paiements ?? 10,
   });

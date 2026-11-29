@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "tsx --env-file=.env watch src/index.ts",
+    "apercu": "tsx scripts/apercu.ts",
     "demarrer": "tsx --env-file=.env src/index.ts",
     "migrer": "tsx --env-file=.env scripts/migrer.ts",
     "provisionner:sgc": "tsx --env-file=.env scripts/provisionner-sgc.ts",

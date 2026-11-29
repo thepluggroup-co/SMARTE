@@ -313,3 +313,17 @@ Les tests navigateur sur serveur ont utilisé des comptes de recette et des rôl
 - Avec le rôle Formateur, l’inscription, l’encaissement et la délivrance de certificat sont masqués. Après l’appel, la session enregistrée sort du filtre « Présences à saisir ». Le serveur refuse aussi l’encaissement direct avec ce rôle.
 - À 1 280 px, les rôles Gestion des formations et Administrateur voient les actions d’inscription, d’encaissement et de délivrance. L’annulation du reçu reste visible pour l’Administrateur.
 - Chromium a vérifié que le service worker installe le script des sessions corrigé dans le cache v16.
+
+### Recette complémentaire sur le clone
+
+Les 544 tests Vitest sur 78 fichiers ont de nouveau réussi sur PostgreSQL 16 isolé. Le contrôle TypeScript réussit après correction du type du reçu enrichi GLOMARI.
+
+| Tâche | Rôle et action | Résultat et preuve |
+| --- | --- | --- |
+| T021 | Apprenant GTA avec lien individuel, terminer une leçon à 360 px | Chromium affiche le thème GTA, la progression à 100 % et le certificat avec QR. Le serveur renvoie une progression à 100 %. Après suspension de l’accès, le rechargement masque le cours et l’API répond 409. |
+| T021 | Comptes de recette GTA, scolarité et pédagogie côté serveur | `tests/scolarite.test.ts` couvre le paiement, le blocage du diplôme, les conflits d’emploi du temps et l’appel. `tests/academie.test.ts` couvre le parcours de la candidature au diplôme et le refus pour un compte GLOMARI. `tests/pedagogie.test.ts` couvre les devoirs, les corrections et le déblocage du cours suivant. |
+| T026 | Commercial GLOMARI, consulter une commande à préparer à 360 px | Chromium confirme la conservation des filtres Statut et Magasin et le retour du focus au bouton de la fiche après fermeture. |
+| T026 | Administrateur GLOMARI, confirmer une commande à préparer à 360 px | Chromium confirme l’affichage du message de succès, la sortie de la commande du filtre et le focus sur le titre de repli. L’API confirme la création du colis. `tests/canalgestion.test.ts` couvre aussi le refus pour le Magasinier et la révocation du Commercial. |
+| T026 | Comptes de recette GLOMARI, actions de détail côté serveur | `tests/precommandesrecette.test.ts` couvre le parcours de la liste d’attente à la livraison. `tests/entrepots.test.ts` couvre les filtres, avaries et imports. `tests/depotvente.test.ts` et `tests/fichesvente.test.ts` couvrent le dépôt-vente et la publication de fiches. `tests/commerce.test.ts` couvre notamment les retours, remboursements, avis et redevances. |
+
+T021 et T026 restent ouvertes pour les sous-écrans et actions dont les variantes visuelles ou les droits en interface n’ont pas été exercés. Ces résultats complètent les contrôles de retour, de mobile et de droits pour SC-003 à SC-005. T036 reste ouverte pour la conformité visuelle exhaustive SC-001 et la mesure avec des utilisateurs SC-002.
