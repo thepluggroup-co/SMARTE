@@ -6,6 +6,7 @@ node_modules/
 !.env.production.exemple
 *.log
 coverage/
+.apercu/
 specs/
 .claude/
 .specify/

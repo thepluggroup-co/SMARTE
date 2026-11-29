@@ -1,6 +1,13 @@
 # Guide de mise en ligne d'essai
 
-Pour le développeur. Le serveur vise un essai sur GTA, pas encore la production de tout le groupe.
+Ce guide couvre l’installation de l’ERP SMARTE en préproduction. Pour la recette GTA et GLOMARI, utiliser une base, des secrets et un domaine dédiés.
+
+## Préproduction privée
+
+- Restreindre l’accès aux testeurs via un VPN ou des règles réseau avant de démarrer Caddy. Vérifier l’accès HTTPS depuis le réseau de recette et l’absence d’accès depuis l’extérieur. Adapter la configuration de certificats à l’accès réseau retenu.
+- Utiliser des données fictives. Créer des comptes nominatifs de recette pour Direction, Formateur, Magasinier et Service client. Attribuer les droits de chaque branche avant la recette.
+- Pour la boutique, déployer une instance Bagisto dédiée avec l’extension du dépôt et son planificateur. Renseigner `ERP_GLOMARI_ORGANISATION` et `ERP_GLOMARI_JETON` sur l’ERP et le même jeton côté boutique. L’identifiant est celui de l’organisation de recette. Les réglages de l’extension et les scénarios figurent dans le [guide d’intégration](<GLOMARI et SMARTE en local.md>).
+- Relever les résultats des parcours GTA, commande GLOMARI avec retrait, caisse hors connexion, contrôle des droits et impression. Restaurer une sauvegarde dans une base isolée et vérifier la connexion et les enregistrements après restauration. [Scénarios de recette](../specs/008-refonte-interface-smarte/quickstart.md)
 
 ## Avant de commencer
 
@@ -14,6 +21,7 @@ Pour le développeur. Le serveur vise un essai sur GTA, pas encore la production
 git clone <dépôt> erp && cd erp
 cp .env.production.exemple .env     # remplir : mots de passe avec openssl rand -hex 32
 C="docker compose -f docker-compose.production.yml"
+$C config --quiet
 $C --profile outils build
 $C up -d base
 $C run --rm migration
@@ -78,11 +86,14 @@ La deuxième commande de provisionnement crée sous GLOMARI les lieux « GLOMARI
 30 2 * * * /chemin/erp/scripts/sauvegarde.sh
 ```
 
-Copier le dossier `sauvegardes` chiffré vers un autre lieu. Essayer la restauration sur une base vide avant d'accueillir des données réelles :
+Copier le dossier `sauvegardes` chiffré vers un autre lieu. Sur le serveur de recette, restaurer une archive dans une nouvelle base avec le rôle d’administration PostgreSQL. Les politiques d’isolation s’appliquent aussi aux propriétaires ordinaires et empêchent ces rôles d’effectuer une sauvegarde complète.
 
 ```sh
-$C exec -T base pg_restore -U erp_proprio -d erp --clean --if-exists /sauvegardes/<fichier>
+$C exec -T base sh -c 'createdb -U "$POSTGRES_USER" erp_restauration_recette'
+$C exec -T base sh -c 'pg_restore -U "$POSTGRES_USER" --exit-on-error -d erp_restauration_recette "$1"' sh /sauvegardes/erp-AAAAmmjjHHMM.dump
 ```
+
+Vérifier la connexion et la lecture des données restaurées avec une instance d’essai pointant vers cette base.
 
 ## Mise à jour
 

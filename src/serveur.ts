@@ -115,6 +115,8 @@ export interface OptionsServeur {
   prestatairesPaiement?: PrestatairePaiement[];
   /** Prestataire SMS et WhatsApp ; sans lui, les messages aux clients attendent dans la file. */
   prestataireMessages?: PrestataireMessages;
+  /** Accès limité aux devis et aux transmissions de commandes d’une boutique GLOMARI. */
+  glomari?: { organisationId: string; jeton: string };
   /** Commandes et lancements de paiement par minute et par adresse IP sur la Marketplace (20 et 10 par défaut). */
   /** Demandes de code et tentatives de connexion des comptes clients par minute (30 et 60 par défaut). */
   /** Messages à l'assistant GLOMARI Care par minute (30 par défaut) : chacun coûte un appel à l'IA. */
@@ -135,7 +137,14 @@ const paramId = {
 export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Promise<FastifyInstance> {
   if (options.cleSecrets.length !== 32) throw new Error("La clé des secrets doit faire 32 octets");
   const app = Fastify({
-    logger: process.env.NODE_ENV !== "test",
+    logger: process.env.NODE_ENV !== "test" && {
+      serializers: {
+        req: (req: FastifyRequest) => ({
+          method: req.method, url: req.url?.split("?")[0], host: req.host,
+          remoteAddress: req.ip, remotePort: req.socket?.remotePort,
+        }),
+      },
+    },
     trustProxy: options.derriereProxy ?? false,
   });
 
@@ -413,7 +422,29 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
       for (const { permission } of droits.rows) {
         if (await aPermission(client, utilisateurId, permission)) effectives.push(permission);
       }
-      return { ...u.rows[0], attributions: permissions.rows, permissions: effectives };
+      const portees = await client.query<{ permission: Permission; domaine: "formation" | "commerce"; module: string | null }>(
+        `with recursive attributions_actives as (
+           select distinct rp.permission, a.entite_id from attributions a
+           join role_permissions rp on rp.role_id = a.role_id
+           where a.utilisateur_id = $1 and (a.expire_le is null or a.expire_le > now())
+         ), portee as (
+           select a.permission, e.id from attributions_actives a
+           join entites e on a.entite_id is null or e.id = a.entite_id
+           union
+           select p.permission, e.id from portee p join entites e on e.parent_id = p.id
+         )
+         select distinct p.permission, b.domaine, m.module from portee p
+         join entites b on b.id = entite_branche(p.id) and b.domaine in ('formation', 'commerce')
+         left join modules_entite m on m.entite_id = p.id and m.actif`,
+        [utilisateurId],
+      );
+      const parEspace = { formation: new Set<Permission>(), commerce: new Set<Permission>() };
+      for (const { permission, domaine, module } of portees.rows) {
+        const requis = moduleRequis(permission);
+        if (!requis || requis === module) parEspace[domaine].add(permission);
+      }
+      return { ...u.rows[0], attributions: permissions.rows, permissions: effectives,
+        permissionsParEspace: { formation: [...parEspace.formation], commerce: [...parEspace.commerce] } };
     }),
   );
 
@@ -828,7 +859,8 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
   enregistrerRapports(app, { protege, exigerSurEntite, exiger });
   enregistrerCommerce(app, pool, { protege, exigerSurEntite, exiger }, options.urlPublique);
   enregistrerMall(app, pool, { protege, exigerSurEntite, exiger }, options.urlPublique);
-  enregistrerCanalEnLigne(app, pool, { protege, exigerSurEntite, exiger }, taches, options.urlPublique, options.debitCanal?.commandes ?? 20);
+  enregistrerCanalEnLigne(app, pool, { protege, exigerSurEntite, exiger }, taches, options.urlPublique, options.debitCanal?.commandes ?? 20,
+    options.glomari && { ...options.glomari, cleSecrets: options.cleSecrets });
   enregistrerPaiementEnLigne(app, pool, { protege, exigerSurEntite, exiger }, {
     prestataires: options.prestatairesPaiement ?? [], urlPublique: options.urlPublique, paiementsParMinute: options.debitCanal?.paiements ?? 10,
   });

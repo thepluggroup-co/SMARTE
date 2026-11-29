@@ -1,0 +1,63 @@
+:root {
+    --glomari-violet: #32117c;
+    --glomari-nuit: #160930;
+    --glomari-or: #ffb13c;
+}
+
+.glomari-accueil {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    box-sizing: border-box;
+    min-height: clamp(26rem, 42vw, 35rem);
+    padding: clamp(2rem, 6vw, 5rem);
+    isolation: isolate;
+    color: #fff;
+    background: linear-gradient(100deg, #130826f5, #180b3db3 49%, #22095530),
+        var(--glomari-nuit) url('./fond.jpg') center / cover no-repeat;
+}
+
+.glomari-accueil img, header img[src*="/glomari/logo.png"] {
+    aspect-ratio: 2.7;
+    object-fit: cover;
+    object-position: center 48%;
+}
+.glomari-accueil img { width: clamp(11rem, 20vw, 17rem); margin-bottom: 1rem; }
+header img[src*="/glomari/logo.png"] { padding: .25rem .4rem; border-radius: .5rem; background-color: var(--glomari-nuit); }
+.glomari-accueil h1 { max-width: 16ch; font-size: clamp(2rem, 6vw, 5rem); line-height: 1.05; font-weight: 750; }
+.glomari-accueil p { margin: 1rem 0 1.5rem; max-width: 37ch; font-size: 1.1rem; }
+
+.glomari-accueil a, .glomari-suivi a, .primary-button {
+    display: inline-block;
+    border: 1px solid #a587ef;
+    border-radius: .7rem;
+    padding: .8rem 1.15rem;
+    color: #fff;
+    background: linear-gradient(#5125a6d9, #200952f7), #32117c url('./fond.jpg') center / cover no-repeat;
+    box-shadow: 0 .25rem 0 #160930, 0 .6rem 1.1rem #1d0c4570;
+    transition: box-shadow .2s ease, transform .2s ease;
+    text-decoration: none;
+}
+
+.glomari-accueil a:hover, .glomari-suivi a:hover, .primary-button:hover { transform: translateY(-3px); box-shadow: 0 .4rem 0 #160930, 0 .8rem 1.6rem #7c41bd80; }
+.glomari-accueil a:active, .glomari-suivi a:active, .primary-button:active { transform: translateY(2px); }
+.glomari-accueil a:focus-visible, .glomari-suivi a:focus-visible { outline: 3px solid var(--glomari-or); outline-offset: 4px; }
+
+.glomari-suivi { margin: 1.25rem 0; padding: 0 1rem; text-align: center; }
+.glomari-suivi p { margin-bottom: .75rem; }
+.glomari-page { max-width: 42rem; margin: 3rem auto; padding: 1.5rem; text-align: left; }
+.glomari-page h1 { font-size: 2rem; font-weight: 700; }
+.glomari-page dt { margin-top: .85rem; font-weight: 700; }
+.glomari-page a { margin-top: 1.5rem; }
+
+.glomari-variantes { margin: 1rem 0; }
+.glomari-variantes p { margin-bottom: .5rem; font-weight: 650; }
+.glomari-variantes ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.glomari-variantes a { display: grid; gap: .2rem; padding: .45rem .7rem; border: 1px solid #d4c6e9; border-radius: .6rem; font-size: .85rem; }
+.glomari-variantes a[aria-current="page"] { color: var(--glomari-violet); background: #f4edff; border-color: var(--glomari-violet); }
+.glomari-variantes a:hover { border-color: var(--glomari-violet); }
+.glomari-variantes a:focus-visible { outline: 2px solid var(--glomari-violet); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .glomari-accueil a, .glomari-suivi a, .primary-button { transition: none; transform: none; }
+}

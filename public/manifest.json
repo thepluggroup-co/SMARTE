@@ -1,16 +1,22 @@
 {
-  "name": "Smarte Solutions",
-  "short_name": "Smarte",
+  "name": "Smart Solutions",
+  "short_name": "Smart",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#232d85",
+  "background_color": "#180d2d",
+  "theme_color": "#180d2d",
   "lang": "fr",
   "icons": [
     {
-      "src": "/icone.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/logosmart192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logosmart.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

@@ -325,6 +325,34 @@ export function enregistrerPaiementEnLigne(
 
   // ---------- Routes internes ----------
 
+  app.post<{ Params: { id: string }; Body: { montant: number } }>("/commandes-web/:id/remettre", {
+    schema: { params: paramId, body: { type: "object", required: ["montant"], properties: {
+      montant: { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+    } } },
+  }, async (req) =>
+    protege(req, async (ctx) => {
+      const { rows: [w] } = await ctx.client.query(
+        "select *, expire_le > now() as en_cours from commandes_web where id = $1 and reference_glomari is not null for update",
+        [req.params.id],
+      );
+      if (!w) throw new ErreurApi(404, "introuvable");
+      await exigerSurEntite(ctx, "facturation.gerer", w.entite_id);
+      await exigerSurEntite(ctx, "facturation.encaisser", w.entite_id);
+      if (w.mode_livraison !== "retrait_magasin" || w.moyen_paiement !== "a_la_livraison" || w.colis_id || w.inscription_id) {
+        throw new ErreurApi(409, "remise_impossible");
+      }
+      if (req.body.montant !== w.total_ttc) throw new ErreurApi(409, "montant_different", { attendu: w.total_ttc });
+      if (w.statut === "facturee" && w.facture_id) {
+        const { rows: [f] } = await ctx.client.query("select numero from documents_vente where id = $1", [w.facture_id]);
+        return { statut: w.statut, facture: f.numero };
+      }
+      if (w.statut !== "reservee" || !w.en_cours) throw new ErreurApi(409, "remise_impossible");
+      const facture = await terminerVente(ctx, w, "RETRAIT-" + w.reference, "especes");
+      await ctx.client.query("update commandes_web set traite_par = $2, traite_le = now() where id = $1", [w.id, ctx.utilisateurId]);
+      return { statut: "facturee", facture: facture.numero };
+    }),
+  );
+
   /** Une vente restée « payee » se termine une fois la cause corrigée, toujours au nom du responsable de la boutique. */
   app.post<{ Params: { id: string } }>("/commandes-web/:id/terminer", { schema: { params: paramId } }, async (req) =>
     protege(req, async (ctx) => {

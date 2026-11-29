@@ -6,4 +6,6 @@ dist/
 !.env.production.exemple
 *.log
 coverage/
+.apercu/
+.glomari-local/
 .vscode/

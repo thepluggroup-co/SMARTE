@@ -13,6 +13,9 @@ const pool = new pg.Pool({ connectionString: DATABASE_URL });
 const app = await creerServeur(pool, {
   cleSecrets: Buffer.from(ERP_CLE_SECRETS, "base64"),
   urlPublique: ERP_URL_PUBLIQUE,
+  glomari: process.env.ERP_GLOMARI_ORGANISATION && process.env.ERP_GLOMARI_JETON
+    ? { organisationId: process.env.ERP_GLOMARI_ORGANISATION, jeton: process.env.ERP_GLOMARI_JETON }
+    : undefined,
   derriereProxy: process.env.ERP_DERRIERE_PROXY === "oui",
   webhooksAuto: true,
   cleConsole: process.env.ERP_CONSOLE_CLE || undefined,

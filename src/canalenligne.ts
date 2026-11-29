@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { dansOrganisation, publierEvenement, type Client } from "./base.js";
@@ -7,9 +7,9 @@ import { calculerLigne } from "./facturation.js";
 import { prochainNumero } from "./formations.js";
 import { entitesAccessibles } from "./permissions.js";
 import { creerColis } from "./pilotage.js";
-import { hacherJeton, normaliserTelephone } from "./securite.js";
+import { chiffrer, dechiffrer, hacherJeton, normaliserTelephone } from "./securite.js";
 import { ErreurApi, type Contexte, type Outils, type TachePlanifiee } from "./serveur.js";
-import { produitSuivi, quantiteDisponible } from "./stocks.js";
+import { quantiteDisponible } from "./stocks.js";
 
 /**
  * Canal en ligne de GLOMARI : routes publiques appelées par la Marketplace (/marketplace/:org/...),
@@ -61,8 +61,13 @@ export function auteurPublic(nom: string | null): string {
 export interface Boutique { org: string; configId: string; branche: string; nom: string }
 export interface ChoixLivraison { modeLivraison: string; zoneId?: string; pointRelaisId?: string; adresse?: string }
 interface CorpsCommande extends ChoixLivraison {
-  lieuId: string; lignes: { produitId: string; quantite: number }[]; nomClient: string; telephone: string; moyenPaiement: string; note?: string;
+  lieuId: string; lignes: { produitId: string; quantite: number; totalAttenduTtc?: number }[];
+  nomClient: string; telephone: string; moyenPaiement: string; note?: string;
+  glomari?: { version: 1; devise: "XAF"; devis?: true; reference?: string; totalAttenduTtc?: number };
 }
+
+interface AccesGlomari { organisationId: string; jeton: string; cleSecrets: Buffer }
+const montantXaf = { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER } as const;
 
 /** Tout échec renvoie « introuvable », sans dire si l'organisation existe ou si sa boutique est fermée. */
 export function parBoutique<T>(pool: pg.Pool, org: string, fn: (c: Client, b: Boutique) => Promise<T>): Promise<T> {
@@ -163,8 +168,16 @@ export async function fraisLivraison(c: Client, branche: string, b: ChoixLivrais
   return frais;
 }
 
-export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, outils: Outils, taches: TachePlanifiee[], urlPublique: string, commandesParMinute = 20): void {
+export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, outils: Outils, taches: TachePlanifiee[], urlPublique: string, commandesParMinute = 20, glomari?: AccesGlomari): void {
   const { protege, exiger, exigerSurEntite } = outils;
+  const empreinteJetonGlomari = glomari ? Buffer.from(hacherJeton(`Bearer ${glomari.jeton}`), "hex") : null;
+  const autoriserGlomari = (organisationId: string, autorisation: string | undefined): AccesGlomari => {
+    if (!glomari || !empreinteJetonGlomari || glomari.organisationId.toLowerCase() !== organisationId.toLowerCase()
+      || !timingSafeEqual(empreinteJetonGlomari, Buffer.from(hacherJeton(autorisation ?? ""), "hex"))) {
+      throw new ErreurApi(403, "acces_refuse");
+    }
+    return glomari;
+  };
   taches.push((organisationId) => dansOrganisation(pool, organisationId, async (c) => { await expirerCommandesWeb(c); }));
   const lienColis = (org: string, code: string) => `${urlPublique}/suivi.html?c=${org}.${code}`;
 
@@ -256,11 +269,12 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
   app.get<{ Params: { org: string } }>("/marketplace/:org/catalogue", { config: parMinute(60) }, async (req) =>
     parBoutique(pool, req.params.org, async (c, b) => {
       const { rows } = await c.query(
-        `select p.id, p.code, p.nom, p.unite, p.prix_vente, p.taux_taxe::float as taux_taxe,
+        `select p.id, p.code, p.nom, p.unite, p.parent_id, p.attributs, p.prix_vente, p.taux_taxe::float as taux_taxe,
            p.paliers_actif and p.mode_palier = 'tranches' as tranches,
            case when g.id is null then null else json_build_object('id', g.id, 'nom', g.nom, 'parent', gp.nom) end as categorie,
            m.nom as marque,
-           coalesce((select json_agg(f.position order by f.position) from photos_produits f where f.produit_id = p.id), '[]'::json) as photos,
+           coalesce(medias.positions, '[]'::json) as photos,
+           coalesce(medias.versions, '[]'::json) as photos_versions,
            (select json_build_object('type', o.type, 'valeur', o.valeur, 'fin', o.fin) from promotions o
              where o.produit_id = p.id and o.actif and (now() at time zone 'Africa/Douala')::date between o.debut and o.fin
              order by o.cree_le desc limit 1) as promotion,
@@ -270,7 +284,14 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
            (select json_build_object('titre', v.titre, 'description', v.description, 'points_cles', v.points_cles)
               from textes_vente v where v.produit_id = p.id and v.statut = 'publie') as vente
          from produits p
-         left join categories_articles g on g.id = p.categorie_id and g.actif
+         left join lateral (
+           select json_agg(f.position order by f.position) as positions,
+             json_agg(json_build_object('position', f.position, 'version', (extract(epoch from f.maj_le) * 1000000)::bigint::text)
+               order by f.position) as versions
+           from photos_produits f where f.produit_id = p.id
+         ) medias on true
+         left join produits modele on modele.id = p.parent_id
+         left join categories_articles g on g.id = coalesce(p.categorie_id, modele.categorie_id) and g.actif and g.branche_id = $1
          left join categories_articles gp on gp.id = g.parent_id
          left join marques m on m.id = p.marque_id and m.actif
          where ${ARTICLE_EN_LIGNE} and entite_branche(p.entite_id) = $1
@@ -281,8 +302,16 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       for (const { prix_vente, taux_taxe, tranches, ...p } of rows) {
         catalogue.push({ ...p, prix_ttc: await prixEnLigne(c, { id: p.id, prix_vente, taux_taxe, tranches, promotion: p.promotion }) });
       }
+      const { rows: categories } = await c.query(
+        `select g.id, g.nom, g.parent_id from categories_articles g
+         where g.branche_id = $1 and g.actif and (g.parent_id is null or exists (
+           select 1 from categories_articles p where p.id = g.parent_id and p.actif and p.branche_id = $1
+         )) order by g.parent_id nulls first, g.nom`,
+        [b.branche],
+      );
       return {
         branche: b.nom,
+        categories,
         durees_reservation: { mobile_money: DUREE_RESERVATION_MINUTES, a_la_livraison: DUREE_RESERVATION_LIVRAISON_MINUTES },
         catalogue,
       };
@@ -320,14 +349,15 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     if (!UUID.test(req.params.id)) throw new ErreurApi(404, "introuvable");
     const photo = await parBoutique(pool, req.params.org, async (c, b) => {
       const { rows: [x] } = await c.query(
-        `select f.type_mime, f.donnees, f.maj_le from photos_produits f join produits p on p.id = f.produit_id
+        `select f.type_mime, f.donnees, (extract(epoch from f.maj_le) * 1000000)::bigint::text as version
+         from photos_produits f join produits p on p.id = f.produit_id
          where f.produit_id = $1 and f.position = $2 and ${ARTICLE_EN_LIGNE} and entite_branche(p.entite_id) = $3`,
         [req.params.id, req.params.position, b.branche],
       );
       if (!x) throw new ErreurApi(404, "introuvable");
       return x;
     });
-    const etiquette = `"${new Date(photo.maj_le).getTime()}"`;
+    const etiquette = `"${photo.version}"`;
     // L'image s'affiche sur le site de la Marketplace, une autre origine que l'ERP.
     reponse.header("cache-control", "public, max-age=86400").header("etag", etiquette).header("x-content-type-options", "nosniff")
       .header("cross-origin-resource-policy", "cross-origin");
@@ -372,7 +402,9 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
           lieuId: uuid,
           lignes: {
             type: "array", minItems: 1, maxItems: 50,
-            items: { type: "object", required: ["produitId", "quantite"], properties: { produitId: uuid, quantite: { type: "integer", minimum: 1, maximum: 10000 } } },
+            items: { type: "object", required: ["produitId", "quantite"], properties: {
+              produitId: uuid, quantite: { type: "integer", minimum: 1, maximum: 10000 }, totalAttenduTtc: montantXaf,
+            } },
           },
           nomClient: { type: "string", minLength: 2, maxLength: 200 },
           telephone: { type: "string", minLength: 1, maxLength: 30 },
@@ -382,11 +414,24 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
           adresse: { type: "string", maxLength: 500 },
           moyenPaiement: { type: "string", enum: MOYENS },
           note: { type: "string", maxLength: 1000 },
+          glomari: {
+            type: "object", additionalProperties: false, required: ["version", "devise"], properties: {
+              version: { const: 1 }, devise: { const: "XAF" }, devis: { const: true }, reference: uuid, totalAttenduTtc: montantXaf,
+            },
+          },
         },
       },
     },
   }, async (req, reponse) => {
     const b = req.body;
+    const acces = b.glomari ? autoriserGlomari(req.params.org, req.headers.authorization) : undefined;
+    const devise = b.glomari?.devise;
+    const devis = b.glomari?.devis === true;
+    const origine = b.glomari?.reference?.toLowerCase();
+    if (acces && (devis ? origine || b.glomari?.totalAttenduTtc !== undefined
+      : !origine || b.glomari?.totalAttenduTtc === undefined || b.lignes.some((l) => l.totalAttenduTtc === undefined))) {
+      throw new ErreurApi(400, "donnees_invalides");
+    }
     const adresse = verifierLivraison(b);
     const nom = b.nomClient.trim();
     if (nom.length < 2) throw new ErreurApi(400, "donnees_invalides");
@@ -396,8 +441,27 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     const lignes = b.lignes.map((l) => ({ ...l, produitId: l.produitId.toLowerCase() })).sort((x, y) => x.produitId.localeCompare(y.produitId));
     if (new Set(lignes.map((l) => l.produitId)).size !== lignes.length) throw new ErreurApi(400, "donnees_invalides");
     const jeton = randomBytes(32).toString("base64url");
+    const suivi = <T extends { reference: string }>(r: T, token: string) => ({
+      ...r, jeton: token, suivi: `/marketplace/${req.params.org}/commandes/${r.reference}?jeton=${token}`,
+    });
+    const note = b.note?.trim() || null;
+    const empreinte = acces && origine ? createHmac("sha256", acces.cleSecrets).update(JSON.stringify([
+      devise, b.glomari?.version, b.glomari?.totalAttenduTtc, b.lieuId.toLowerCase(), nom, telephone, b.modeLivraison,
+      b.zoneId?.toLowerCase(), b.pointRelaisId?.toLowerCase(), adresse, b.moyenPaiement, note,
+      lignes.map((l) => [l.produitId, l.quantite, l.totalAttenduTtc]),
+    ])).digest("hex") : null;
 
     const r = await parBoutique(pool, req.params.org, async (c, bq) => {
+      if (acces && origine) {
+        await c.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`glomari:${bq.org.toLowerCase()}:${origine}`]);
+        const { rows: [deja] } = await c.query(
+          "select empreinte_glomari, recu_glomari, jeton_glomari_chiffre from commandes_web where reference_glomari = $1", [origine],
+        );
+        if (deja) {
+          if (deja.empreinte_glomari !== empreinte) throw new ErreurApi(409, "reference_glomari_en_conflit");
+          return suivi(deja.recu_glomari, dechiffrer(deja.jeton_glomari_chiffre, acces.cleSecrets));
+        }
+      }
       await expirerCommandesWeb(c);
       const { rows: [lieu] } = await c.query(
         "select l.entite_id from lieux_canal l join entites e on e.id = l.entite_id where l.config_id = $1 and l.entite_id = $2 and l.actif and e.actif",
@@ -405,16 +469,16 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       );
       if (!lieu) throw new ErreurApi(400, "lieu_invalide");
       const frais = await fraisLivraison(c, bq.branche, b);
-      const tiersId = await ficheClient(c, bq, lieu.entite_id, nom, telephone);
+      const tiersId = devis ? null : await ficheClient(c, bq, lieu.entite_id, nom, telephone);
 
       const calcul: { produitId: string; nom: string; quantite: number; ht: number; ttcUnitaire: number; taux: number; totalHt: number; totalTtc: number }[] = [];
       for (const l of lignes) {
         const { rows: [p] } = await c.query(
-          "select p.id, p.nom, p.prix_vente, p.taux_taxe::float as taux from produits p where p.id = $1 and p.actif and p.type = 'produit' and entite_branche(p.entite_id) = $2",
+          "select p.id, p.nom, p.suivi_stock, p.prix_vente, p.taux_taxe::float as taux from produits p where p.id = $1 and p.actif and p.type = 'produit' and entite_branche(p.entite_id) = $2 for update",
           [l.produitId, bq.branche],
         );
         if (!p) throw new ErreurApi(404, "introuvable");
-        await produitSuivi(c, p.id);
+        if (!p.suivi_stock) throw new ErreurApi(409, "produit_sans_stock");
         const disponible = await quantiteDisponible(c, lieu.entite_id, p.id);
         if (l.quantite > disponible) throw new ErreurApi(409, "stock_insuffisant", { produitId: p.id, disponible: Math.max(disponible, 0) });
         // Le prix de la caisse : paliers, tranches et promotion du jour, sans prix négocié.
@@ -426,6 +490,14 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       }
       const totalHt = calcul.reduce((s, x) => s + x.totalHt, 0);
       const totalTtc = calcul.reduce((s, x) => s + x.totalTtc, 0) + frais;
+      const prix = {
+        frais_livraison: frais, total_ttc: totalTtc,
+        lignes: calcul.map((x) => ({ produit_id: x.produitId, nom: x.nom, quantite: x.quantite, prix_unitaire_ttc: x.ttcUnitaire, total_ttc: x.totalTtc })),
+      };
+      if (devis) return { devise, ...prix };
+      if (acces && (totalTtc !== b.glomari?.totalAttenduTtc || calcul.some((x, i) => x.totalTtc !== lignes[i]?.totalAttenduTtc))) {
+        throw new ErreurApi(409, "prix_modifie", { devise, ...prix });
+      }
       const reference = await prochainNumero(c, `WEB-${new Date(Date.now() + 3600000).getUTCFullYear()}`);
       const minutes = b.moyenPaiement === "a_la_livraison" ? DUREE_RESERVATION_LIVRAISON_MINUTES : DUREE_RESERVATION_MINUTES;
       const { rows: [w] } = await c.query(
@@ -434,7 +506,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now() + ($18::int * interval '1 minute'))
          returning id, statut, expire_le`,
         [bq.org, bq.branche, lieu.entite_id, tiersId, reference, hacherJeton(jeton), nom, telephone, b.modeLivraison,
-          b.zoneId ?? null, b.pointRelaisId ?? null, adresse, b.note?.trim() || null, b.moyenPaiement, frais, totalHt, totalTtc, minutes],
+          b.zoneId ?? null, b.pointRelaisId ?? null, adresse, note, b.moyenPaiement, frais, totalHt, totalTtc, minutes],
       );
       for (const x of calcul) {
         await c.query(
@@ -447,14 +519,30 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
           [bq.org, lieu.entite_id, x.produitId, x.quantite, tiersId, w.id],
         );
       }
-      await publierEvenement(c, "commande_web.creee", { id: w.id, reference, total_ttc: totalTtc });
-      return {
-        reference, jeton, suivi: `/marketplace/${bq.org}/commandes/${reference}?jeton=${jeton}`,
-        statut: w.statut, moyen_paiement: b.moyenPaiement, expire_le: w.expire_le, frais_livraison: frais, total_ttc: totalTtc,
-        lignes: calcul.map((x) => ({ produit_id: x.produitId, nom: x.nom, quantite: x.quantite, prix_unitaire_ttc: x.ttcUnitaire, total_ttc: x.totalTtc })),
-      };
+      const recu = { reference, statut: w.statut, moyen_paiement: b.moyenPaiement, expire_le: w.expire_le, ...prix };
+      if (acces && origine) {
+        await c.query(
+          "update commandes_web set reference_glomari = $2, empreinte_glomari = $3, recu_glomari = $4, jeton_glomari_chiffre = $5 where id = $1",
+          [w.id, origine, empreinte, { ...recu, reference_glomari: origine, devise }, chiffrer(jeton, acces.cleSecrets)],
+        );
+      }
+      await publierEvenement(c, "commande_web.creee", { id: w.id, reference, total_ttc: totalTtc, ...(origine && { reference_glomari: origine }) });
+      return suivi(origine ? { ...recu, reference_glomari: origine, devise } : recu, jeton);
     });
-    return reponse.status(201).send(r);
+    return reponse.status(devis ? 200 : 201).send(r);
+  });
+
+  app.get<{ Params: { org: string }; Querystring: { apres?: string } }>("/marketplace/:org/commandes/glomari", {
+    config: parMinute(60),
+    schema: { querystring: { type: "object", properties: { apres: uuid } } },
+  }, async (req) => {
+    autoriserGlomari(req.params.org, req.headers.authorization);
+    return parBoutique(pool, req.params.org, async (c, b) => (await c.query(
+      `select reference_glomari, reference, statut from commandes_web where entite_id = $1
+       and reference_glomari is not null and ($2::uuid is null or reference_glomari > $2)
+       order by reference_glomari limit 250`,
+      [b.branche, req.query.apres ?? null],
+    )).rows);
   });
 
   /** Ni nom, ni téléphone, ni adresse, ni code de confirmation du colis : le lien de suivi peut circuler. */
@@ -476,22 +564,46 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
 
   // ---------- Traitement par le personnel ----------
 
-  app.get<{ Querystring: { statut?: string } }>("/commandes-web", {
-    schema: { querystring: { type: "object", properties: { statut: { type: "string", enum: STATUTS } } } },
+  app.get("/commandes-web/lieux", async (req) =>
+    protege(req, async (ctx) => {
+      await exiger(ctx, "facturation.voir");
+      const branches = (await entitesAccessibles(ctx.client, ctx.utilisateurId, "facturation.voir")).map((e) => e.id);
+      return (await ctx.client.query(
+        `select distinct w.lieu_id as id, coalesce(l.nom_public, e.nom) as nom
+         from commandes_web w
+         join entites e on e.id = w.lieu_id
+         left join config_canal k on k.entite_id = w.entite_id
+         left join lieux_canal l on l.config_id = k.id and l.entite_id = w.lieu_id
+         where w.entite_id = any($1::uuid[])
+         order by nom, id`,
+        [branches],
+      )).rows;
+    }),
+  );
+
+  app.get<{ Querystring: { statut?: string; lieu?: string; aPreparer?: boolean; reference?: string } }>("/commandes-web", {
+    schema: { querystring: { type: "object", properties: {
+      statut: { type: "string", enum: STATUTS }, lieu: uuid, aPreparer: { type: "boolean" },
+      reference: { type: "string", minLength: 1, maxLength: 36 },
+    } } },
   }, async (req) =>
     protege(req, async (ctx) => {
       await exiger(ctx, "facturation.voir");
       await expirerCommandesWeb(ctx.client);
       const branches = (await entitesAccessibles(ctx.client, ctx.utilisateurId, "facturation.voir")).map((e) => e.id);
       return (await ctx.client.query(
-        `select w.id, w.reference, w.statut, l.nom_public as lieu, w.nom_client, w.telephone, w.mode_livraison, w.moyen_paiement,
+        `select w.id, w.reference, w.reference_glomari, w.statut, coalesce(l.nom_public, e.nom) as lieu, w.nom_client, w.telephone, w.mode_livraison, w.moyen_paiement,
            w.total_ttc, w.expire_le, w.colis_id, w.cree_le
          from commandes_web w
+         left join entites e on e.id = w.lieu_id
          left join config_canal k on k.entite_id = w.entite_id
          left join lieux_canal l on l.config_id = k.id and l.entite_id = w.lieu_id
          where w.entite_id = any($1::uuid[]) and ($2::text is null or w.statut = $2)
+           and ($3::uuid is null or w.lieu_id = $3)
+           and (not $4::boolean or (w.statut = 'reservee' and w.colis_id is null))
+           and ($5::text is null or w.reference = $5 or w.reference_glomari::text = lower($5))
          order by (w.statut = 'reservee' and w.colis_id is null) desc, w.cree_le desc limit 300`,
-        [branches, req.query.statut ?? null],
+        [branches, req.query.statut ?? null, req.query.lieu ?? null, req.query.aPreparer ?? false, req.query.reference ?? null],
       )).rows;
     }),
   );
@@ -499,12 +611,13 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
   app.get<{ Params: { id: string } }>("/commandes-web/:id", { schema: { params: paramId } }, async (req) =>
     protege(req, async (ctx) => {
       const { rows: [w] } = await ctx.client.query(
-        `select w.id, w.entite_id, w.reference, w.statut, w.lieu_id, l.nom_public as lieu, w.tiers_id, t.nom as client, w.nom_client, w.telephone,
+        `select w.id, w.entite_id, w.reference, w.reference_glomari, w.statut, w.lieu_id, coalesce(l.nom_public, e.nom) as lieu, w.tiers_id, t.nom as client, w.nom_client, w.telephone,
            w.mode_livraison, w.zone_id, z.nom as zone, w.point_relais_id, r.nom as point_relais, w.adresse, w.note, w.moyen_paiement, w.canal,
            w.frais_livraison, w.total_ht, w.total_ttc, w.expire_le, w.motif, w.traite_par, w.traite_le, w.cree_le,
            case when x.id is null then null else json_build_object('id', x.id, 'numero', x.numero, 'statut', x.statut, 'a_encaisser', x.a_encaisser) end as colis
          from commandes_web w
          join tiers t on t.id = w.tiers_id
+         left join entites e on e.id = w.lieu_id
          left join config_canal k on k.entite_id = w.entite_id
          left join lieux_canal l on l.config_id = k.id and l.entite_id = w.lieu_id
          left join zones_livraison z on z.id = w.zone_id
@@ -542,6 +655,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       if (!w) throw new ErreurApi(404, "introuvable");
       await exigerSurEntite(ctx, "facturation.gerer", w.entite_id);
       if (w.moyen_paiement !== "a_la_livraison") throw new ErreurApi(409, "confirmation_impossible");
+      if (w.reference_glomari && w.mode_livraison === "retrait_magasin") throw new ErreurApi(409, "remise_en_magasin_requise");
       if (w.statut !== "reservee" || w.colis_id || !w.en_cours) throw new ErreurApi(409, "commande_non_modifiable");
       let adresse: string | undefined = w.adresse ?? undefined;
       if (w.point_relais_id) {
