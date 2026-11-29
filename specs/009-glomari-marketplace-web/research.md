@@ -102,7 +102,7 @@ Chaque décision s'appuie sur le code de SMARTE lu le 29 novembre 2026 (`src/can
 
 ## D16 · Sécurité du navigateur
 
-- **Décision** : en-têtes `Content-Security-Policy` (`connect-src` et `img-src` limités à soi, puisque SMARTE est servi à la même adresse), `Referrer-Policy: no-referrer` (le jeton de suivi est dans l'adresse), `X-Content-Type-Options: nosniff`. Aucun script tiers, aucun cookie publicitaire. Module `server-only` dans le client serveur.
+- **Décision** : `Content-Security-Policy` posée par `proxy.ts` avec un jeton (nonce) par requête pour les scripts de Next.js (`connect-src` et `img-src` limités à soi, puisque SMARTE est servi à la même adresse ; les pages lisent déjà le cookie `magasin`, donc le rendu dynamique ne coûte rien de plus), `Referrer-Policy: no-referrer` (le jeton de suivi est dans l'adresse), `X-Content-Type-Options: nosniff`. Aucun script tiers, aucun cookie publicitaire. Module `server-only` dans le client serveur.
 - **Raison** : principe 1.3.2 et section 4.3 de la fiche.
 
 ## D17 · Formulaires du site (W2)
