@@ -265,7 +265,91 @@
   .filtres-tdb summary { width: fit-content; min-height: 32px; padding-block: 5px; cursor: pointer; }
 }
 
+/* Espace GTA : fond réseau bleu et vert à la place du violet de Smart Solutions. */
+:root[data-espace="formation"] {
+  --motif-gta: url("/fondgta.jpeg");
+  --nuit-gta: #041633;
+  --ruban-gta: linear-gradient(90deg, #1f7bff, #22c3d9 55%, #3ad16b);
+  --fond-bleu-gta: linear-gradient(115deg, #0a2a6bd9, #0b4a8ab8 58%, #0a5c62c4), var(--motif-gta) center / cover;
+}
+
+@media screen {
+  :root[data-espace="formation"] body {
+    background: linear-gradient(105deg, #03112b8c, #04254261), var(--motif-gta) center / cover fixed, var(--nuit-gta);
+  }
+
+  :root[data-espace="formation"] .barre.barre-espace {
+    background: linear-gradient(105deg, #061c42f2, #072f55e6), var(--motif-gta) center 30% / cover, var(--nuit-gta);
+    border-bottom: 2px solid transparent;
+    border-image: var(--ruban-gta) 1;
+  }
+  :root[data-espace="formation"] .barre-espace .marque-espace { border-inline-start-color: #9cc8f054; }
+  :root[data-espace="formation"] .barre-espace .selecteur-espace { color: #d6ecff; }
+  :root[data-espace="formation"] .marque-produit img { filter: drop-shadow(0 2px 6px #7fd0ff60); }
+  :root[data-espace="formation"] .barre.barre-espace :is(input, select, button.discret),
+  :root[data-theme="dark"][data-espace="formation"] .barre.barre-espace button.discret {
+    background: #0a2650e8;
+    border-color: #6fa8e07c;
+  }
+  :root[data-espace="formation"] .barre.barre-espace input::placeholder { color: #dcefff; }
+  :root[data-espace="formation"] .barre.barre-espace button.discret:hover,
+  :root[data-theme="dark"][data-espace="formation"] .barre.barre-espace button.discret:hover { border-color: #9fe7ff; }
+
+  :root[data-espace="formation"] .navigation, :root[data-theme="dark"][data-espace="formation"] .navigation {
+    background: linear-gradient(180deg, #061a3ee8, #05213fef), var(--motif-gta) left center / cover;
+    border-color: #5fa8e05e;
+    --selection-espace: #12407a;
+    --bord: #7fb6ec56;
+  }
+  :root[data-espace="formation"] .navigation button.discret:is(:hover, [aria-current="page"]),
+  :root[data-theme="dark"][data-espace="formation"] .navigation button.discret:is(:hover, [aria-current="page"]),
+  :root[data-espace="formation"] .navigation .groupe-navigation[data-actif] > .titre-navigation {
+    background: var(--fond-bleu-gta);
+  }
+  :root[data-espace="formation"] .navigation button.discret[aria-current="page"] { border-inline-start-color: #3ad16b; }
+
+  :root[data-espace="formation"] button:not(:where(.discret, .danger, .session, .lien)) {
+    background-color: #0f4fa8;
+    background-image: radial-gradient(circle at var(--reflet-x, 50%) var(--reflet-y, 35%), #7fe3ff66, transparent 57%),
+      linear-gradient(110deg, #0c3f91d9, #0b6a86cc), var(--motif-gta);
+    border-color: #3b7fd0;
+    box-shadow: inset 0 1px #d9f1ff58, 0 2px 0 #062a5c, 0 4px 8px #04224a36;
+  }
+  :root[data-espace="formation"] button:not(:where(.discret, .danger, .session, .lien, :disabled)):is(:hover, :focus-visible) {
+    box-shadow: inset 0 1px #d9f1ff80, 0 3px 0 #062a5c, 0 5px 14px #1fb6d455;
+  }
+  :root[data-espace="formation"] button:not(:where(.discret, .danger, .session, .lien, :disabled)):active {
+    box-shadow: inset 0 2px 5px #031a3daa, 0 1px 0 #062a5c;
+  }
+
+  :root[data-espace="formation"] .cadre > main {
+    border-color: #cfe0f2;
+    background: linear-gradient(128deg, #f6faffFB, #eef6fbf3);
+    box-shadow: 0 12px 38px #03122e63;
+  }
+  :root[data-theme="dark"][data-espace="formation"] :is(.cadre > main, .page-autonome main:not(.centre)) {
+    background: #0b182cee;
+    border-color: #3f6fa064;
+  }
+
+  :root[data-espace="formation"] .entete-tdb {
+    background: var(--ruban-gta) bottom / 100% 3px no-repeat,
+      linear-gradient(104deg, #051a40e0 8%, #08336aa8 56%, #0b5f6a70), var(--motif-gta) center 55% / cover, var(--nuit-gta);
+  }
+  :root[data-espace="formation"] .entete-tdb .discret-texte { color: #d8f1ff; }
+  :root[data-espace="formation"] .raccourci-tdb {
+    background-image: var(--ruban-gta);
+    background-size: 100% 3px;
+    background-repeat: no-repeat;
+  }
+  :root[data-espace="formation"] .fiche-laterale {
+    border-image: var(--motif-gta) 10;
+    box-shadow: -12px 0 44px #03122e85;
+  }
+}
+
 @media screen and (max-width: 600px) {
+  :root[data-espace="formation"] body { background-attachment: scroll; }
   .cadre > main { padding: 14px; }
   .cadre .raccourcis-tdb { margin-block: 16px; }
   .cadre .entete-tdb { margin-bottom: 16px; }
