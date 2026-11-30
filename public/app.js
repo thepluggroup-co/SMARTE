@@ -209,6 +209,7 @@ const MESSAGES = {
   remise_deja_faite: "La remise de cette tournée est déjà faite.",
   periode_retour_en_cours: "La période de retour n'est pas terminée.",
   commission_non_validee: "La commission doit d'abord être validée.",
+  commission_deja_payee: "Cette commission est déjà payée.",
   entrepot_obligatoire: "Choisissez l'entrepôt de remise.",
   achat_non_verifie: "Aucun achat vérifié ne correspond à cette demande d'avis.",
   deja_repondu: "Cet avis a déjà été reçu.",
