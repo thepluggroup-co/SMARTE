@@ -23,14 +23,14 @@ SMARTE répond sur `http://127.0.0.1:3101` avec la boutique GLOMARI ouverte, deu
 
 ## 2. Configurer et lancer glomari-web
 
-Dans `glomari-web`, copier `.env.example` vers `.env.local`, puis renseigner `SMARTE_URL` (`http://127.0.0.1:3101`), `SMARTE_ORG` (organisation du fichier), `SMARTE_CLE_API` (jeton du fichier), `SMARTE_SECRET_WEBHOOK` (une valeur de test quelconque sur le poste), `GLOMARI_URL_SITE=http://127.0.0.1:3000` et `GLOMARI_RELAIS_SMARTE=1` (Next.js relaie alors les lectures `/marketplace/*` vers SMARTE, comme Caddy le fera sur le serveur). Le script `npm run configurer:local` le fait à partir de `glomari.json`, sans afficher les secrets.
+Dans `glomari-web`, copier `.env.example` vers `.env.local`, puis renseigner `SMARTE_URL` (`http://127.0.0.1:3101`), `SMARTE_ORG` (organisation du fichier), `SMARTE_CLE_API` (jeton du fichier), `SMARTE_SECRET_WEBHOOK` (une valeur de test quelconque sur le poste), `GLOMARI_URL_SITE=http://127.0.0.1:3103` et `GLOMARI_RELAIS_SMARTE=1` (Next.js relaie alors les lectures `/marketplace/*` vers SMARTE, comme Caddy le fera sur le serveur). Le script `npm run configurer:local` le fait à partir de `glomari.json`, sans afficher les secrets.
 
 ```powershell
 npm.cmd ci
 npm.cmd run dev
 ```
 
-Ouvrir `http://127.0.0.1:3000/fr`.
+Ouvrir `http://127.0.0.1:3103/fr`.
 
 ## 3. Scénarios
 

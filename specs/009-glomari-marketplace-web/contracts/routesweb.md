@@ -67,6 +67,10 @@ Réponse 201 :
 - 409 `stock_insuffisant` : comme le devis ; rien n'est réservé.
 - 409 `reference_glomari_en_conflit` : la page propose de recommencer avec une nouvelle référence (research.md, D10).
 
+## `GET /api/articles?ids=…` (ajoutée à W4)
+
+Nom affiché, variante, prix TTC affiché, photo et adresse de 1 à 50 articles, tirés du catalogue en cache : le panier du navigateur ne garde que des identifiants et des quantités. Lecture seule, sans clé de service ni quantité de stock, `Cache-Control: private, max-age=30`. Réponse 200 : `[{ "id", "nom", "variante", "prixTtc", "photo", "href" }]` ; un identifiant absent du catalogue est simplement omis. Erreurs : 400 `donnees_invalides`, 404 `introuvable` (boutique fermée), 503 `smarte_indisponible`.
+
 ## `POST /api/commandes/:reference/payer`
 
 Lance le paiement Mobile Money d'une commande réservée. Corps `{ "jeton": "…" }`. Réponse 201 :
@@ -108,7 +112,7 @@ Action sœur `envoyerCandidature` : code d'une offre de `GLOMARI_OFFRES`, `nom`,
 | `SMARTE_ORG` | serveur | au démarrage | Identifiant (UUID) de l'organisation (`ERP_GLOMARI_ORGANISATION` dans SMARTE) ; les composants serveur le passent aux composants navigateur, qui lisent SMARTE par l'adresse relative `/marketplace/…` |
 | `SMARTE_CLE_API` | serveur seulement, secret | au démarrage | Jeton de service (`ERP_GLOMARI_JETON` dans SMARTE) |
 | `SMARTE_SECRET_WEBHOOK` | serveur seulement, secret | au démarrage | Secret remis par SMARTE à la création du webhook |
-| `GLOMARI_URL_SITE` | serveur | à la construction et au démarrage | Adresse publique du site (origine, plan du site, liens canoniques, photos) ; argument de construction de l'image |
+| `GLOMARI_URL_SITE` | serveur | au démarrage | Adresse publique du site (origine, plan du site, liens canoniques, lien de suivi) ; plus lue à la construction depuis que les photos de SMARTE s'affichent telles quelles (research.md, D12) |
 | `GLOMARI_DERRIERE_PROXY` | serveur | au démarrage | `oui` sur le serveur commun : lire l'adresse du visiteur dans l'en-tête de Caddy |
 | `GLOMARI_RELAIS_SMARTE` | serveur | à la construction | `1` sur un poste et en intégration continue : Next.js relaie `GET /marketplace/*` vers `SMARTE_URL` ; jamais pour l'image de production, où Caddy le fait |
 | `GLOMARI_MAGASIN_PAR_DEFAUT` | serveur | au démarrage | Magasin affiché avant tout choix (research.md, D9) |
