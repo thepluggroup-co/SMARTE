@@ -54,3 +54,15 @@ jobs:
 
       - name: Tests
         run: npx vitest run
+
+      # Mise en ligne commune avec la boutique GLOMARI : la composition et le Caddyfile restent valides.
+      - name: Configuration de production
+        env:
+          POSTGRES_PASSWORD: fictif
+          ERP_APP_MOT_DE_PASSE: fictif
+          ERP_CLE_SECRETS: fictif
+          ERP_DOMAINE: erp.example.com
+          GLOMARI_DOMAINE: boutique.example.com
+        run: |
+          docker compose -f docker-compose.production.yml config --quiet
+          docker run --rm -e ERP_DOMAINE -e GLOMARI_DOMAINE -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
