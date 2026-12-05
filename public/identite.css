@@ -226,7 +226,7 @@
 
   @media (max-width: 800px) {
     .cadre { padding-inline-end: 0; }
-    .cadre > main { margin-inline: 8px; }
+    .cadre > main { width: auto; margin-inline: 8px; }
     main.connexion-smarte { grid-template-columns: minmax(0, 1fr); max-width: 490px; align-content: center; gap: 20px; }
     .visuel-smart { width: min(68%, 230px); }
   }
