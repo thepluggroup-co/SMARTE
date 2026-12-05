@@ -269,7 +269,6 @@ tr.ligne-total td { font-weight: 700; background: #f2f4fa; }
   .connexion-smarte h1 { margin-top: 0; font-size: clamp(1.5rem, 5vw, 2rem); }
   .connexion-smarte button[type="submit"] { min-height: 44px; }
   :root[data-theme="dark"][data-espace] :is(.cadre, .barre-espace) :is(h1, h2, summary, .chiffre b) { color: var(--texte-selection); }
-  :root[data-theme="dark"][data-espace] :is(.cadre, .barre-espace) button.discret:not(.danger) { background: var(--surface-tdb); color: var(--texte-selection); }
   :root[data-theme="dark"][data-espace] .navigation button.discret:is(:hover, [aria-current="page"]) { background: var(--selection-espace); }
 }
 @media print {

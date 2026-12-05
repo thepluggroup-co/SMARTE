@@ -17,7 +17,7 @@ describe("relais vers un conseiller", () => {
     const t = await b.conseiller(conversation, jeton, { nom: "Paul Eto", telephone: "699 44 55 66" });
     expect(t.statut).toBe(201);
     expect(t.corps).toEqual({ ticket: expect.stringMatching(/^TIC-[0-9]{4}-[0-9]{6}$/), priorite: "normale" });
-    const { rows: [k] } = await b.sqlAdmin(
+    const { rows: [k] } = await b.sql(
       `select k.entite_id, k.canal, k.priorite, k.sujet, k.statut, t.nom, t.telephone, t.branche_id, round(extract(epoch from k.echeance - k.cree_le) / 3600)::int as heures
        from tickets k join tiers t on t.id = k.tiers_id where k.numero = $1`, [t.corps.ticket],
     );
@@ -35,7 +35,7 @@ describe("relais vers un conseiller", () => {
     const connu = (await b.api("POST", "/tiers", { type: "personne", nom: "Madame Ngo", telephone: "699 77 88 99", entiteId: b.G })).corps.id as string;
     const autre = await b.demander("Je voudrais parler à quelqu'un");
     const t2 = await b.conseiller(autre.corps.conversation, autre.corps.jeton, { nom: "Mme Ngo", telephone: "699 77 88 99" });
-    expect((await b.sqlAdmin("select tiers_id from tickets where numero = $1", [t2.corps.ticket])).rows[0]!.tiers_id).toBe(connu);
+    expect((await b.sql("select tiers_id from tickets where numero = $1", [t2.corps.ticket])).rows[0]!.tiers_id).toBe(connu);
   });
 
   it("met en priorité haute un remboursement ou un litige, sur la fiche du client connecté, sans doublon (Q9)", async () => {
@@ -44,7 +44,7 @@ describe("relais vers un conseiller", () => {
     const r = await b.demander("Je veux un remboursement", { client: jeton });
     const t = await b.conseiller(r.corps.conversation, r.corps.jeton, { client: jeton });
     expect(t).toEqual({ statut: 201, corps: { ticket: expect.any(String), priorite: "haute" } });
-    const { rows: [k] } = await b.sqlAdmin(
+    const { rows: [k] } = await b.sql(
       "select t.telephone, round(extract(epoch from k.echeance - k.cree_le) / 3600)::int as heures from tickets k join tiers t on t.id = k.tiers_id where k.numero = $1", [t.corps.ticket],
     );
     expect(k).toEqual({ telephone: "237699112233", heures: 4 });
@@ -64,7 +64,7 @@ describe("relais vers un conseiller", () => {
     const r = await b.demander("Quelle garantie pour le climatiseur ?");
     await b.demander("Et pour le ventilateur ?", { conversation: r.corps.conversation, jeton: r.corps.jeton });
     const t = await b.conseiller(r.corps.conversation, r.corps.jeton, { nom: "Paul Eto", telephone: "699 44 55 66" });
-    const ticketId = (await b.sqlAdmin("select id from tickets where numero = $1", [t.corps.ticket])).rows[0]!.id as string;
+    const ticketId = (await b.sql("select id from tickets where numero = $1", [t.corps.ticket])).rows[0]!.id as string;
 
     const service = await utilisateur(env, b.o, "service_client", b.G);
     const d = await env.api("GET", `/tickets/${ticketId}`, service);

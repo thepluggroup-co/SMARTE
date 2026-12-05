@@ -296,7 +296,9 @@ export function enregistrerMall(app: FastifyInstance, pool: pg.Pool, outils: Out
     `select p.id, p.code, p.nom, p.unite, p.prix_vente, p.paliers_actif, p.quantite_min::float, p.multiple::float, p.conditionnements,
        (select json_build_object('type', o.type, 'valeur', o.valeur) from promotions o where o.produit_id = p.id and o.actif and (now() at time zone 'Africa/Douala')::date between o.debut and o.fin order by o.cree_le desc limit 1) as promo,
        (select json_agg(json_build_object('quantite_min', x.quantite_min::float, 'prix', x.prix) order by x.quantite_min) from paliers_prix x where x.produit_id = p.id) as paliers
-     from produits p where p.actif and p.type = 'produit' and entite_branche(p.entite_id) = $1 order by p.nom limit 2000`, [branche],
+     from produits p where p.actif and p.type = 'produit' and entite_branche(p.entite_id) = $1
+       and (not exists (select 1 from catalogue_skus s where s.produit_id = p.id) or catalogue_visible(p.id, $1))
+     order by p.nom limit 2000`, [branche],
   )).rows;
   /** Jamais le coût ni la marge. Les paliers ne s'affichent que s'ils sont actifs. */
   app.get<{ Params: { code: string } }>("/portail/:code", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req) =>

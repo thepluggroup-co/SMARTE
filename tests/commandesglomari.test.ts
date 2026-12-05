@@ -93,4 +93,31 @@ describe("Transmission des commandes GLOMARI", () => {
     expect((await b.sql("select * from mouvements_stock where produit_id = $1 and type = 'vente'", [produitId])).rowCount).toBe(1);
     expect((await suivre(env, b.org, recu)).corps.statut).toBe("facturee");
   });
+
+  it("enregistre depuis la vitrine, garde le même suivi sur rejeu et permet d’encaisser au retrait", async () => {
+    const produitId = await b.article("VITRINE", 1200, 0, 1);
+    await b.api("PATCH", `/entites/${b.G}/identite`, { raisonSociale: "GLOMARI Démo", niu: "TEST123" });
+    const caisse = await b.api("POST", "/portefeuilles", { entiteId: b.G, nom: "Caisse vitrine", type: "especes", soldeInitial: 0 });
+    expect((await b.api("PUT", "/portefeuilles/defauts", { entiteId: b.G, moyen: "especes", portefeuilleId: caisse.corps.id })).statut).toBe(200);
+    const { zoneId: _, adresse: __, ...corps } = panier(produitId, 1200);
+    const retrait = { ...corps, modeLivraison: "retrait_magasin", glomari: { ...corps.glomari, totalAttenduTtc: 1200 } };
+    const envoyer = (payload: object) => service.inject({ method: "POST", url: `/marketplace/${b.org}/vitrine/commandes`, payload });
+    const devis = await envoyer({ ...retrait, glomari: { version: 1, devise: "XAF", devis: true } });
+    expect(devis.statusCode).toBe(200);
+    expect(devis.json().total_ttc).toBe(1200);
+    expect(await b.dispo(produitId)).toBe(1);
+    expect((await envoyer({ ...retrait, glomari: { ...retrait.glomari, totalAttenduTtc: 999 } })).json().erreur).toBe("prix_modifie");
+    const confirmations = await Promise.all([envoyer(retrait), envoyer(retrait)]);
+    expect(confirmations.map((r) => r.statusCode)).toEqual([201, 201]);
+    const recu = confirmations[0]!.json();
+    expect(confirmations[1]!.json()).toEqual(recu);
+    expect(await b.dispo(produitId)).toBe(0);
+    const { rows: [commande] } = await b.sql("select id, reference_glomari, reference_vitrine from commandes_web");
+    expect(commande).toMatchObject({ reference_glomari: null, reference_vitrine: retrait.glomari.reference });
+    expect((await b.api("GET", `/commandes-web/${commande.id}`)).corps.depuis_vitrine).toBe(true);
+    expect((await b.api("POST", `/commandes-web/${commande.id}/confirmer`)).corps.erreur).toBe("remise_en_magasin_requise");
+    expect((await b.api("POST", `/commandes-web/${commande.id}/remettre`, { montant: 1200 })).statut).toBe(200);
+    expect((await suivre(env, b.org, recu)).corps.statut).toBe("facturee");
+    expect((await envoyer({ ...retrait, nomClient: "Autre client" })).json().erreur).toBe("reference_glomari_en_conflit");
+  });
 });

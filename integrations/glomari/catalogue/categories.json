@@ -1,0 +1,56 @@
+[
+  {
+    "code": "ELM",
+    "nom": "Électroménagers",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "DEC",
+    "nom": "Accessoires et décoration",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "AMB",
+    "nom": "Ameublement",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "HAB",
+    "nom": "Habillement et accessoires",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "INF",
+    "nom": "Informatique",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "CUI",
+    "nom": "Cuisine",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "TEL",
+    "nom": "Téléphonie",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "ALI",
+    "nom": "Alimentation",
+    "parent": null,
+    "rang": 1
+  },
+  {
+    "code": "AUT",
+    "nom": "Autres produits",
+    "parent": null,
+    "rang": 1
+  }
+]
