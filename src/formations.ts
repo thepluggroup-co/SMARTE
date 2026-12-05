@@ -43,6 +43,20 @@ async function chiffres(client: Client, inscriptionId: string) {
   return { du: rows[0].du as number, paye: rows[0].paye as number, reste: rows[0].du - rows[0].paye };
 }
 
+/** Émetteur imprimé sur le reçu : identité de l'entité, sinon de la plus proche au-dessus, comme le ticket de caisse ; à défaut, son nom. */
+async function emetteur(client: Client, entiteId: string) {
+  const { rows: [e] } = await client.query(
+    `with recursive l as (select id, parent_id, raison_sociale, niu, rccm, adresse, 0 as n from entites where id = $1
+       union all select e.id, e.parent_id, e.raison_sociale, e.niu, e.rccm, e.adresse, l.n + 1 from entites e join l on e.id = l.parent_id)
+     select coalesce(i.raison_sociale, (select nom from entites where id = $1)) as nom, i.niu, i.rccm, i.adresse
+     from (select 1) x left join lateral (
+       select raison_sociale, niu, rccm, adresse from l where raison_sociale is not null or niu is not null or rccm is not null order by n limit 1
+     ) i on true`,
+    [entiteId],
+  );
+  return e as { nom: string; niu: string | null; rccm: string | null; adresse: string | null };
+}
+
 /** Une séance compte dès qu'une présence y a été saisie pour un inscrit actif de la session. */
 async function tauxPresence(client: Client, inscriptionId: string, sessionId: string): Promise<number | null> {
   const { rows } = await client.query(
@@ -489,7 +503,10 @@ export function enregistrerFormations(
         [ctx.organisationId, req.params.id, numero, b.montant, b.moyen, b.reference?.trim() || null, ctx.utilisateurId],
       );
       await publierEvenement(ctx.client, "paiement.recu", { id: rows[0].id, inscriptionId: req.params.id, montant: b.montant });
-      return { ...rows[0], reste_apres: reste - b.montant, apprenant: i.apprenant, programme: i.programme, session: i.session_code };
+      return {
+        ...rows[0], reste_apres: reste - b.montant, apprenant: i.apprenant, programme: i.programme, session: i.session_code,
+        emetteur: await emetteur(ctx.client, i.entite_id),
+      };
     });
     return reponse.status(201).send(paiement);
   });
@@ -505,6 +522,27 @@ export function enregistrerFormations(
         [req.params.id],
       );
       return rows;
+    }),
+  );
+
+  /** Duplicata d'un reçu : mêmes mentions, reste à payer tel qu'il était juste après ce paiement. */
+  app.get<{ Params: { id: string } }>("/paiements/:id/recu", { schema: { params: paramId } }, async (req) =>
+    protege(req, async (ctx) => {
+      const { rows: [p] } = await ctx.client.query("select * from paiements where id = $1", [req.params.id]);
+      if (!p) throw new ErreurApi(404, "introuvable");
+      const i = await inscriptionAutorisee(ctx, p.inscription_id, "formations.voir");
+      // Comparé en SQL : l'heure lue par Node perd les microsecondes et exclurait ce paiement.
+      const { rows: [r] } = await ctx.client.query(
+        `select (select coalesce(sum(montant), 0) from echeances where inscription_id = p.inscription_id)::int8
+              - (select coalesce(sum(q.montant), 0) from paiements q where q.inscription_id = p.inscription_id and q.annule_le is null
+                   and (q.encaisse_le, q.numero_recu) <= (p.encaisse_le, p.numero_recu))::int8 as reste
+         from paiements p where p.id = $1`,
+        [p.id],
+      );
+      return {
+        ...p, reste_apres: Number(r.reste), apprenant: i.apprenant, programme: i.programme, session: i.session_code,
+        emetteur: await emetteur(ctx.client, i.entite_id), duplicata: true,
+      };
     }),
   );
 
