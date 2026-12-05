@@ -34,7 +34,7 @@ Les variables déjà présentes (`ERP_DOMAINE`, `POSTGRES_PASSWORD`, `ERP_APP_MO
 | `application` | `smarte/application:courante` | Oui (`build: .`) |
 | `migration`, `provisionnement` | `smarte/application:courante` | Non, réutilise l'image |
 
-Avant une mise à jour, l'image en place est étiquetée `smarte/application:precedente`.
+Les trois services portent `pull_policy: never` : l'image n'est jamais tirée d'un registre public, où quelqu'un pourrait publier une image du même nom. Elle se construit par `docker compose -f docker-compose.production.yml build application` avant `up` ou `run`. Avant une mise à jour, l'image en place est étiquetée `smarte/application:precedente`.
 
 ## Variables de la sauvegarde (`.env`, lues par `scripts/sauvegarde.sh`)
 

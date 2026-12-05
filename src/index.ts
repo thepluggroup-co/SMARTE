@@ -1,9 +1,11 @@
 import pg from "pg";
 import { prestataireMessagesFactice } from "./messages.js";
 import { prestataireFactice } from "./paiementenligne.js";
+import { controlerEnvironnement } from "./porteessai.js";
 import { creerServeur } from "./serveur.js";
 import { generateurClaude } from "./studio.js";
 
+controlerEnvironnement(process.env);
 const { DATABASE_URL, ERP_CLE_SECRETS, ERP_URL_PUBLIQUE } = process.env;
 if (!DATABASE_URL || !ERP_CLE_SECRETS || !ERP_URL_PUBLIQUE) {
   throw new Error("DATABASE_URL, ERP_CLE_SECRETS et ERP_URL_PUBLIQUE sont obligatoires");
@@ -36,6 +38,8 @@ const app = await creerServeur(pool, {
     connexions: process.env.ERP_CANAL_CONNEXIONS_PAR_MINUTE ? Number(process.env.ERP_CANAL_CONNEXIONS_PAR_MINUTE) : undefined,
     care: process.env.ERP_CANAL_CARE_PAR_MINUTE ? Number(process.env.ERP_CANAL_CARE_PAR_MINUTE) : undefined,
   },
+  essai: process.env.ERP_ENVIRONNEMENT === "essai",
+  porteEssai: process.env.ERP_ESSAI_PORTE || undefined,
 });
 
 // Une connexion inactive coupée par la base ne doit pas arrêter le serveur : le pool la remplace.

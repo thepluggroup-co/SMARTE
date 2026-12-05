@@ -13,8 +13,10 @@ services:
       interval: 10s
       retries: 10
   # Installation et mises à jour seulement : docker compose -f docker-compose.production.yml run --rm migration
+  # Même image que l'application, construite par « build application » ; jamais tirée d'un registre public.
   migration:
-    build: .
+    image: smarte/application:courante
+    pull_policy: never
     profiles: ["outils"]
     command: ["node", "--import", "tsx", "scripts/migrer.ts"]
     environment:
@@ -25,7 +27,8 @@ services:
         condition: service_healthy
   # Premier démarrage seulement.
   provisionnement:
-    build: .
+    image: smarte/application:courante
+    pull_policy: never
     profiles: ["outils"]
     command: ["node", "--import", "tsx", "scripts/provisionner-sgc.ts"]
     environment:
@@ -37,6 +40,9 @@ services:
         condition: service_healthy
   application:
     build: .
+    # Avant une mise à jour, l'image en place est étiquetée smarte/application:precedente pour pouvoir revenir en arrière.
+    image: smarte/application:courante
+    pull_policy: never
     restart: always
     environment:
       PORT: "3000"
@@ -51,9 +57,16 @@ services:
       ERP_PAIEMENT_FACTICE_SECRET: ${ERP_PAIEMENT_FACTICE_SECRET:-}
       ERP_CANAL_COMMANDES_PAR_MINUTE: ${ERP_CANAL_COMMANDES_PAR_MINUTE:-}
       ERP_CANAL_PAIEMENTS_PAR_MINUTE: ${ERP_CANAL_PAIEMENTS_PAR_MINUTE:-}
+      ERP_CANAL_CODES_PAR_MINUTE: ${ERP_CANAL_CODES_PAR_MINUTE:-}
+      ERP_CANAL_CONNEXIONS_PAR_MINUTE: ${ERP_CANAL_CONNEXIONS_PAR_MINUTE:-}
+      ERP_CANAL_CARE_PAR_MINUTE: ${ERP_CANAL_CARE_PAR_MINUTE:-}
+      ERP_VIDEO_MAX_MO: ${ERP_VIDEO_MAX_MO:-}
       ERP_GLOMARI_ORGANISATION: ${ERP_GLOMARI_ORGANISATION:-}
       ERP_GLOMARI_JETON: ${ERP_GLOMARI_JETON:-}
       ERP_MESSAGES_FACTICE: ${ERP_MESSAGES_FACTICE:-}
+      # Serveur d'essai seulement : bandeau, pages non indexées, prestataires factices permis, porte d'essai.
+      ERP_ENVIRONNEMENT: ${ERP_ENVIRONNEMENT:-}
+      ERP_ESSAI_PORTE: ${ERP_ESSAI_PORTE:-}
       # Console : laisser vide tant qu'aucun autre client n'est servi. Elle reste alors fermée.
       ERP_CONSOLE_CLE: ${ERP_CONSOLE_CLE:-}
       DATABASE_ADMIN_URL: ${ERP_CONSOLE_ADMIN_URL:-}
@@ -70,6 +83,7 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       ERP_DOMAINE: ${ERP_DOMAINE:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
     depends_on: [application]
 volumes:

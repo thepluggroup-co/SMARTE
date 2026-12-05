@@ -1,37 +1,72 @@
 # Guide de mise en ligne d'essai
 
-Ce guide couvre l’installation de l’ERP SMARTE en préproduction. Pour la recette GTA et GLOMARI, utiliser une base, des secrets et un domaine dédiés.
+Ce guide couvre l’installation de l’ERP SMARTE en préproduction. Pour la recette GTA et GLOMARI, utiliser une base, des secrets et un domaine dédiés. Plan et vérifications de l’essai privé : [specs/012-essai-serveur](../specs/012-essai-serveur/quickstart.md).
 
 ## Préproduction privée
 
-- Restreindre l’accès aux testeurs via un VPN ou des règles réseau avant de démarrer Caddy. Vérifier l’accès HTTPS depuis le réseau de recette et l’absence d’accès depuis l’extérieur. Adapter la configuration de certificats à l’accès réseau retenu.
-- Utiliser des données fictives. Créer des comptes nominatifs de recette pour Direction, Formateur, Magasinier et Service client. Attribuer les droits de chaque branche avant la recette.
-- Pour la boutique, déployer une instance Bagisto dédiée avec l’extension du dépôt et son planificateur. Renseigner `ERP_GLOMARI_ORGANISATION` et `ERP_GLOMARI_JETON` sur l’ERP et le même jeton côté boutique. L’identifiant est celui de l’organisation de recette. Les réglages de l’extension et les scénarios figurent dans le [guide d’intégration](<GLOMARI et SMARTE en local.md>).
+- L’accès est réservé aux testeurs par la **porte d’essai** : un identifiant commun, demandé avant même la page de connexion (section « Porte d’essai et comptes de recette »). Rien n’est à installer chez les testeurs, sur aucun téléphone ni réseau.
+- Utiliser des données fictives seulement. Le serveur est déclaré d’essai (`ERP_ENVIRONNEMENT=essai`) : chaque écran affiche « Essai, données fictives » et les moteurs de recherche ne l’indexent pas.
+- Créer des comptes nominatifs de recette pour Direction, Formateur, Magasinier, Caissier et Service client, avec les droits de leur branche.
+- La boutique en ligne de GLOMARI est la vitrine servie par SMARTE (choix du 5 décembre 2026), installée avec elle dès la fusion de la demande n° 22. Il n’y a plus de boutique Bagisto ni glomari-web à déployer.
 - Relever les résultats des parcours GTA, commande GLOMARI avec retrait, caisse hors connexion, contrôle des droits et impression. Restaurer une sauvegarde dans une base isolée et vérifier la connexion et les enregistrements après restauration. [Scénarios de recette](../specs/008-refonte-interface-smarte/quickstart.md)
+
+## Serveur d’essai OVHcloud
+
+Choix du 5 décembre 2026 : un VPS OVHcloud en France.
+
+1. Commander un VPS d’au moins 2 vCPU, 4 Go de mémoire et 40 Go de disque, sous **Ubuntu Server 24.04 LTS**, dans un centre de données en France. À la commande, déposer la clé SSH publique du responsable technique. Noter la fiche du serveur (hébergeur, centre de données, taille, adresse IP, sous-domaine), gardée hors du dépôt.
+2. Créer le sous-domaine d’essai, un enregistrement `A` vers l’adresse IP du VPS.
+3. Durcir le serveur, connecté en SSH avec l’utilisateur créé par OVHcloud :
+
+```sh
+sudo timedatectl set-timezone Africa/Douala
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y ufw unattended-upgrades
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
+sudo dpkg-reconfigure -plow unattended-upgrades
+printf 'PasswordAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/durcissement.conf
+sudo systemctl reload ssh
+```
+
+Avant de fermer la session, vérifier dans un second terminal que la connexion par clé fonctionne toujours.
+
+4. Installer Docker Engine et le greffon Compose depuis le dépôt officiel de Docker, en suivant [la documentation de Docker pour Ubuntu](https://docs.docker.com/engine/install/ubuntu/), puis `sudo usermod -aG docker $USER` et se reconnecter. Docker contourne `ufw` pour les ports qu’il publie : seul Caddy en publie (80 et 443), la règle tient donc.
 
 ## Avant de commencer
 
-1. Relire puis fusionner la demande unique vers `main`.
-2. Serveur Linux avec Docker, 2 vCPU et 4 Go de mémoire au moins, ports 80 et 443 ouverts. Aucun mot de passe n'est à transmettre à Claude.
-3. Un sous-domaine, par exemple `erp.smartecoaching.com`, pointant vers le serveur.
+1. Relire puis fusionner la demande vers `main`, contrôle GitHub au vert (l’image y est construite).
+2. Le serveur de la section précédente, ports 80 et 443 ouverts. Aucun mot de passe n'est à transmettre à Claude : tout se saisit sur le serveur.
+3. Le sous-domaine, par exemple `essai.smartecoaching.com`, pointe vers le serveur.
 
 ## Installation
 
 ```sh
 git clone <dépôt> erp && cd erp
-cp .env.production.exemple .env     # remplir : mots de passe avec openssl rand -hex 32
+cp .env.production.exemple .env     # remplir sur le serveur : mots de passe avec openssl rand -hex 32
 C="docker compose -f docker-compose.production.yml"
 $C config --quiet
-$C --profile outils build
+$C build application
 $C up -d base
 $C run --rm migration
 $C run --rm provisionnement
 $C run --rm provisionnement node --import tsx scripts/provisionnerglomari.ts   # lieux de GLOMARI, relançable
+set -a; . ./.env; set +a
+$C run --rm -e SGC_ADMIN_EMAIL -e SGC_ADMIN_MOT_DE_PASSE application node --import tsx scripts/donneesessai.ts   # serveur d'essai seulement
 $C up -d application web
 curl -f https://<domaine>/sante
 ```
 
-La deuxième commande de provisionnement crée sous GLOMARI les lieux « GLOMARI Mall Douala », « Entrepôt GLOMARI Mall Douala » et « Agence de Yaoundé » ; relancée, elle ne recrée rien (en local : `npm run provisionner:glomari`). Vider ensuite `SGC_ADMIN_MOT_DE_PASSE` dans `.env`. Conserver `ERP_CLE_SECRETS` hors du serveur : sans elle, les données chiffrées sont perdues. Se connecter, changer le mot de passe et activer la double authentification depuis « Mon compte ».
+Dans `.env`, pour le serveur d’essai : `ERP_DOMAINE`, `ACME_EMAIL` (avertissements du certificat), `ERP_ENVIRONNEMENT=essai`, `ERP_ESSAI_PORTE` (section suivante), `ERP_PAIEMENT_FACTICE_SECRET` (`openssl rand -hex 32`) et `ERP_MESSAGES_FACTICE=1`. L’application refuse de démarrer avec un prestataire factice sans `ERP_ENVIRONNEMENT=essai`.
+
+L’image n’est jamais tirée d’un registre public : `$C build application` la construit avant tout `up` ou `run`. La deuxième commande de provisionnement crée sous GLOMARI les lieux « GLOMARI Mall Douala », « Entrepôt GLOMARI Mall Douala » et « Agence de Yaoundé » ; relancée, elle ne recrée rien (en local : `npm run provisionner:glomari`). `scripts/donneesessai.ts` crée les données fictives de la copie de démonstration (formation GTA, boutique GLOMARI ouverte, articles en stock, commande en ligne, précommande, achat, facture, ticket), sans aucun compte ; il refuse de tourner hors essai et, relancé, ne recrée rien. Vider ensuite `SGC_ADMIN_MOT_DE_PASSE` dans `.env`. Conserver `ERP_CLE_SECRETS` hors du serveur, en deux lieux : sans elle, les données chiffrées sont perdues. Se connecter, changer le mot de passe et activer la double authentification depuis « Mon compte ».
+
+## Porte d’essai et comptes de recette
+
+- `ERP_ESSAI_PORTE` est l’identifiant commun : 16 caractères au moins, par exemple quatre mots sans rapport entre eux. Le responsable technique le saisit dans `.env` et le donne de vive voix aux testeurs, jamais par écrit dans le dépôt.
+- Le testeur le saisit une fois par appareil et par navigateur ; il reste reconnu 30 jours. Sur iPhone, une application installée sur l’écran d’accueil le redemande une fois.
+- Pour retirer l’accès à tous : changer `ERP_ESSAI_PORTE`, puis `$C up -d application`. Chacun ressaisit le nouvel identifiant.
+- La surveillance (`/sante`), les avis signés des prestataires de paiement, le manifeste et l’icône de l’application passent sans l’identifiant ; ils ne contiennent aucune donnée.
+- Le super administrateur crée les comptes de recette depuis l’écran des accès : rôle et branche de chacun. Chaque testeur saisit lui-même son mot de passe sur le serveur. Aucun compte de GTA n’a de droit sur le stock.
 
 ## Paiement en ligne (Marketplace)
 
@@ -102,7 +137,7 @@ Faire une sauvegarde, puis :
 ```sh
 C="docker compose -f docker-compose.production.yml"
 git pull
-$C --profile outils build
+$C build application
 $C run --rm migration
 $C up -d application
 ```
@@ -114,6 +149,7 @@ $C up -d application
 - [ ] Pare-feu : seuls les ports 80, 443 et l'accès d'administration sont ouverts
 - [ ] Le port de l'application n'est pas joignable sans passer par Caddy : un en-tête X-Forwarded-For envoyé à la main ne change pas l'adresse enregistrée
 - [ ] Une seule instance de l'application (tâches planifiées et quotas en mémoire)
+- [ ] `ERP_ENVIRONNEMENT`, `ERP_ESSAI_PORTE`, `ERP_PAIEMENT_FACTICE_SECRET` et `ERP_MESSAGES_FACTICE` vidés, et une base neuve : jamais la base d'essai
 - [ ] Plan comptable, DSF et paie validés par l'expert-comptable
 - [ ] Test d'intrusion avant toute ouverture au-delà de l'essai
 - [ ] Formation E-commerce saisie et essayée en parallèle du suivi actuel

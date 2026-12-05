@@ -26,19 +26,19 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ## Phase 1 : préparation
 
-- [ ] T001 Vérifier que la branche `012-essai-serveur` part de `main` (76f64f1, demandes n° 18 et 19 fusionnées) et n'a pas d'amont configuré ; y versionner `specs/012-essai-serveur/`.
-- [ ] T002 Dans `src/serveur.ts`, ajouter à `OptionsServeur` `essai?: boolean` et `porteEssai?: string`, sans effet pour l'instant ; `npx tsc --noEmit` passe.
+- [X] T001 Vérifier que la branche `012-essai-serveur` part de `main` (76f64f1, demandes n° 18 et 19 fusionnées) et n'a pas d'amont configuré ; y versionner `specs/012-essai-serveur/`.
+- [X] T002 Dans `src/serveur.ts`, ajouter à `OptionsServeur` `essai?: boolean` et `porteEssai?: string`, sans effet pour l'instant ; `npx tsc --noEmit` passe.
 
 ---
 
 ## Phase 2 : fondations (bloquent tous les parcours)
 
-- [ ] T003 [P] Dans `docker-compose.production.yml`, selon [configuration.md](./contracts/configuration.md) et research.md R12 et R13 :
+- [X] T003 [P] Dans `docker-compose.production.yml`, selon [configuration.md](./contracts/configuration.md) et research.md R12 et R13 :
   - `application` porte `build: .` et `image: smarte/application:courante` ; `migration` et `provisionnement` gardent leur profil `outils` et prennent `image: smarte/application:courante`, sans `build` ;
   - `application` reçoit aussi `ERP_ENVIRONNEMENT`, `ERP_ESSAI_PORTE`, `ERP_CANAL_CODES_PAR_MINUTE`, `ERP_CANAL_CONNEXIONS_PAR_MINUTE`, `ERP_CANAL_CARE_PAR_MINUTE` et `ERP_VIDEO_MAX_MO`, tous facultatifs (`${…:-}`) ;
   - `web` reçoit `ACME_EMAIL: ${ACME_EMAIL:?}`.
-- [ ] T004 [P] Dans `.env.production.exemple`, ajouter `ACME_EMAIL`, `ERP_ENVIRONNEMENT` (« essai » sur le serveur d'essai seulement), `ERP_ESSAI_PORTE` (au moins 16 caractères, donné de vive voix aux testeurs), les quatre débits et `ERP_VIDEO_MAX_MO` (vides = valeur par défaut), puis `SAUVEGARDE_CLE_PUBLIQUE`, `SAUVEGARDE_DESTINATION`, `SAUVEGARDE_SURVEILLANCE` et `SAUVEGARDE_DISQUE_MAX=85`, avec un commentaire d'une ligne chacun.
-- [ ] T005 [P] Dans `.github/workflows/verification.yml`, ajouter un travail `configuration` (research.md R11) :
+- [X] T004 [P] Dans `.env.production.exemple`, ajouter `ACME_EMAIL`, `ERP_ENVIRONNEMENT` (« essai » sur le serveur d'essai seulement), `ERP_ESSAI_PORTE` (au moins 16 caractères, donné de vive voix aux testeurs), les quatre débits et `ERP_VIDEO_MAX_MO` (vides = valeur par défaut), puis `SAUVEGARDE_CLE_PUBLIQUE`, `SAUVEGARDE_DESTINATION`, `SAUVEGARDE_SURVEILLANCE` et `SAUVEGARDE_DISQUE_MAX=85`, avec un commentaire d'une ligne chacun.
+- [X] T005 [P] Dans `.github/workflows/verification.yml`, ajouter un travail `configuration` (research.md R11) :
   - `docker build .` ;
   - `docker compose -f docker-compose.production.yml config --quiet` avec des valeurs fictives pour toutes les variables obligatoires ;
   - `caddy validate --adapter caddyfile` sur le `Caddyfile`, dans l'image `caddy:2`, avec `ERP_DOMAINE` et `ACME_EMAIL` fictifs ;
@@ -56,7 +56,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Tests (dans le dépôt)
 
-- [ ] T006 [P] [US1] Écrire `tests/porteessai.test.ts` selon [routes.md](./contracts/routes.md), avec `environnement({ essai: true, porteEssai: "identifiant-de-test-assez-long" })` :
+- [X] T006 [P] [US1] Écrire `tests/porteessai.test.ts` selon [routes.md](./contracts/routes.md), avec `environnement({ essai: true, porteEssai: "identifiant-de-test-assez-long" })` :
   - sans `porteEssai`, rien n'est filtré (`/` et une route de l'API répondent comme aujourd'hui) ;
   - sans cookie : `GET /` avec `accept: text/html` → `303` vers `/porte-essai?retour=%2F` ; `GET` d'une route de l'API → `401 porte_essai` ;
   - chemins exemptés : `/sante` → `200` ; `POST /paiements/avis/factice/<org>` atteint la route d'avis (sa propre erreur, pas `porte_essai`) ; `/manifest.json`, `/icone.svg` → `200` ; `/robots.txt` → `Disallow: /` ;
@@ -66,13 +66,13 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
   - cookie expiré, signature modifiée, ou cookie signé pour un autre identifiant → refusé (data-model.md Porte d'essai.signature) ;
   - au onzième essai dans la minute depuis la même adresse → `429` en HTML ;
   - en essai, `X-Robots-Tag: noindex, nofollow` sur une réponse quelconque.
-- [ ] T007 [P] [US1] Écrire `tests/environnement.test.ts` :
+- [X] T007 [P] [US1] Écrire `tests/environnement.test.ts` :
   - `GET /environnement` → `{ essai: true }` avec `essai: true`, `{ essai: false }` sinon ;
   - `controlerEnvironnement` (sans base) : refuse `ERP_PAIEMENT_FACTICE_SECRET` ou `ERP_MESSAGES_FACTICE` sans `ERP_ENVIRONNEMENT=essai` ; refuse un `ERP_ESSAI_PORTE` de moins de 16 caractères ; accepte une configuration de production sans aucune de ces variables ; le message d'erreur nomme la variable en cause.
 
 ### Mise en œuvre (dans le dépôt, phase 3)
 
-- [ ] T008 [US1] Créer `src/porteessai.ts` selon [routes.md](./contracts/routes.md) et research.md R2 et R9 :
+- [X] T008 [US1] Créer `src/porteessai.ts` selon [routes.md](./contracts/routes.md) et research.md R2 et R9 :
   - `enregistrerPorteEssai(app, { identifiant, cleSecrets })` : filtre `onRequest` (chemins exemptés, cookie, `303` ou `401 porte_essai`), `GET` et `POST /porte-essai`, `GET /robots.txt` ;
   - lecteur `application/x-www-form-urlencoded` déclaré dans la portée de la porte seulement (`URLSearchParams`), sans nouvelle dépendance ;
   - page HTML en français sans script en ligne, conforme à la politique de sécurité du contenu de helmet ;
@@ -80,22 +80,22 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
   - compteur d'essais en mémoire par adresse (10 par minute), sur le modèle de `echecsParAdresse` ;
   - `retour` accepté seulement s'il commence par `/` sans `//` ;
   - `controlerEnvironnement(env)` exporté : règles de T007, lève une `Error` qui nomme la variable.
-- [ ] T009 [US1] Dans `src/serveur.ts` :
+- [X] T009 [US1] Dans `src/serveur.ts` :
   - si `options.porteEssai` est défini, appeler `enregistrerPorteEssai` après l'enregistrement de `rateLimit` et avant celui de `fastifyStatic`, pour que le filtre passe avant les fichiers et toutes les routes ;
   - ajouter `GET /environnement` (`{ essai: options.essai === true }`) ;
   - si `options.essai`, ajouter l'en-tête `X-Robots-Tag: noindex, nofollow` à toutes les réponses (`onSend`).
-- [ ] T010 [US1] Dans `src/index.ts`, appeler `controlerEnvironnement(process.env)` avant tout le reste, et passer `essai: process.env.ERP_ENVIRONNEMENT === "essai"` et `porteEssai: process.env.ERP_ESSAI_PORTE || undefined` à `creerServeur`.
-- [ ] T011 [P] [US1] Dans `public/app.js`, appeler `GET /environnement` au chargement et, si `essai`, afficher en haut de chaque écran un bandeau fixe « Essai, données fictives » (`role="note"`), sans masquer la navigation ni le contenu à 360 px ; style dans `public/style.css`, aux couleurs de l'identité, contraste suffisant. Ajouter à `MESSAGES` le code `porte_essai` (texte de [routes.md](./contracts/routes.md)), après avoir vérifié qu'aucun code de même sens n'existe.
-- [ ] T012 [P] [US1] Dans `Caddyfile`, ajouter le bloc d'options globales `{ email {$ACME_EMAIL} }` (research.md R3).
-- [ ] T013 [P] [US1] Créer `scripts/donneesfictives.ts` en extrayant de `peupler` (`scripts/apercu.ts`) la partie qui crée les données métier (programme, sessions, apprenants, cours, identité, portefeuilles, zone, boutique ouverte et lieux servis, articles, stock, commande en ligne, campagne, achat approuvé, facture réglée, ticket) dans `peuplerDonneesFictives(api, requetePublique, { organisationId, gta, glomari, mall, agence })`. `scripts/apercu.ts` garde la création de son organisation et de ses comptes, puis l'appelle ; la copie de démonstration reste identique.
-- [ ] T014 [US1] Créer `scripts/donneesessai.ts` ([configuration.md](./contracts/configuration.md), research.md R10) :
+- [X] T010 [US1] Dans `src/index.ts`, appeler `controlerEnvironnement(process.env)` avant tout le reste, et passer `essai: process.env.ERP_ENVIRONNEMENT === "essai"` et `porteEssai: process.env.ERP_ESSAI_PORTE || undefined` à `creerServeur`.
+- [X] T011 [P] [US1] Dans `public/app.js`, appeler `GET /environnement` au chargement et, si `essai`, afficher en haut de chaque écran un bandeau fixe « Essai, données fictives » (`role="note"`), sans masquer la navigation ni le contenu à 360 px ; style dans `public/style.css`, aux couleurs de l'identité, contraste suffisant. Ajouter à `MESSAGES` le code `porte_essai` (texte de [routes.md](./contracts/routes.md)), après avoir vérifié qu'aucun code de même sens n'existe.
+- [X] T012 [P] [US1] Dans `Caddyfile`, ajouter le bloc d'options globales `{ email {$ACME_EMAIL} }` (research.md R3).
+- [X] T013 [P] [US1] Créer `scripts/donneesfictives.ts` en extrayant de `peupler` (`scripts/apercu.ts`) la partie qui crée les données métier (programme, sessions, apprenants, cours, identité, portefeuilles, zone, boutique ouverte et lieux servis, articles, stock, commande en ligne, campagne, achat approuvé, facture réglée, ticket) dans `peuplerDonneesFictives(api, requetePublique, { organisationId, gta, glomari, mall, agence })`. `scripts/apercu.ts` garde la création de son organisation et de ses comptes, puis l'appelle ; la copie de démonstration reste identique. Test : `tests/donneesfictives.test.ts` (organisation provisionnée comme SGC, aucun compte créé).
+- [X] T014 [US1] Créer `scripts/donneesessai.ts` ([configuration.md](./contracts/configuration.md), research.md R10) :
   - refuse de tourner sans `ERP_ENVIRONNEMENT=essai` ;
   - crée le serveur dans le processus avec `DATABASE_URL`, `ERP_CLE_SECRETS` et `ERP_URL_PUBLIQUE`, sans `webhooksAuto` ni porte d'essai ;
   - se connecte à l'organisation `sgc` avec `SGC_ADMIN_EMAIL` et `SGC_ADMIN_MOT_DE_PASSE` ;
   - retrouve GTA, GLOMARI, « GLOMARI Mall Douala » et « Agence de Yaoundé », puis appelle `peuplerDonneesFictives` ;
   - ne crée aucun compte. S'il trouve déjà l'article `MIX-DEMO`, il annonce « Données d'essai déjà présentes » et ne fait rien.
-- [ ] T015 [US1] Mettre à jour `public/sw.js` : version du cache suivante, libre par rapport à `main` et aux demandes n° 21 et 22 au moment de la fusion.
-- [ ] T016 [US1] Dans `docs/Guide de mise en ligne.md` :
+- [X] T015 [US1] Mettre à jour `public/sw.js` : version du cache suivante, libre par rapport à `main` et aux demandes n° 21 et 22 au moment de la fusion.
+- [X] T016 [US1] Dans `docs/Guide de mise en ligne.md` :
   - nouvelle section « Serveur d'essai OVHcloud » : commande du VPS, Ubuntu 24.04, SSH par clé, `ufw` 22, 80 et 443, mises à jour automatiques, fuseau `Africa/Douala`, Docker depuis le dépôt officiel (research.md R1) ;
   - section « Préproduction privée » réécrite autour de la porte d'essai, sans Bagisto ni glomari-web ; préciser que sur iPhone l'identifiant se saisit une fois de plus dans l'application installée ;
   - « Installation » : `$C build application`, `ACME_EMAIL`, `ERP_ENVIRONNEMENT=essai`, `ERP_ESSAI_PORTE`, lancement de `scripts/donneesessai.ts` (commande de [configuration.md](./contracts/configuration.md)), puis `SGC_ADMIN_MOT_DE_PASSE` vidé ;
