@@ -1,0 +1,69 @@
+{
+  "parents": 9,
+  "variantes": 10,
+  "couverture": [
+    {
+      "code": "ELM",
+      "familles": 15,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "DEC",
+      "familles": 15,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "AMB",
+      "familles": 12,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "HAB",
+      "familles": 18,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "INF",
+      "familles": 15,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "CUI",
+      "familles": 15,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "TEL",
+      "familles": 12,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "ALI",
+      "familles": 15,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    },
+    {
+      "code": "AUT",
+      "familles": 12,
+      "chargees": 1,
+      "demo": 0,
+      "publiees": 0
+    }
+  ]
+}

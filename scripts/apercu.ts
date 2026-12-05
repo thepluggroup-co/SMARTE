@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer as creerRelaisHttp, type Server } from "node:http";
 import { createServer as creerSondePort } from "node:net";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { FastifyInstance, HTTPMethods } from "fastify";
 import pg from "pg";
 import { prestataireMessagesFactice } from "../src/messages.js";
@@ -12,17 +13,21 @@ import { provisionnerLieuxGlomari, provisionnerOrganisation, STRUCTURE_SGC } fro
 import { creerServeur, type OptionsServeur } from "../src/serveur.js";
 
 const hote = "127.0.0.1";
-const integrationGlomari = process.env.SMARTE_APERCU_GLOMARI === "1";
-const port = Number(process.env.SMARTE_APERCU_PORT ?? (integrationGlomari ? 3101 : 3100));
+const apercuVitrines = process.argv.includes("--vitrines");
+const integrationGlomari = apercuVitrines || process.env.SMARTE_APERCU_GLOMARI === "1";
+const port = Number(process.env.SMARTE_APERCU_PORT ?? (apercuVitrines ? 3104 : integrationGlomari ? 3101 : 3100));
 const portPostgres = Number(process.env.SMARTE_APERCU_PG_PORT ?? (integrationGlomari ? 55424 : 55421));
 const url = `http://${hote}:${port}`;
-const dossier = join(import.meta.dirname, "..", integrationGlomari ? ".glomari-local/smarte" : ".apercu");
+const dossier = resolve(import.meta.dirname, "..", process.env.SMARTE_APERCU_DOSSIER
+  || (integrationGlomari ? ".glomari-local/smarte" : ".apercu"));
 const donneesPostgres = join(dossier, "postgres");
 const fichierConfiguration = join(dossier, "configuration.json");
 const fichierBase = join(dossier, "base.txt");
 const binSmarte = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, "SmarteBase", "pgsql", "bin");
 const organisation = "demo";
 const urlConnexion = `${url}/?organisation=${organisation}`;
+const urlVitrine = `${url}/marketplaces/glomari.html`;
+const portAncienneVitrine = Number(process.env.SMARTE_APERCU_RELAIS_PORT ?? 3103);
 const email = "direction@demo.test";
 const motDePasseDemo = "Smarte-Demo-3100";
 
@@ -90,10 +95,62 @@ async function signalerPortOccupe() {
     .catch(() => false);
   if (smarteRepond) {
     console.log(`SMARTE est déjà lancé. Ouvre ${urlConnexion} dans ton navigateur.`);
+    if (apercuVitrines) console.log(`GLOMARI : ${urlVitrine}\nGTA : ${url}/marketplaces/gta.html`);
     return;
   }
   console.error(`Le port ${port} est déjà utilisé. Choisis un autre port avec SMARTE_APERCU_PORT.`);
   process.exitCode = 1;
+}
+
+const identifiantProduit = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const desinstallerAncienneVitrine = `
+  self.addEventListener("install", (event) => event.waitUntil(self.skipWaiting()));
+  self.addEventListener("activate", (event) => event.waitUntil((async () => {
+    const noms = await caches.keys();
+    await Promise.all(noms.filter((nom) => nom.startsWith("glomari-")).map((nom) => caches.delete(nom)));
+    await self.registration.unregister();
+  })()));
+`;
+
+async function demarrerRelaisVitrine(): Promise<Server> {
+  const relais = creerRelaisHttp((req, rep) => {
+    const chemin = req.url?.startsWith("/") ? req.url : "/";
+    const ancienne = new URL(`http://${hote}:${portAncienneVitrine}${chemin}`);
+    if (ancienne.pathname === "/sw.js" && (req.method === "GET" || req.method === "HEAD")) {
+      rep.writeHead(200, { "Content-Type": "application/javascript", "Cache-Control": "no-store" }).end(desinstallerAncienneVitrine);
+      return;
+    }
+    if ((req.method !== "GET" && req.method !== "HEAD") || /^\/(api|marketplace)(\/|$)/.test(ancienne.pathname)) {
+      rep.writeHead(410).end();
+      return;
+    }
+    const destination = new URL(urlVitrine);
+    const segments = ancienne.pathname.split("/").filter(Boolean);
+    if (segments[0] === "fr" || segments[0] === "en") segments.shift();
+    const [section, identifiant] = segments;
+    const jeton = ancienne.searchParams.get("jeton") ?? "";
+    if ((section === "suivi" || section === "commande") && identifiant && /^WEB-\d{4}-\d{6}$/.test(identifiant) && /^[\w-]{43}$/.test(jeton)) {
+      destination.hash = new URLSearchParams({ suivi: identifiant, jeton }).toString();
+    } else if (section === "panier" || section === "commande") {
+      destination.hash = "panier";
+    } else if (section === "boutique" || section === "produits") {
+      const variante = ancienne.searchParams.get("variante") ?? "";
+      const produit = identifiantProduit.test(variante) ? variante : identifiant?.slice(-36);
+      if (section === "produits" && produit && identifiantProduit.test(produit)) destination.searchParams.set("produit", produit.toLowerCase());
+      else destination.hash = "catalogue";
+    } else if (section && ["formation", "affiliation", "entreprises", "revendeur", "franchise"].includes(section)) {
+      destination.hash = "business";
+    }
+    rep.writeHead(308, { Location: destination.href, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }).end();
+  });
+  await new Promise<void>((resolve, reject) => {
+    relais.once("error", reject);
+    relais.listen(portAncienneVitrine, hote, () => {
+      relais.removeListener("error", reject);
+      resolve();
+    });
+  });
+  return relais;
 }
 
 async function peupler(app: FastifyInstance, poolAdmin: pg.Pool) {
@@ -141,9 +198,11 @@ async function peupler(app: FastifyInstance, poolAdmin: pg.Pool) {
     const inscription = await api("POST", `/sessions/${session.id}/inscriptions`, { tiersId: apprenant.id });
     await api("POST", `/inscriptions/${inscription.id}/paiements`, { montant: 25000, moyen: "especes" });
   }
-  const cours = await api("POST", "/cours", { entiteId: gta, titre: "Premiers pas en e-commerce" });
+  const cours = await api("POST", "/cours", { entiteId: gta, titre: "Premiers pas en e-commerce",
+    description: "Préparer un premier catalogue en ligne et organiser le suivi des produits à vendre." });
   await api("POST", `/cours/${cours.id}/lecons`, { titre: "Préparer son catalogue", contenu: "Lister ses produits, leurs prix et les quantités disponibles." });
   await api("PATCH", `/cours/${cours.id}`, { publie: true });
+  await api("PUT", `/cours/${cours.id}/boutique`, { enBoutique: true, prix: 65000 });
 
   await api("PATCH", `/entites/${glomari}/identite`, { raisonSociale: "GLOMARI Démonstration", niu: "DEMO3100" });
   for (const [type, nom] of [["especes", "Caisse Démo"], ["orange_money", "Orange Démo"], ["mtn_momo", "MTN Démo"]] as const) {
@@ -205,13 +264,18 @@ async function demarrerApercu() {
   const pgCtl = (...args: string[]) => commandePostgres(bin, "pg_ctl", ["-D", donneesPostgres, ...args]);
   let posteDemarre = false;
   let app: FastifyInstance | undefined;
+  let relaisVitrine: Server | undefined;
   let pool: pg.Pool | undefined;
   let arret: Promise<void> | undefined;
 
   function fermer() {
     return arret ??= (async () => {
       try {
-        await app?.close();
+        const relais = relaisVitrine;
+        await Promise.all([
+          app?.close(),
+          relais && new Promise<void>((resolve, reject) => relais.close((erreur) => erreur ? reject(erreur) : resolve())),
+        ]);
       } finally {
         await pool?.end();
         if (posteDemarre) verifierCommande(pgCtl("-m", "fast", "-w", "stop"));
@@ -251,6 +315,7 @@ async function demarrerApercu() {
       pool = new pg.Pool({ connectionString: urlBase(nomBase, "erp_app", configuration.application) });
       const options: OptionsServeur = {
         cleSecrets: Buffer.from(configuration.chiffrement, "base64"), urlPublique: url,
+        vitrines: { organisation, recette: true },
         prestatairesPaiement: [prestataireFactice(configuration.postgres)],
         prestataireMessages: prestataireMessagesFactice(),
       };
@@ -265,7 +330,7 @@ async function demarrerApercu() {
           await poolAdmin.end();
         }
       }
-      if (integrationGlomari) {
+      if (integrationGlomari && !apercuVitrines) {
         const admin = new pg.Client({ connectionString: adminUrl });
         await admin.connect();
         try {
@@ -282,11 +347,20 @@ async function demarrerApercu() {
       }
       app = await creerServeur(pool, options);
       await app.listen({ host: hote, port });
+      if (apercuVitrines) {
+        try {
+          relaisVitrine = await demarrerRelaisVitrine();
+        } catch (erreur) {
+          if (!portOccupe(erreur)) throw erreur;
+          console.warn(`Le port de l’ancienne vitrine (${portAncienneVitrine}) est occupé. GLOMARI répond sur ${urlVitrine}.`);
+        }
+      }
     } finally {
       await initialisation.end();
     }
 
     console.log(`SMARTE Démonstration — ${urlConnexion}\nOrganisation : ${organisation}\nE-mail : ${email}\nMot de passe de démonstration : ${motDePasseDemo}`);
+    if (apercuVitrines) console.log(`GLOMARI : ${urlVitrine}\nGTA : ${url}/marketplaces/gta.html`);
     for (const signal of ["SIGINT", "SIGTERM"] as const) {
       process.once(signal, () => { fermer().catch((erreur) => { console.error(erreur); process.exitCode = 1; }); });
     }

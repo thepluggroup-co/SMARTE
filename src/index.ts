@@ -16,6 +16,9 @@ const app = await creerServeur(pool, {
   glomari: process.env.ERP_GLOMARI_ORGANISATION && process.env.ERP_GLOMARI_JETON
     ? { organisationId: process.env.ERP_GLOMARI_ORGANISATION, jeton: process.env.ERP_GLOMARI_JETON }
     : undefined,
+  vitrines: {
+    organisation: process.env.ERP_ORGANISATION_VITRINES || process.env.ERP_GLOMARI_ORGANISATION,
+  },
   derriereProxy: process.env.ERP_DERRIERE_PROXY === "oui",
   webhooksAuto: true,
   cleConsole: process.env.ERP_CONSOLE_CLE || undefined,

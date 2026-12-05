@@ -2,11 +2,12 @@
 /* Pilotage, livraisons et affiliation. */
 const barre = (p) => h("div", { class: "barre-progres", role: "img", "aria-label": `${p} %` }, h("div", { style: `width:${p}%` }));
 const NOMS_REGISTRE = [["risque", "Risque"], ["non_conformite", "Non-conformité"], ["incident", "Incident"], ["decision", "Décision"]];
+const TITRE_PROJETS_V5 = "Objectifs et projets";
 
 async function ecranPilotage(message) {
   const gere = droits.includes("pilotage.gerer");
   const [projets, registre, entites] = await Promise.all([api("GET", "/projets"), api("GET", "/registre"), gere ? entitesPour("pilotage") : []]);
-  vue(h("h1", {}, "Pilotage"), message ? h("div", { class: "succes", role: "status" }, message) : null,
+  vue(h("h1", {}, TITRE_PROJETS_V5), message ? h("div", { class: "succes", role: "status" }, message) : null,
     h("div", { class: "actions" }, h("button", { class: "discret", onclick: () => ecranKpi() }, "Indicateurs et alertes"), droits.includes("utilisateurs.gerer") ? h("button", { class: "discret", onclick: () => ecranApi() }, "API et webhooks") : null),
     h("div", { class: "carte" }, h("h2", {}, "Objectifs et résultats clés (OKR)"),
       h("p", { class: "discret-texte" }, "Vision du groupe, OKR de branche, d'équipe et individuels par trimestre, point hebdomadaire et feux de couleur."),
@@ -31,7 +32,7 @@ async function ecranPilotage(message) {
 async function ecranProjet(id, message) {
   const gere = droits.includes("pilotage.gerer");
   const p = await api("GET", `/projets/${id}`);
-  vue(h("button", { class: "discret", onclick: () => ecranPilotage() }, "← Pilotage"), h("h1", {}, p.nom), message ? h("div", { class: "succes", role: "status" }, message) : null,
+  vue(h("button", { class: "discret", onclick: () => ecranPilotage() }, "← Objectifs et projets"), h("h1", {}, p.nom), message ? h("div", { class: "succes", role: "status" }, message) : null,
     h("div", { class: "chiffres" }, h("div", { class: "chiffre" }, h("b", {}, fcfa(p.depense)), h("span", {}, p.budget ? `sur ${fcfa(p.budget)}` : "Dépensé")), h("div", { class: "chiffre" }, h("b", {}, `${Math.round(p.taches.reduce((s, t) => s + t.minutes, 0) / 60)} h`), h("span", {}, "Temps passé"))),
     h("div", { class: "carte" }, h("h2", {}, "Tâches et jalons"), p.taches.length ? p.taches.map((t) => h("div", { class: "apprenant" },
       h("div", { class: "ligne" }, h("span", { class: "nom" }, `${t.jalon ? "Jalon : " : ""}${t.titre}`), h("span", { class: t.statut === "termine" ? "pastille ok" : t.fin && t.fin < aujourdhui() ? "pastille retard" : "pastille attente" }, { a_faire: "À faire", en_cours: "En cours", termine: "Terminé" }[t.statut])),

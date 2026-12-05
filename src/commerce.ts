@@ -33,7 +33,7 @@ async function prixSpecial(c: Client, produitId: string, tiersId: string): Promi
   );
   return g ? Number(g.prix) : null;
 }
-const PROMO = `select type, valeur from promotions where produit_id = $1 and actif and (now() at time zone 'Africa/Douala')::date between debut and fin order by cree_le desc limit 1`;
+const PROMO = `select type, valeur from promotions where produit_id = $1 and actif and (now() at time zone 'Africa/Douala')::date between debut and fin order by cree_le desc, id desc limit 1`;
 export async function prixProduit(c: Client, produitId: string, base: number, q: number, tiersId?: string | null): Promise<number> {
   // Un prix négocié avec ce client prime sur les paliers et les promotions.
   if (tiersId) {

@@ -1,0 +1,281 @@
+[
+  {
+    "id": "3c0ec101-ceb1-48d0-be83-7c28fb6c0ab8",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "dell-p2425h",
+      "nom": "Dell P2425H écran Pro 24 Plus",
+      "slug": "dell-p2425h",
+      "marque": "Dell",
+      "modele": "P2425H",
+      "famille": "INF-ECRANS",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.dell.com/fr-fr/shop/%C3%A9cran-dell-pro-24-plus-p2425h/apd/210-bmff/%C3%A9crans-et-accessoires-pour-%C3%A9crans"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.dell.com/support/kbdoc/fr-cm/000223854/dell-p2425h-guide-d-utilisation-et-d%C3%A9pannage-de-l-%C3%A9cran"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "8NJ6M",
+          "attributs": {
+            "Résolution": "1920 × 1080"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "d377c27a-f7f0-49a6-b0d2-e6114d2383d6",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "ikea-lomviken",
+      "nom": "IKEA LOMVIKEN cadre",
+      "slug": "ikea-lomviken",
+      "marque": "IKEA",
+      "modele": "LOMVIKEN",
+      "famille": "DEC-DECORATION-MURALE",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.ikea.com/fr/fr/p/lomviken-cadre-noir-90314303/"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "90314303",
+          "attributs": {
+            "Couleur": "Noir",
+            "Format photo": "21 × 30 cm"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "a49c475d-92eb-4013-a741-97ada1347b78",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "ikea-markus",
+      "nom": "IKEA MARKUS chaise de bureau",
+      "slug": "ikea-markus",
+      "marque": "IKEA",
+      "modele": "MARKUS",
+      "famille": "AMB-CHAISES-DE-BUREAU-ERGONOMIQUES",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.ikea.com/fr/fr/p/markus-chaise-de-bureau-vissle-gris-fonce-70261150/"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "70261150",
+          "attributs": {
+            "Revêtement": "Vissle gris foncé"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "3ec3ae0a-c784-4727-bdc5-04bc5d95cf09",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "kipsta-ballon-ligue1-2526",
+      "nom": "Kipsta ballon Replica Ligue 1 2025–2026",
+      "slug": "kipsta-ballon-ligue1-2526",
+      "marque": "Kipsta",
+      "modele": "Replica Ligue 1 2025–2026",
+      "famille": "AUT-SPORT-ET-FITNESS",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.decathlon.fr/p/ballon-replica-ligue-1-mcdonald-s-25-26-taille-5/359662/c227c227m8920311"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "8920311",
+          "attributs": {
+            "Taille": 5
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "aad646ea-b013-443b-8703-6a34f16cc5ad",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "lacoste-l1212",
+      "nom": "Lacoste L.12.12 Original classic fit",
+      "slug": "lacoste-l1212",
+      "marque": "Lacoste",
+      "modele": "L1212-00",
+      "details": {
+        "codeProvisoire": true
+      },
+      "famille": "HAB-T-SHIRTS-ET-POLOS",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.lacoste.com/fr/lacoste/homme/vetements/polos/manches-courtes/L1212-00.html?dwvar_L1212-00_color=001"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "CANDIDAT-LACOSTE-L1212-00",
+          "attributs": {
+            "Composition": "100 % coton"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "fc411abc-ba1a-4979-a995-7f5b3168c775",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "philips-airfryer-na331",
+      "nom": "Philips Airfryer série 3000 NA331/00",
+      "slug": "philips-airfryer-na331",
+      "marque": "Philips",
+      "modele": "NA331/00",
+      "famille": "ELM-PETIT-ELECTROMENAGER-ET-ACCESSOIRES",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.usa.philips.com/c-p/NA331_00/3000-series-airfyer-6.5qt"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "NA331-00"
+        }
+      ]
+    }
+  },
+  {
+    "id": "f404fde0-618d-46b8-a6ce-04bf98e1f82b",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "samsung-galaxy-a07",
+      "nom": "Samsung Galaxy A07",
+      "slug": "samsung-galaxy-a07",
+      "marque": "Samsung",
+      "modele": "Galaxy A07",
+      "famille": "TEL-SMARTPHONES",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.samsung.com/africa_fr/smartphones/galaxy-a/galaxy-a07-green-64gb-sm-a075fzgdafb/"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.samsung.com/africa_fr/smartphones/galaxy-a/galaxy-a07-black-128gb-sm-a075fzkhafb/"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "SM-A075FZGDAFB",
+          "attributs": {
+            "Couleur": "Vert",
+            "Stockage": "64 Go"
+          }
+        },
+        {
+          "code": "SM-A075FZKHAFB",
+          "attributs": {
+            "Couleur": "Noir",
+            "Stockage": "128 Go"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "50f99c40-6947-480f-876e-d03c930c9b6a",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "source-tangui-eau-minerale",
+      "nom": "Source Tangui eau minérale naturelle",
+      "slug": "source-tangui-eau-minerale",
+      "marque": "Source Tangui",
+      "modele": "Eau minérale naturelle non gazeuse",
+      "details": {
+        "codeProvisoire": true
+      },
+      "famille": "ALI-BOISSONS-NON-ALCOOLISEES",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://boissonsducameroun.com/nos-metiers-semc/"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.stat.cm/nada/index.php/catalog/174/download/1421#page=8"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "CANDIDAT-TANGUI-150CL",
+          "attributs": {
+            "Contenance": "1,5 L"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "097ac33b-f309-442c-b7b4-6db1ea93b74a",
+    "statut": "brouillon",
+    "revision": 1,
+    "donnees": {
+      "cle": "tefal-unlimited-g25904az",
+      "nom": "Tefal Unlimited On poêle 24 cm",
+      "slug": "tefal-unlimited-g25904az",
+      "marque": "Tefal",
+      "modele": "G25904AZ",
+      "famille": "CUI-POELES",
+      "preuves": [
+        {
+          "date": "2026-12-02",
+          "type": "identite",
+          "reference": "https://www.tefal.fr/notices/autocuiseurs-poeles-et-casseroles/poeles-et-casseroles-a-poignee-fixe-aluminium/unlimited-on-poele-24cm/csp/2100116319"
+        }
+      ],
+      "variantes": [
+        {
+          "code": "G25904AZ",
+          "attributs": {
+            "Diamètre": "24 cm"
+          }
+        }
+      ]
+    }
+  }
+]

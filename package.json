@@ -9,24 +9,28 @@
   "scripts": {
     "dev": "tsx --env-file=.env watch src/index.ts",
     "apercu": "tsx scripts/apercu.ts",
+    "apercu:vitrines": "tsx scripts/apercu.ts --vitrines",
     "demarrer": "tsx --env-file=.env src/index.ts",
     "migrer": "tsx --env-file=.env scripts/migrer.ts",
     "provisionner:sgc": "tsx --env-file=.env scripts/provisionner-sgc.ts",
     "provisionner:glomari": "tsx --env-file=.env scripts/provisionnerglomari.ts",
     "verifier-types": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:parcours": "playwright test"
   },
   "dependencies": {
     "@fastify/helmet": "^13.2.0",
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/static": "^10.1.8",
     "@fastify/swagger": "^9.9.3",
+    "@google/model-viewer": "4.4.0",
     "fastify": "^5.12.8",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",

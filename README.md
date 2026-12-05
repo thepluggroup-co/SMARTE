@@ -10,7 +10,14 @@ Les choix techniques sont expliqués dans [le dossier d'architecture](<docs/Doss
 
 Pour essayer les deux espaces avec des données fictives sur ce poste Windows, lancer `npm.cmd run apercu` puis ouvrir [SMARTE Démonstration](http://127.0.0.1:3100/?organisation=demo). [Comptes et parcours de démonstration](<docs/Essai local SMARTE.md>)
 
-Pour essayer la boutique GLOMARI avec une copie distincte de SMARTE, suivre le [guide de démarrage et d’intégration](<docs/GLOMARI et SMARTE en local.md>).
+Le [guide historique du pilote Bagisto](<docs/GLOMARI et SMARTE en local.md>) documente les essais de l’ancienne intégration GLOMARI.
+
+Pour lancer les vitrines connectées et la redirection des anciennes adresses GLOMARI, exécuter `npm.cmd run apercu:vitrines`. Cette commande réutilise la base GLOMARI de démonstration. Les anciennes adresses répondent sur le port 3103 et les vitrines sur le port 3104.
+
+Les vitrines publiques sont accessibles dans SMARTE sous `/marketplaces/glomari.html` et `/marketplaces/gta.html`. Elles utilisent l’organisation réglée par `ERP_ORGANISATION_VITRINES`. Les liens des écrans Boutique en ligne et Pédagogie transmettent l’identifiant de l’organisation courante. Pour revoir les catalogues illustratifs, ajouter `?apercu=1`.
+
+- **GLOMARI** affiche le catalogue, les prix TTC, les photos et le stock du canal de vente. Le panier, la remise, le paiement et le suivi se font dans la même vitrine, via les routes publiques de SMARTE. [Ouvrir la vitrine GLOMARI de démonstration](http://127.0.0.1:3104/marketplaces/glomari.html)
+- **GTA** affiche les cours en ligne publiés et mis en boutique dans le module Pédagogie. Une demande publique crée une opportunité dans le suivi commercial de GTA. L’équipe confirme l’inscription, le paiement le cas échéant et l’accès au cours. [Ouvrir l’aperçu GTA](http://127.0.0.1:3104/marketplaces/gta.html)
 
 Prérequis : Node.js 22 et Docker.
 
