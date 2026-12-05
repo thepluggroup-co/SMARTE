@@ -2,3 +2,19 @@
 	encode gzip
 	reverse_proxy application:3000
 }
+
+# Boutique GLOMARI Marketplace (glomari-web). Le navigateur lit SMARTE à la même adresse que la boutique :
+# seules les lectures de /marketplace/* vont à l'ERP. Commandes et paiements passent par le serveur de la boutique,
+# qui appelle l'ERP sur le réseau interne ; toute autre méthode sur /marketplace/* est donc refusée ici.
+{$GLOMARI_DOMAINE} {
+	encode gzip
+	@lectures {
+		path /marketplace/*
+		method GET HEAD
+	}
+	route {
+		reverse_proxy @lectures application:3000
+		respond /marketplace/* 405
+		reverse_proxy boutique:3000
+	}
+}

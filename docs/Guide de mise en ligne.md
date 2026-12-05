@@ -6,19 +6,19 @@ Ce guide couvre l’installation de l’ERP SMARTE en préproduction. Pour la re
 
 - Restreindre l’accès aux testeurs via un VPN ou des règles réseau avant de démarrer Caddy. Vérifier l’accès HTTPS depuis le réseau de recette et l’absence d’accès depuis l’extérieur. Adapter la configuration de certificats à l’accès réseau retenu.
 - Utiliser des données fictives. Créer des comptes nominatifs de recette pour Direction, Formateur, Magasinier et Service client. Attribuer les droits de chaque branche avant la recette.
-- Pour la boutique, déployer une instance Bagisto dédiée avec l’extension du dépôt et son planificateur. Renseigner `ERP_GLOMARI_ORGANISATION` et `ERP_GLOMARI_JETON` sur l’ERP et le même jeton côté boutique. L’identifiant est celui de l’organisation de recette. Les réglages de l’extension et les scénarios figurent dans le [guide d’intégration](<GLOMARI et SMARTE en local.md>).
+- Pour la boutique glomari-web, suivre la section « Boutique GLOMARI Marketplace » : elle s'installe avec l'ERP, sur le même serveur. Pour la boutique Bagisto, déployer une instance Bagisto dédiée avec l’extension du dépôt et son planificateur. Renseigner `ERP_GLOMARI_ORGANISATION` et `ERP_GLOMARI_JETON` sur l’ERP et le même jeton côté boutique. L’identifiant est celui de l’organisation de recette. Les réglages de l’extension et les scénarios figurent dans le [guide d’intégration](<GLOMARI et SMARTE en local.md>).
 - Relever les résultats des parcours GTA, commande GLOMARI avec retrait, caisse hors connexion, contrôle des droits et impression. Restaurer une sauvegarde dans une base isolée et vérifier la connexion et les enregistrements après restauration. [Scénarios de recette](../specs/008-refonte-interface-smarte/quickstart.md)
 
 ## Avant de commencer
 
 1. Relire puis fusionner la demande unique vers `main`.
 2. Serveur Linux avec Docker, 2 vCPU et 4 Go de mémoire au moins, ports 80 et 443 ouverts. Aucun mot de passe n'est à transmettre à Claude.
-3. Un sous-domaine, par exemple `erp.smartecoaching.com`, pointant vers le serveur.
+3. Un sous-domaine, par exemple `erp.smartecoaching.com`, pointant vers le serveur, et un second pour la boutique GLOMARI (`GLOMARI_DOMAINE`).
 
 ## Installation
 
 ```sh
-git clone <dépôt> erp && cd erp
+git clone <dépôt> erp && git clone <dépôt glomari-web> glomari-web && cd erp
 cp .env.production.exemple .env     # remplir : mots de passe avec openssl rand -hex 32
 C="docker compose -f docker-compose.production.yml"
 $C config --quiet
@@ -32,6 +32,24 @@ curl -f https://<domaine>/sante
 ```
 
 La deuxième commande de provisionnement crée sous GLOMARI les lieux « GLOMARI Mall Douala », « Entrepôt GLOMARI Mall Douala » et « Agence de Yaoundé » ; relancée, elle ne recrée rien (en local : `npm run provisionner:glomari`). Vider ensuite `SGC_ADMIN_MOT_DE_PASSE` dans `.env`. Conserver `ERP_CLE_SECRETS` hors du serveur : sans elle, les données chiffrées sont perdues. Se connecter, changer le mot de passe et activer la double authentification depuis « Mon compte ».
+
+## Boutique GLOMARI Marketplace (glomari-web)
+
+La boutique tourne sur le même serveur que l'ERP, derrière le même Caddy, sans port publié. Sur son domaine, Caddy envoie les lectures `GET /marketplace/*` à l'ERP et tout le reste à la boutique ; une commande ou un paiement passe par le serveur de la boutique, qui appelle l'ERP sur le réseau interne.
+
+1. Dans l'ERP, ouvrir la boutique en ligne de la branche GLOMARI (responsable des ventes automatiques, lieux servis).
+2. Dans `.env` : `GLOMARI_DOMAINE` ; `ERP_GLOMARI_ORGANISATION` (organisation de recette) et `ERP_GLOMARI_JETON` (`openssl rand -hex 32`), qui servent aussi à la boutique ; `GLOMARI_MAGASIN_PAR_DEFAUT`, identifiant du lieu « GLOMARI Mall Douala » lu dans `https://<domaine de l'ERP>/marketplace/<organisation>/zones` (liste `lieux`).
+3. Dans l'écran « Webhooks » de l'ERP, déclarer `https://<GLOMARI_DOMAINE>/api/webhooks/smarte` pour les événements `catalogue.article_modifie` et `stock.disponibilite_modifiee`, et copier le secret remis dans `SMARTE_SECRET_WEBHOOK`. Si le serveur ne peut pas joindre sa propre adresse publique (préproduction fermée), la boutique se met quand même à jour, en 30 secondes pour les disponibilités et 5 minutes pour le catalogue.
+4. Formulaires du site : dans « Suivi commercial », créer sur la branche GLOMARI un formulaire de capture par page (revendeur, entreprise, affiliation, franchise, contact) et copier la valeur `c=` de son lien dans `GLOMARI_FORMULAIRE_REVENDEUR`, `…_ENTREPRISE`, `…_AFFILIATION`, `…_FRANCHISE` et `…_CONTACT`. Offres d'emploi de GLOMARI : la valeur `c=` du lien de chacune dans `GLOMARI_OFFRES`, séparées par des virgules. Jamais un formulaire ni une offre de GTA. `GLOMARI_URL_GTA` : adresse du site de GTA. Un formulaire sans code affiche « bientôt disponible ».
+5. Relancer l'ERP pour qu'il lise le jeton, puis construire et démarrer la boutique :
+
+```sh
+$C up -d application
+$C up -d --build boutique web
+curl -f https://<GLOMARI_DOMAINE>/api/sante
+```
+
+Tant qu'une variable obligatoire manque, la boutique ne démarre pas et son journal (`$C logs boutique`) nomme la variable, sans afficher de valeur.
 
 ## Paiement en ligne (Marketplace)
 
@@ -101,10 +119,10 @@ Faire une sauvegarde, puis :
 
 ```sh
 C="docker compose -f docker-compose.production.yml"
-git pull
+git pull && git -C ../glomari-web pull
 $C --profile outils build
 $C run --rm migration
-$C up -d application
+$C up -d application boutique
 ```
 
 ## À vérifier avant des données réelles
@@ -114,6 +132,8 @@ $C up -d application
 - [ ] Pare-feu : seuls les ports 80, 443 et l'accès d'administration sont ouverts
 - [ ] Le port de l'application n'est pas joignable sans passer par Caddy : un en-tête X-Forwarded-For envoyé à la main ne change pas l'adresse enregistrée
 - [ ] Une seule instance de l'application (tâches planifiées et quotas en mémoire)
+- [ ] Le port de la boutique n'est pas joignable sans Caddy : `curl -m 5 http://<adresse du serveur>:3000` échoue
+- [ ] Sur le domaine de la boutique, une écriture vers l'ERP est refusée : `curl -s -o /dev/null -w '%{http_code}' -X POST https://<GLOMARI_DOMAINE>/marketplace/x/commandes` rend 405
 - [ ] Plan comptable, DSF et paie validés par l'expert-comptable
 - [ ] Test d'intrusion avant toute ouverture au-delà de l'essai
 - [ ] Formation E-commerce saisie et essayée en parallèle du suivi actuel
