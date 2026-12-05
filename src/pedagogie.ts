@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { dansOrganisation, publierEvenement, type Client } from "./base.js";
-import { entitesAccessibles } from "./permissions.js";
+import { aPermissionSurEntite, entitesAccessibles } from "./permissions.js";
 import { normaliserTelephone } from "./securite.js";
 import { ErreurApi, type Contexte, type Outils, type TachePlanifiee } from "./serveur.js";
 import { lierTiers } from "./tiers.js";
@@ -99,20 +99,26 @@ export function enregistrerPedagogie(app: FastifyInstance, pool: pg.Pool, outils
     }),
   );
 
-  // Évaluations et remarques du formateur
+  // Évaluations et remarques du formateur : il les saisit avec le droit qui lui sert à faire l'appel, la gestion avec le sien.
   app.post<{ Params: { id: string }; Body: { type: string; note?: number; commentaire?: string } }>("/inscriptions/:id/evaluations", {
     schema: { params: paramId, body: { type: "object", required: ["type"], properties: { type: { type: "string", enum: ["test_debut", "test_fin", "remarque"] }, note: { type: "number", minimum: 0, maximum: 20 }, commentaire: texte(2000) } } },
   }, async (req, reponse) => {
     const r = await protege(req, async (ctx) => {
-      await inscription(ctx, req.params.id, "formations.gerer");
-      return (await ctx.client.query("insert into evaluations_session (organisation_id, inscription_id, type, note, commentaire, auteur_id) values ($1, $2, $3, $4, $5, $6) returning id", [ctx.organisationId, req.params.id, req.body.type, req.body.note ?? null, req.body.commentaire ?? null, ctx.utilisateurId])).rows[0];
+      const i = await inscription(ctx, req.params.id, "formations.voir");
+      if (!await aPermissionSurEntite(ctx.client, ctx.utilisateurId, "presences.saisir", i.entite_id)
+        && !await aPermissionSurEntite(ctx.client, ctx.utilisateurId, "formations.gerer", i.entite_id)) throw new ErreurApi(403, "permission_refusee");
+      if (i.statut !== "active") throw new ErreurApi(409, "inscription_inactive");
+      const b = req.body;
+      if (b.type !== "remarque" && b.note === undefined) throw new ErreurApi(400, "note_obligatoire");
+      if (b.type === "remarque" && !b.commentaire?.trim()) throw new ErreurApi(400, "commentaire_obligatoire");
+      return (await ctx.client.query("insert into evaluations_session (organisation_id, inscription_id, type, note, commentaire, auteur_id) values ($1, $2, $3, $4, $5, $6) returning id", [ctx.organisationId, req.params.id, b.type, b.note ?? null, b.commentaire?.trim() || null, ctx.utilisateurId])).rows[0];
     });
     return reponse.status(201).send(r);
   });
   app.get<{ Params: { id: string } }>("/inscriptions/:id/evaluations", { schema: { params: paramId } }, async (req) =>
     protege(req, async (ctx) => {
       await inscription(ctx, req.params.id, "formations.voir");
-      return (await ctx.client.query("select type, note::float, commentaire, cree_le from evaluations_session where inscription_id = $1 order by cree_le", [req.params.id])).rows;
+      return (await ctx.client.query("select e.type, e.note::float, e.commentaire, e.cree_le, u.nom as auteur from evaluations_session e left join utilisateurs u on u.id = e.auteur_id where e.inscription_id = $1 order by e.cree_le", [req.params.id])).rows;
     }),
   );
 
@@ -180,7 +186,11 @@ export function enregistrerPedagogie(app: FastifyInstance, pool: pg.Pool, outils
     protege(req, async (ctx) => {
       await exiger(ctx, "formations.voir");
       const ids = (await entitesAccessibles(ctx.client, ctx.utilisateurId, "formations.voir")).map((e) => e.id);
-      return (await ctx.client.query("select d.id, d.besoin, d.effectif, d.statut, d.rapport, d.session_id, t.nom as entreprise from demandes_b2b d join tiers t on t.id = d.tiers_id where d.entite_id = any($1::uuid[]) order by d.cree_le desc limit 200", [ids])).rows;
+      return (await ctx.client.query(
+        `select d.id, d.besoin, d.effectif, d.statut, d.rapport, d.session_id, d.cree_le, t.nom as entreprise, t.telephone, s.code as session_code
+         from demandes_b2b d join tiers t on t.id = d.tiers_id left join sessions_formation s on s.id = d.session_id
+         where d.entite_id = any($1::uuid[]) order by d.cree_le desc limit 200`, [ids],
+      )).rows;
     }),
   );
   app.patch<{ Params: { id: string }; Body: { statut?: string; rapport?: string; sessionId?: string } }>("/demandes-b2b/:id", {

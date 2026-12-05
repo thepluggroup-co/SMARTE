@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { appliquerRemise } from "../src/pedagogie.js";
-import { environnement } from "./outils.js";
+import { environnement, MOT_DE_PASSE } from "./outils.js";
 const env = await environnement();
 afterAll(() => env.fermer());
 type Org = Awaited<ReturnType<typeof env.nouvelleOrganisation>>;
@@ -38,7 +38,31 @@ describe("formations", () => {
     expect((await env.api("GET", "/programmes/rentabilite", o.jeton)).corps[0]).toMatchObject({ cout: 30000, inscrits: 1 });
     expect((await env.api("POST", `/inscriptions/${i}/evaluations`, o.jeton, { type: "test_fin", note: 14 })).statut).toBe(201);
     const d = await env.api("POST", "/demandes-b2b", o.jeton, { entiteId: T(o), tiersId: t, besoin: "Former 20 vendeurs", effectif: 20 });
-    expect((await env.api("PATCH", `/demandes-b2b/${d.corps.id}`, o.jeton, { statut: "realisee", rapport: "Bilan" })).corps.enregistre).toBe(true);
+    expect((await env.api("PATCH", `/demandes-b2b/${d.corps.id}`, o.jeton, { statut: "realisee", rapport: "Bilan", sessionId: s })).corps.enregistre).toBe(true);
+    expect((await env.api("GET", "/demandes-b2b", o.jeton)).corps[0]).toMatchObject({ statut: "realisee", entreprise: "Awa", session_code: expect.stringMatching(/^S/) });
+  });
+  it("le formateur évalue avec son droit d'appel, une note pour un test, un texte pour une remarque", async () => {
+    const o = await env.nouvelleOrganisation();
+    const roles = (await env.api("GET", "/roles", o.jeton)).corps;
+    const compte = async (code: string, entiteId: string) => {
+      const email = `${code}${Math.random().toString(36).slice(2)}@test.cm`;
+      await env.api("POST", "/utilisateurs", o.jeton, { email, nom: `Compte ${code}`, motDePasse: MOT_DE_PASSE, entiteId, roleId: roles.find((x: { code: string }) => x.code === code).id });
+      return env.connecter(o.slug, email);
+    };
+    const s = await sessionFormation(o);
+    const i = (await env.api("POST", `/sessions/${s}/inscriptions`, o.jeton, { tiersId: await fiche(o, "Awa") })).corps.id;
+    const formateur = await compte("formateur", T(o)), magasinier = await compte("magasinier", o.entites.GLOMARI!);
+    const E = (jeton: string, corps: object) => env.api("POST", `/inscriptions/${i}/evaluations`, jeton, corps);
+    expect((await E(formateur, { type: "test_debut", note: 8.5 })).statut).toBe(201);
+    expect((await E(formateur, { type: "test_fin" })).corps.erreur).toBe("note_obligatoire");
+    expect((await E(formateur, { type: "remarque", commentaire: "  " })).corps.erreur).toBe("commentaire_obligatoire");
+    expect((await E(formateur, { type: "remarque", commentaire: "Participe bien" })).statut).toBe(201);
+    expect((await E(o.jeton, { type: "test_fin", note: 15 })).statut).toBe(201);
+    expect((await E(magasinier, { type: "test_fin", note: 20 })).statut).toBe(403);
+    const liste = (await env.api("GET", `/inscriptions/${i}/evaluations`, formateur)).corps;
+    expect(liste.map((e: { type: string; note: number | null; auteur: string }) => [e.type, e.note, e.auteur])).toEqual([["test_debut", 8.5, "Compte formateur"], ["remarque", null, "Compte formateur"], ["test_fin", 15, "Admin"]]);
+    await env.api("POST", `/inscriptions/${i}/statut`, o.jeton, { statut: "annulee" });
+    expect((await E(formateur, { type: "remarque", commentaire: "Après retrait" })).corps.erreur).toBe("inscription_inactive");
   });
 });
 describe("apprentissage", () => {

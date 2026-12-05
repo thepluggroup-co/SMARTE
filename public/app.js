@@ -269,6 +269,8 @@ const MESSAGES = {
   code_promo_invalide: "Ce code n'est pas valable.",
   code_deja_utilise: "Un code a déjà été appliqué à cette inscription.",
   rien_a_remiser: "Tout est déjà payé.",
+  note_obligatoire: "Indiquez la note sur 20 du test.",
+  commentaire_obligatoire: "Écrivez la remarque dans le commentaire.",
   theme_vide: "Aucune question sur ce thème.",
   bonne_reponse_invalide: "La bonne réponse ne fait pas partie des choix.",
   inventaire_valide: "Cet inventaire est déjà validé.",
@@ -517,6 +519,7 @@ function groupesNavigation() {
     ]],
     ["Formation et scolarité", [
       ["Formations", ecranSessions, dansEspace("formation") && droits.includes("formations.voir")],
+      ["Formations en entreprise", ecranDemandesEntreprise, dansEspace("formation") && droits.includes("formations.voir")],
       ["Cours en ligne", ecranCours, dansEspace("formation") && droits.includes("apprentissage.voir")],
       ["Université", ecranUniversite, dansEspace("formation") && droits.includes("universite.voir")],
       ["Mentorat", ecranMentorats, dansEspace("formation") && droits.includes("mentorat.voir")],
@@ -863,6 +866,7 @@ async function ecranSessions({ periodeChoisie = contexteSessions.periode, messag
   vue(
     titre,
     message ? h("div", { class: "succes", role: "status" }, message) : null,
+    h("div", { class: "actions pas-imprimer" }, h("button", { class: "discret", onclick: () => ecranDemandesEntreprise() }, "Formations en entreprise")),
     h("div", { class: "actions pas-imprimer" },
       h("label", {}, "Rechercher une session", recherche),
       h("label", {}, "Période", periode),
@@ -1058,6 +1062,8 @@ function ligneApprenant(sessionId, i) {
     h("div", { class: "actions pas-imprimer" },
       droitsFormation.includes("paiements.encaisser") && i.reste > 0 && i.statut === "active" ? h("button", { class: "discret", onclick: () => ecranPaiement(sessionId, i) }, "Encaisser") : null,
       h("button", { class: "discret", onclick: () => ecranHistorique(sessionId, i) }, "Historique"),
+      h("button", { class: "discret", onclick: () => ecranEvaluations(sessionId, i) }, "Évaluations"),
+      droitsFormation.includes("formations.gerer") && i.reste > 0 && i.statut === "active" ? h("button", { class: "discret", onclick: () => ecranCodePromo(sessionId, i) }, "Code promotionnel") : null,
       i.certificat_id
         ? h("button", { class: "discret", onclick: () => voirCertificat(sessionId, i.id) }, "Voir le certificat")
         : droitsFormation.includes("certificats.delivrer") && i.statut === "active" ? h("button", { class: "discret", onclick: () => delivrer(sessionId, i) }, "Délivrer le certificat") : null,
