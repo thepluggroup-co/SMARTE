@@ -67,6 +67,10 @@ Réponse 201 :
 - 409 `stock_insuffisant` : comme le devis ; rien n'est réservé.
 - 409 `reference_glomari_en_conflit` : la page propose de recommencer avec une nouvelle référence (research.md, D10).
 
+## `GET /api/articles?ids=…` (ajoutée à W4)
+
+Nom affiché, variante, prix TTC affiché, photo et adresse de 1 à 50 articles, tirés du catalogue en cache : le panier du navigateur ne garde que des identifiants et des quantités. Lecture seule, sans clé de service ni quantité de stock, `Cache-Control: private, max-age=30`. Réponse 200 : `[{ "id", "nom", "variante", "prixTtc", "photo", "href" }]` ; un identifiant absent du catalogue est simplement omis. Erreurs : 400 `donnees_invalides`, 404 `introuvable` (boutique fermée), 503 `smarte_indisponible`.
+
 ## `POST /api/commandes/:reference/payer`
 
 Lance le paiement Mobile Money d'une commande réservée. Corps `{ "jeton": "…" }`. Réponse 201 :
@@ -102,19 +106,18 @@ Action sœur `envoyerCandidature` : code d'une offre de `GLOMARI_OFFRES`, `nom`,
 
 ## Variables d'environnement
 
-| Variable | Où | Rôle |
-| --- | --- | --- |
-| `SMARTE_URL` | serveur | Adresse de SMARTE pour le serveur, sans barre finale : `http://application:3000` sur le serveur commun, `http://127.0.0.1:3101` sur un poste |
-| `SMARTE_ORG` | serveur | Identifiant (UUID) de l'organisation (`ERP_GLOMARI_ORGANISATION` dans SMARTE) |
-| `SMARTE_CLE_API` | serveur seulement, secret | Jeton de service (`ERP_GLOMARI_JETON` dans SMARTE) |
-| `SMARTE_SECRET_WEBHOOK` | serveur seulement, secret | Secret remis par SMARTE à la création du webhook |
-| `NEXT_PUBLIC_SMARTE_ORG` | navigateur | Même identifiant que `SMARTE_ORG` (déjà visible dans les adresses publiques) ; le navigateur lit SMARTE par l'adresse relative `/marketplace/…` |
-| `GLOMARI_URL_SITE` | serveur | Adresse publique du site (origine, plan du site, liens canoniques, photos) |
-| `GLOMARI_DERRIERE_PROXY` | serveur | `oui` sur le serveur commun : lire l'adresse du visiteur dans l'en-tête de Caddy |
-| `GLOMARI_RELAIS_SMARTE` | serveur | `1` sur un poste et en intégration continue : Next.js relaie `GET /marketplace/*` vers `SMARTE_URL` ; jamais en production, où Caddy le fait |
-| `GLOMARI_MAGASIN_PAR_DEFAUT` | serveur | Magasin affiché avant tout choix (research.md, D9) |
-| `GLOMARI_FORMULAIRE_REVENDEUR`, `…_ENTREPRISE`, `…_AFFILIATION`, `…_FRANCHISE`, `…_CONTACT` | serveur | Codes des formulaires `/capture/:code` (W2) |
-| `GLOMARI_OFFRES` | serveur | Codes des offres d'emploi publiées, séparés par des virgules, lus par `/offre-public/:code` (W2) |
-| `GLOMARI_URL_GTA` | serveur | Adresse du site de GTA pour la page « Formation avec GTA » ([À FOURNIR]) |
+| Variable | Où | Lue | Rôle |
+| --- | --- | --- | --- |
+| `SMARTE_URL` | serveur | au démarrage (et à la construction avec le relais) | Adresse de SMARTE pour le serveur, sans barre finale : `http://application:3000` sur le serveur commun, `http://127.0.0.1:3101` sur un poste |
+| `SMARTE_ORG` | serveur | au démarrage | Identifiant (UUID) de l'organisation (`ERP_GLOMARI_ORGANISATION` dans SMARTE) ; les composants serveur le passent aux composants navigateur, qui lisent SMARTE par l'adresse relative `/marketplace/…` |
+| `SMARTE_CLE_API` | serveur seulement, secret | au démarrage | Jeton de service (`ERP_GLOMARI_JETON` dans SMARTE) |
+| `SMARTE_SECRET_WEBHOOK` | serveur seulement, secret | au démarrage | Secret remis par SMARTE à la création du webhook |
+| `GLOMARI_URL_SITE` | serveur | au démarrage | Adresse publique du site (origine, plan du site, liens canoniques, lien de suivi) ; plus lue à la construction depuis que les photos de SMARTE s'affichent telles quelles (research.md, D12) |
+| `GLOMARI_DERRIERE_PROXY` | serveur | au démarrage | `oui` sur le serveur commun : lire l'adresse du visiteur dans l'en-tête de Caddy |
+| `GLOMARI_RELAIS_SMARTE` | serveur | à la construction | `1` sur un poste et en intégration continue : Next.js relaie `GET /marketplace/*` vers `SMARTE_URL` ; jamais pour l'image de production, où Caddy le fait |
+| `GLOMARI_MAGASIN_PAR_DEFAUT` | serveur | au démarrage | Magasin affiché avant tout choix (research.md, D9) |
+| `GLOMARI_FORMULAIRE_REVENDEUR`, `…_ENTREPRISE`, `…_AFFILIATION`, `…_FRANCHISE`, `…_CONTACT` | serveur | au démarrage | Codes des formulaires `/capture/:code` (W2) |
+| `GLOMARI_OFFRES` | serveur | au démarrage | Codes des offres d'emploi publiées, séparés par des virgules, lus par `/offre-public/:code` (W2) |
+| `GLOMARI_URL_GTA` | serveur | au démarrage | Adresse du site de GTA pour la page « Formation avec GTA » ([À FOURNIR]) |
 
-Aucune variable `NEXT_PUBLIC_` ne contient de secret. Le démarrage refuse une configuration incomplète, avec un message qui nomme la variable manquante sans afficher sa valeur.
+Aucune variable `NEXT_PUBLIC_` : Next.js en recopie la valeur dans le code envoyé au navigateur, au moment de la construction. Le démarrage refuse une configuration incomplète, avec un message qui nomme la variable manquante sans afficher sa valeur.

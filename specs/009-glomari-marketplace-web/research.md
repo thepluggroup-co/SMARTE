@@ -20,6 +20,7 @@ Chaque décision s'appuie sur le code de SMARTE lu le 29 novembre 2026 (`src/can
 
 - **Décision** : next-intl 4 (compatible Next.js 16), segment `[locale]` avec `fr` par défaut et `en`, fichiers `messages/fr.json` et `messages/en.json`, aiguillage dans `proxy.ts` (nom du middleware depuis Next.js 16). Balises `hreflang` sur chaque page.
 - **Raison** : routage par langue, formats de date et de nombre (FCFA) et métadonnées traduites sans code maison.
+- **Langue d'arrivée** (choix d'Achille du 30 novembre 2026) : elle suit la langue du téléphone (en-tête `Accept-Language`, détection de next-intl) ; le français s'applique quand le navigateur n'en indique aucune des deux, puis le choix du visiteur est gardé dans le cookie de langue.
 - **Limite** : les noms et textes de vente des articles restent ceux de SMARTE, en français.
 
 ## D4 · Accès du navigateur à SMARTE
@@ -43,7 +44,7 @@ Chaque décision s'appuie sur le code de SMARTE lu le 29 novembre 2026 (`src/can
   - Disponibilité côté serveur : un seul instantané pour tout le catalogue, lu par lots de 100 articles, gardé 30 secondes au plus, étiquette `disponibilite` invalidée par webhook. Côté navigateur, la fiche et le panier relisent la disponibilité en direct.
   - Zones et points relais : étiquette `zones`, relus toutes les 5 minutes.
 - **Raison** : FR-004 et SC-005. Un instantané unique borne les appels du serveur : 20 lots par 30 secondes pour le plafond de 2 000 articles, 1 seul pour le catalogue d'essai.
-- **À vérifier à W1** : la signature exacte de `revalidateTag` dans Next.js 16 (second argument de profil d'expiration), sur la documentation de la version installée.
+- **Vérifié à W1** (Next.js 16.4.6) : `revalidateTag(etiquette, profil)` prend un profil `cacheLife` ou `{ expire }` ; `{ expire: 0 }` expire l'étiquette tout de suite, ce que fait la route des webhooks.
 - **Alternatives** : Redis (infrastructure en plus), aucun cache (limites de débit de SMARTE).
 
 ## D7 · Webhooks
@@ -61,7 +62,7 @@ Chaque décision s'appuie sur le code de SMARTE lu le 29 novembre 2026 (`src/can
 ## D9 · Un seul lieu par commande
 
 - **Constat** : une commande SMARTE porte sur un seul lieu (`lieuId`), et le stock est compté par lieu.
-- **Décision** : le visiteur choisit son magasin (Mall de Douala ou Mall de Yaoundé) dans l'en-tête ; la disponibilité affichée, le panier et la commande portent sur ce lieu, quel que soit le mode de livraison, agence de voyage comprise (choix d'Achille du 29 novembre 2026 : l'un ou l'autre Mall expédie vers les autres villes). Si le magasin choisi n'a pas tout le panier et que l'autre l'a, la boutique propose de changer de magasin. Magasin affiché avant tout choix : `GLOMARI_MAGASIN_PAR_DEFAUT`, sinon le premier renvoyé par `GET /zones`.
+- **Décision** : le visiteur choisit son magasin (Mall de Douala ou Mall de Yaoundé) dans l'en-tête ; la disponibilité affichée, le panier et la commande portent sur ce lieu, quel que soit le mode de livraison, agence de voyage comprise (choix d'Achille du 29 novembre 2026 : l'un ou l'autre Mall expédie vers les autres villes). Si le magasin choisi n'a pas tout le panier et que l'autre l'a, la boutique propose de changer de magasin. Magasin affiché avant tout choix : le Mall de Douala (choix d'Achille du 30 novembre 2026), réglé par `GLOMARI_MAGASIN_PAR_DEFAUT` (`npm run configurer:local` le remplit sur le poste) ; sans ce réglage, le premier lieu renvoyé par `GET /zones`.
 
 ## D10 · Validation de la commande
 
@@ -78,7 +79,7 @@ Chaque décision s'appuie sur le code de SMARTE lu le 29 novembre 2026 (`src/can
 
 - **Décision** : composant d'image de Next.js, adresse de photo `/marketplace/:org/produits/:id/photos/:position?v=<version>` (versions du catalogue) sur le domaine de la boutique, largeurs 256 et 600 pixels, formats AVIF et WebP. L'optimiseur lit les photos par l'adresse publique de la boutique (donc par Caddy), seule source d'image permise.
 - **Raison** : SMARTE garde des photos de 600 pixels et jusqu'à 512 Ko, trop lourdes en 3G pour une grille. La version dans l'adresse renouvelle l'image quand elle change. Chaque photo n'est lue qu'une fois par version et par largeur, sous la limite de 120 lectures par minute de SMARTE.
-- **À vérifier à W3** : le comportement de l'optimiseur de Next.js 16 avec une adresse qui résout vers le serveur lui-même ; en cas de refus, servir les photos de SMARTE telles quelles (600 pixels au plus) avec chargement différé.
+- **Vérifié à W3** (Next.js 16.4.6) : l'optimiseur refuse les images d'une adresse locale (`images.dangerouslyAllowLocalIP` désactivé par défaut), et sur le serveur il ne passerait pas par Caddy pour atteindre SMARTE. Repli appliqué : les photos de SMARTE (600 pixels au plus) s'affichent telles quelles (`unoptimized`), en chargement différé, à la même adresse que la boutique. Une optimisation reste possible plus tard en activant le relais vers SMARTE dans l'image de production, à décider à la mise en ligne (P1). `images.remotePatterns` a été retiré (T083) : `GLOMARI_URL_SITE` n'est plus lu à la construction.
 
 ## D13 · Application installable
 
@@ -102,7 +103,7 @@ Chaque décision s'appuie sur le code de SMARTE lu le 29 novembre 2026 (`src/can
 
 ## D16 · Sécurité du navigateur
 
-- **Décision** : en-têtes `Content-Security-Policy` (`connect-src` et `img-src` limités à soi, puisque SMARTE est servi à la même adresse), `Referrer-Policy: no-referrer` (le jeton de suivi est dans l'adresse), `X-Content-Type-Options: nosniff`. Aucun script tiers, aucun cookie publicitaire. Module `server-only` dans le client serveur.
+- **Décision** : `Content-Security-Policy` posée par `proxy.ts` avec un jeton (nonce) par requête pour les scripts de Next.js (`connect-src` et `img-src` limités à soi, puisque SMARTE est servi à la même adresse ; les pages lisent déjà le cookie `magasin`, donc le rendu dynamique ne coûte rien de plus), `Referrer-Policy: no-referrer` (le jeton de suivi est dans l'adresse), `X-Content-Type-Options: nosniff`. Aucun script tiers, aucun cookie publicitaire. Module `server-only` dans le client serveur.
 - **Raison** : principe 1.3.2 et section 4.3 de la fiche.
 
 ## D17 · Formulaires du site (W2)
