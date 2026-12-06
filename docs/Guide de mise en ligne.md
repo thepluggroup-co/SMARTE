@@ -62,7 +62,7 @@ L’image n’est jamais tirée d’un registre public : `$C build application` 
 
 ## Porte d’essai et comptes de recette
 
-- `ERP_ESSAI_PORTE` est l’identifiant commun : 16 caractères au moins, par exemple quatre mots sans rapport entre eux. Le responsable technique le saisit dans `.env` et le donne de vive voix aux testeurs, jamais par écrit dans le dépôt.
+- `ERP_ESSAI_PORTE` est l’identifiant commun : 16 caractères au moins, sans espace ni guillemet, par exemple quatre mots sans rapport entre eux reliés par des points. Le responsable technique le saisit dans `.env` et le donne de vive voix aux testeurs, jamais par écrit dans le dépôt.
 - Le testeur le saisit une fois par appareil et par navigateur ; il reste reconnu 30 jours. Sur iPhone, une application installée sur l’écran d’accueil le redemande une fois.
 - Pour retirer l’accès à tous : changer `ERP_ESSAI_PORTE`, puis `$C up -d application`. Chacun ressaisit le nouvel identifiant.
 - La surveillance (`/sante`), les avis signés des prestataires de paiement, le manifeste et l’icône de l’application passent sans l’identifiant ; ils ne contiennent aucune donnée.
@@ -117,18 +117,47 @@ L’image n’est jamais tirée d’un registre public : `$C build application` 
 
 ## Sauvegardes
 
+Chaque nuit à 2 h 30, `scripts/sauvegarde.sh` sauvegarde la base, les médias et des comptes de contrôle. Tout est chiffré par `age` avec une **clé publique** : le serveur peut chiffrer, jamais relire. Les fichiers sont copiés hors du serveur par `rclone`, gardés 14 jours sur place et 30 jours hors du serveur. Aucun fichier en clair n’est écrit. Le script signale son succès ou son échec à un service de battement, et échoue si le disque dépasse `SAUVEGARDE_DISQUE_MAX` (85 %).
+
+1. **Clé** : sur l’ordinateur du responsable technique, jamais sur le serveur, `age-keygen -o clesauvegardes.txt`. Garder ce fichier en deux lieux hors du serveur (gestionnaire de mots de passe et support hors ligne) : sans lui, aucune sauvegarde ne se relit. La ligne « public key » donne la clé publique `age1…`.
+2. **Stockage hors du serveur** : créer chez OVHcloud un conteneur de stockage objet (compatible S3) dans **une autre région** que le VPS, et ses identifiants d’accès.
+3. **Sur le serveur** : `sudo apt install -y age rclone`, puis `rclone config` avec l’utilisateur qui lancera le `cron`. Choisir le type S3 et le fournisseur OVHcloud, et saisir les identifiants sur le serveur. Nommer la destination, par exemple `ovh`.
+4. **Battement** : créer un contrôle chez un service gratuit (par exemple Healthchecks.io), prévu chaque nuit avec une tolérance jusqu’à 4 h, alerte par e-mail au responsable technique.
+5. Dans `.env` : `SAUVEGARDE_CLE_PUBLIQUE=age1…`, `SAUVEGARDE_DESTINATION=ovh:<conteneur>`, `SAUVEGARDE_SURVEILLANCE=<adresse du contrôle>`, et au besoin `SAUVEGARDE_DISQUE_MAX`.
+6. Essayer à la main, puis planifier (`crontab -e`) :
+
 ```cron
-30 2 * * * /chemin/erp/scripts/sauvegarde.sh
+30 2 * * * /chemin/erp/scripts/sauvegarde.sh >> /chemin/erp/sauvegardes/journal.txt 2>&1
 ```
 
-Copier le dossier `sauvegardes` chiffré vers un autre lieu. Sur le serveur de recette, restaurer une archive dans une nouvelle base avec le rôle d’administration PostgreSQL. Les politiques d’isolation s’appliquent aussi aux propriétaires ordinaires et empêchent ces rôles d’effectuer une sauvegarde complète.
+Les comptes de contrôle sont pris juste avant la base. Un testeur qui travaille à 2 h 30 peut donc créer un petit écart à la restauration. Pour un essai de restauration, lancer une sauvegarde à la main dans un moment calme.
+
+## Restauration
+
+`scripts/restauration.sh` restaure une sauvegarde dans la base `erp_restauration`, **jamais** dans `erp`, vérifie que l’archive des médias se lit et compare les comptes de contrôle à ceux de la sauvegarde. Il prend les fichiers sur place, sinon hors du serveur.
 
 ```sh
-$C exec -T base sh -c 'createdb -U "$POSTGRES_USER" erp_restauration_recette'
-$C exec -T base sh -c 'pg_restore -U "$POSTGRES_USER" --exit-on-error -d erp_restauration_recette "$1"' sh /sauvegardes/erp-AAAAmmjjHHMM.dump
+scp clesauvegardes.txt serveur:/tmp/          # depuis l'ordinateur du responsable technique
+scripts/restauration.sh 202612070230 /tmp/clesauvegardes.txt
+shred -u /tmp/clesauvegardes.txt               # la clé privée ne reste jamais sur le serveur
 ```
 
-Vérifier la connexion et la lecture des données restaurées avec une instance d’essai pointant vers cette base.
+« Restauration conforme » : chaque table de contrôle a le même nombre de lignes. Sinon, le script liste les écarts. Pour vérifier la connexion, lancer une instance sur la base restaurée, sans tâches planifiées (elle ne renverra ni messages ni webhooks), joignable seulement depuis le serveur :
+
+```sh
+$C run --rm -p 127.0.0.1:3999:3000 -e ERP_TACHES_PLANIFIEES=non -e ERP_URL_PUBLIQUE=http://localhost:3999 \
+  -e DATABASE_URL="postgres://erp_app:$(sed -n 's/^ERP_APP_MOT_DE_PASSE=//p' .env)@base:5432/erp_restauration" application
+```
+
+Depuis son ordinateur, `ssh -L 3999:127.0.0.1:3999 serveur`, puis ouvrir `http://localhost:3999`, passer la porte d’essai et se connecter. Arrêter l’instance ensuite (Ctrl+C). Les politiques d’isolation s’appliquent aussi aux propriétaires ordinaires : sauvegarde et restauration passent par le rôle d’administration de l’image PostgreSQL, dans le conteneur.
+
+## Tâches planifiées
+
+- Elles tournent dans l’application : à la minute (envoi des messages et des webhooks, expiration des commandes en ligne et des places de précommande), à l’heure (clôture des conversations Care inactives, entre autres) et la nuit après 2 h (couverture de stock, mesures des OKR).
+- Les messages aux clients partent seulement entre 7 h et 21 h. L’image et le système sont à l’heure de Douala.
+- **Une seule instance de l’application** : jamais `--scale`. Les scripts lancés par `run` (migration, provisionnement, données d’essai) n’ont pas de tâches.
+- Après un redémarrage, la boucle horaire attend une heure : un calcul de nuit peut prendre jusqu’à une heure de retard.
+- Surveillance : un service de disponibilité gratuit (par exemple UptimeRobot) interroge `https://<domaine>/sante` toutes les 5 minutes, joignable sans la porte d’essai, et prévient par e-mail d’une panne ou d’un certificat proche de l’expiration.
 
 ## Mise à jour
 
