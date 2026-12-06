@@ -10,6 +10,7 @@ import { migrer } from "../src/migrations.js";
 import { prestataireFactice } from "../src/paiementenligne.js";
 import { provisionnerLieuxGlomari, provisionnerOrganisation, STRUCTURE_SGC } from "../src/provisionnement.js";
 import { creerServeur, type OptionsServeur } from "../src/serveur.js";
+import { peuplerDonneesFictives } from "./donneesfictives.js";
 
 const hote = "127.0.0.1";
 const integrationGlomari = process.env.SMARTE_APERCU_GLOMARI === "1";
@@ -116,7 +117,6 @@ async function peupler(app: FastifyInstance, poolAdmin: pg.Pool) {
   const lieux = await api<(Id & { nom: string })[]>("GET", "/entites");
   const mall = lieux.find((lieu) => lieu.nom === "GLOMARI Mall Douala")!.id;
   const agence = lieux.find((lieu) => lieu.nom === "Agence de Yaoundé")!.id;
-  const jour = (decalage = 0) => new Date(Date.now() + 3_600_000 + decalage * 86_400_000).toISOString().slice(0, 10);
 
   const roles = await api<(Id & { code: string })[]>("GET", "/roles");
   const comptes = [
@@ -131,71 +131,16 @@ async function peupler(app: FastifyInstance, poolAdmin: pg.Pool) {
     });
   }
 
-  const programme = await api("POST", "/programmes", {
-    entiteId: gta, code: "ECOM", nom: "E-commerce pratique",
-    planPaiement: [{ libelle: "Inscription", montant: 65000, jours_apres_debut: 0 }],
-  });
-  for (const [code, ville, debut, fin] of [["ECOM-DLA", "Douala", -2, 14], ["ECOM-YDE", "Yaoundé", 5, 20]] as const) {
-    const session = await api("POST", "/sessions", { programmeId: programme.id, code, ville, debut: jour(debut), fin: jour(fin), capacite: 16 });
-    const apprenant = await api("POST", "/tiers", { entiteId: gta, type: "personne", nom: `Apprenant Démo ${ville}` });
-    const inscription = await api("POST", `/sessions/${session.id}/inscriptions`, { tiersId: apprenant.id });
-    await api("POST", `/inscriptions/${inscription.id}/paiements`, { montant: 25000, moyen: "especes" });
-  }
-  const cours = await api("POST", "/cours", { entiteId: gta, titre: "Premiers pas en e-commerce" });
-  await api("POST", `/cours/${cours.id}/lecons`, { titre: "Préparer son catalogue", contenu: "Lister ses produits, leurs prix et les quantités disponibles." });
-  await api("PATCH", `/cours/${cours.id}`, { publie: true });
-
-  await api("PATCH", `/entites/${glomari}/identite`, { raisonSociale: "GLOMARI Démonstration", niu: "DEMO3100" });
-  for (const [type, nom] of [["especes", "Caisse Démo"], ["orange_money", "Orange Démo"], ["mtn_momo", "MTN Démo"]] as const) {
-    const portefeuille = await api("POST", "/portefeuilles", { entiteId: glomari, nom, type, soldeInitial: type === "especes" ? 500000 : 0 });
-    await api("PUT", "/portefeuilles/defauts", { entiteId: glomari, moyen: type, portefeuilleId: portefeuille.id });
-  }
-  const zone = await api("POST", "/zones-livraison", { entiteId: glomari, nom: "Akwa", frais: 1000, delaiJours: 1 });
-  await api("POST", "/canal-config", { entiteId: glomari, actif: true });
-  for (const [lieuEntiteId, nomPublic] of [[mall, "GLOMARI Mall Douala"], [agence, "Agence de Yaoundé"]]) {
-    await api("POST", "/canal-config/lieux", { entiteId: glomari, lieuEntiteId, nomPublic });
-  }
-  const mixeur = await api("POST", "/produits", {
-    entiteId: glomari, code: "MIX-DEMO", nom: "Mixeur compact", suiviStock: true, prixVente: 46000,
-  });
+  const { mixeur } = await peuplerDonneesFictives(api, requete, { organisationId, gta, glomari, mall, agence });
   if (integrationGlomari) {
     const maison = await api("POST", "/categories-articles", { entiteId: glomari, nom: "Maison" });
     const cuisine = await api("POST", "/categories-articles", { entiteId: glomari, nom: "Cuisine", parentId: maison.id });
-    await api("PUT", "/produits/" + mixeur.id + "/classement", { categorieId: cuisine.id });
-    const violet = await api("POST", "/produits/" + mixeur.id + "/variantes", {
+    await api("PUT", "/produits/" + mixeur + "/classement", { categorieId: cuisine.id });
+    const violet = await api("POST", "/produits/" + mixeur + "/variantes", {
       code: "MIX-VIOLET-DEMO", attributs: { Couleur: "violet" }, prixVente: 47500,
     });
     await api("POST", "/stocks/mouvements", { entiteId: mall, produitId: violet.id, type: "entree", quantite: 4, coutUnitaire: 28000 });
   }
-  const robot = await api("POST", "/produits", {
-    entiteId: glomari, code: "ROB-DEMO", nom: "Robot pâtissier", suiviStock: true, prixVente: 85000,
-  });
-  for (const [entiteId, quantite] of [[mall, 24], [agence, 12]] as const) {
-    await api("POST", "/stocks/mouvements", { entiteId, produitId: mixeur.id, type: "entree", quantite, coutUnitaire: 28000 });
-  }
-  await requete("POST", `/marketplace/${organisationId}/commandes`, {
-    lieuId: mall, lignes: [{ produitId: mixeur.id, quantite: 2 }], nomClient: "Client Démo Akwa", telephone: "699000010",
-    modeLivraison: "domicile", zoneId: zone.id, adresse: "Adresse de démonstration", moyenPaiement: "a_la_livraison",
-  });
-  const fournisseur = await api("POST", "/tiers", { entiteId: glomari, type: "entreprise", nom: "Fournisseur Démo" });
-  await api("POST", "/precommandes/campagnes", {
-    entiteId: glomari, lieuId: mall, produitId: robot.id, fournisseurId: fournisseur.id, titre: "Arrivage de robots pâtissiers",
-    prixTtc: 85000, acompteType: "pourcentage", acompteValeur: 30, seuil: 5, dateLimite: jour(14), delaiSoldeJours: 7, prixAchatPrevu: 40000,
-  });
-  const achat = await api("POST", "/achats/commandes", {
-    entiteId: mall, fournisseurId: fournisseur.id, date: jour(), lignes: [{ produitId: mixeur.id, quantite: 8, prixUnitaire: 28000 }],
-  });
-  await api("POST", `/achats/commandes/${achat.id}/approbation`);
-  const client = await api("POST", "/tiers", { entiteId: glomari, type: "entreprise", nom: "Boutique Démo Bonanjo" });
-  const facture = await api("POST", "/documents-vente", {
-    entiteId: glomari, tiersId: client.id, type: "facture", date: jour(),
-    lignes: [{ designation: "Équipements de démonstration", quantite: 1, prixUnitaire: 440000 }],
-  });
-  await api("POST", `/documents-vente/${facture.id}/emission`);
-  await api("POST", `/factures/${facture.id}/reglements`, { moyen: "especes", montant: 440000 });
-  await api("POST", "/tickets", {
-    entiteId: glomari, tiersId: client.id, sujet: "Suivi de la livraison Démo", message: "Le client souhaite confirmer son créneau de livraison.",
-  });
 }
 
 async function demarrerApercu() {

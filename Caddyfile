@@ -1,3 +1,8 @@
+{
+	# Adresse du compte Let's Encrypt : elle reçoit les avertissements avant l'expiration du certificat.
+	email {$ACME_EMAIL}
+}
+
 {$ERP_DOMAINE} {
 	encode gzip
 	reverse_proxy application:3000

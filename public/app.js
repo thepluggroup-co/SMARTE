@@ -309,6 +309,7 @@ const MESSAGES = {
   organisation_existante: "Cet identifiant est déjà utilisé.",
   perte_non_demandee: "Aucune demande de passage en perte n'est en attente.",
   pointage_trop_proche: "Vous venez de pointer. Réessayez dans un instant.",
+  porte_essai: "L'accès d'essai a expiré. Rechargez la page pour saisir de nouveau l'identifiant.",
   pourcentage_invalide: "Le pourcentage ne peut pas dépasser 100.",
   rien_a_passer_en_perte: "Il ne reste rien à passer en perte.",
   telephone_invalide: "Ce numéro de téléphone n'est pas valide.",
@@ -419,6 +420,8 @@ async function api(methode, url, corps) {
   });
   const d = r.status === 204 ? null : await r.json();
   if (depart !== navigation) throw Object.assign(new Error(), { code: "obsolete" });
+  // Serveur d'essai : le rechargement ramène à la porte, la session de l'onglet reste ouverte.
+  if (r.status === 401 && d?.erreur === "porte_essai") { location.reload(); throw Object.assign(new Error(), { code: "expire" }); }
   if (r.status === 401 && jeton) { sortir(); throw Object.assign(new Error(), { code: "expire" }); }
   if (!r.ok) throw Object.assign(new Error(), { code: d.erreur, details: d.details });
   return d;
@@ -1228,6 +1231,11 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+/** Sur le serveur d'essai, chaque écran rappelle que les données sont fictives. Hors connexion, rien ne s'affiche. */
+fetch("/environnement").then((r) => (r.ok ? r.json() : null)).then((e) => {
+  if (e?.essai) document.body.prepend(h("div", { class: "bandeau-essai", role: "note" }, "Essai, données fictives"));
+}).catch(() => {});
 
 /** Sans internet au chargement, seule une caisse déjà ouverte dans cet onglet peut continuer. */
 if (jeton) {
