@@ -78,7 +78,9 @@ export function enregistrerCataloguePublic(app: FastifyInstance, pool: pg.Pool, 
     return parBoutique(pool, req.params.org, async (c, b) => {
       const { page, curseurSuivant } = await chercherParents(c, b.branche, req.query);
       const produits = page.map((p) => ({ id: p.parent, slug: p.slug, nom: p.titre, marque: p.marque, categorie: p.categorie,
-        prixMinTtc: p.prix, devise: "XAF", skuIds: p.sku_ids, photo: vignetteCatalogue(b.org, p.id_photo, p.photo, p.version) }));
+        prixMinTtc: p.prix, devise: "XAF", skuIds: p.sku_ids, photo: vignetteCatalogue(b.org, p.id_photo, p.photo, p.version),
+        // Contenu des cartes de la vitrine (specs/011) : null sans donnée, jamais inventé.
+        univers: p.univers, accroche: p.accroche, avis: p.avis }));
       return { produits, curseurSuivant };
     }, "GLOMARI");
   });

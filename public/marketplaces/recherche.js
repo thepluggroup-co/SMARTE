@@ -127,8 +127,10 @@ async function rendrePageCatalogueV3(ajout = false) {
     if (demande.signal.aborted) return;
     if (!ajout) { catalogue = []; grille.replaceChildren(); }
     const cartes = produits.map((p) => ({
-      id: p.skuIds[0], slug: p.slug, titre: p.nom, prix: p.prixMinTtc, categorie: p.categorie || "Autres produits",
-      accroche: p.marque || "", points: [], photo: p.photo, multiple: p.skuIds.length > 1,
+      id: p.skuIds[0], slug: p.slug, titre: p.nom, prix: p.prixMinTtc,
+      categorie: taxonomieVitrine?.find((n) => n.code === p.categorie)?.nom || p.categorie || "Autres produits",
+      accroche: p.accroche || p.marque || "", points: [], photo: p.photo, multiple: p.skuIds.length > 1,
+      univers: p.univers, avis: p.avis,
     }));
     catalogue.push(...cartes);
     grille.append(...cartes.map(carte));

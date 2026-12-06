@@ -248,17 +248,49 @@ function ouvrirFiche(offre) {
   afficher(offre.titre, imageOffre(offre, "detail-image", "eager"), texte, ajouter);
 }
 
+// Univers de la taxonomie GLOMARI qui ont leur couleur d'accent (specs/011, research.md R6) ; les autres prennent l'orange.
+const UNIVERS_ACCENT = new Set(["ELM", "CUI", "TEL", "INF", "AMB", "DEC", "HAB", "ALI"]);
+
+/** Note des avis publiés lue dans SMARTE ; les étoiles restent visuelles, la phrase est lue aux lecteurs d'écran. */
+function noteOffre(avis) {
+  const moyenne = avis.moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  const nombre = `${avis.nombre} avis`;
+  return element("p", { class: "card-note" },
+    element("span", { class: "lecteur" }, `Note des clients : ${moyenne} sur 5, ${nombre}`),
+    element("span", { "aria-hidden": "true" }, `${moyenne} ★ (${nombre})`));
+}
+
 function carte(offre) {
   const details = bouton("Détails", "button button-secondary", () => ouvrirFiche(offre), `Détails · ${offre.titre}`);
   const actions = element("div", { class: "actions" }, details);
   if (!offre.multiple) actions.append(boutonSelectionOffre(offre));
-  return element("article", { class: "card" }, imageOffre(offre, "card-image", "lazy"),
-    element("div", { class: "card-content" },
+  if (formation || apercu) {
+    return element("article", { class: "card" }, imageOffre(offre, "card-image", "lazy"),
+      element("div", { class: "card-content" },
+        element("p", { class: "category" }, offre.categorie),
+        element("h3", {}, offre.titre),
+        element("p", { class: "description" }, offre.accroche),
+        element("p", { class: "price" }, prixOffre(offre)),
+        actions));
+  }
+  // Carte vivante de la vitrine GLOMARI (specs/011, contracts/carte.md) : le décor est muet pour les lecteurs d'écran.
+  return element("article", {
+    class: "card card-halo", tabindex: "0", "aria-label": offre.titre,
+    "data-univers": UNIVERS_ACCENT.has(offre.univers) ? offre.univers : "AUT",
+  },
+    element("div", { class: "halo-lumiere", "aria-hidden": "true" }),
+    element("div", { class: "halo-haut" },
       element("p", { class: "category" }, offre.categorie),
+      element("span", { class: "halo-indicateur", "aria-hidden": "true" }, element("i"), element("i"), element("i"), element("i"))),
+    element("div", { class: "halo-scene" },
+      element("div", { class: "halo-cercle", "aria-hidden": "true" }),
+      element("div", { class: "halo-ondes", "aria-hidden": "true" }, element("span"), element("span")),
+      element("div", { class: "halo-objet" }, imageOffre(offre, "card-image", "lazy"))),
+    element("div", { class: "card-content" },
       element("h3", {}, offre.titre),
-      element("p", { class: "description" }, offre.accroche),
       element("p", { class: "price" }, prixOffre(offre)),
-      actions));
+      ...(offre.accroche ? [element("p", { class: "description" }, offre.accroche)] : []),
+      element("div", { class: "card-bas" }, ...(offre.avis?.nombre ? [noteOffre(offre.avis)] : []), actions)));
 }
 
 function prixOffre(offre) {
@@ -552,6 +584,7 @@ async function chargerOffresPubliees() {
       id: article.id, titre: article.vente?.titre?.trim() || article.nom, prix: article.prix_ttc,
       categorie: article.categorie?.nom || "Autres produits",
       accroche: article.vente?.description?.trim() || article.marque || "",
+      avis: article.avis?.nombre ? article.avis : null,
       points: article.vente?.points_cles ?? [],
       emballage: article.type_colis,
       photos: (article.photos_versions ?? []).map(({ position, version }) =>
