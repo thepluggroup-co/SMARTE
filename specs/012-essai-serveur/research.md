@@ -70,7 +70,7 @@ La clé privée est créée sur l'ordinateur du responsable technique (`age-keyg
 
 **Raison** — Rend vérifiable le critère « mêmes enregistrements » (SC-003) sans comparer des écrans à la main. Les comptes sont pris à 2 h 30, quand personne ne travaille ; les tâches de nuit écrivent dans d'autres tables.
 
-**Limite** — Un testeur actif à 2 h 30 peut créer un écart de quelques lignes. Pour l'essai de restauration, lancer une sauvegarde à la main dans un moment calme.
+**Précision après relecture (6 décembre 2026)** — Les comptes se prennent avant **et** après le `pg_dump`. Égaux, ils valent pour l'instantané de `pg_dump` pris entre les deux, car les tables de contrôle ne font que grandir. Sinon, une saisie a eu lieu pendant la sauvegarde : elle recommence, trois fois au plus, puis échoue. Un instantané exporté partagé avec `pg_dump --snapshot` serait exact dans tous les cas, mais demande de garder une session `psql` ouverte pendant toute la copie ; il est écarté pour l'essai.
 
 **Écarté** — Somme de contrôle du fichier : elle prouve la copie, pas la restauration. Comparaison complète table par table : trop lente et inutile pour cet essai.
 

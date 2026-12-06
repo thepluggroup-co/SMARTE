@@ -81,10 +81,10 @@ Confirme ou refuse un paiement Mobile Money factice. Concerne une commande en li
 **Réponse `200`**
 
 ```json
-{ "paiement": { "id": "…", "statut": "reussi" }, "commande": "W-…", "inscription": null }
+{ "paiement": { "id": "…", "statut": "reussi" }, "issue": "traite" }
 ```
 
-Le statut est relu après l'avis. Un avis refusé par la route d'avis renvoie l'erreur de cette route telle quelle.
+Le statut est relu après l'avis ; `issue` est celle de la route d'avis (`traite`, `deja_traite`…). Le prestataire factice signe l'avis par `signerAvisEssai`, une méthode facultative de `PrestatairePaiement` qu'aucun prestataire réel n'implémente. Un avis refusé par la route d'avis renvoie l'erreur de cette route telle quelle.
 
 **Écran** — Dans « Paiements en ligne » (`public/canalenligne.js`), une ligne `lance` du prestataire `factice` montre « Confirmer (essai) » et « Refuser (essai) » quand `/environnement` dit `essai`. Le serveur reste seul juge du droit.
 

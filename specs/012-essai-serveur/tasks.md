@@ -121,19 +121,19 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, branche `012-sauvegardes` partie de `main`)
 
-- [ ] T022 [P] [US2] Créer `scripts/comptescontrole.sql` : une ligne `table;nombre` par table de [configuration.md](./contracts/configuration.md), triée par nom (data-model.md Comptes de contrôle.table, Comptes de contrôle.nombre), lisible par `psql -At`.
-- [ ] T023 [US2] Réécrire `scripts/sauvegarde.sh` selon research.md R4 et [configuration.md](./contracts/configuration.md) :
+- [X] T022 [P] [US2] Créer `scripts/comptescontrole.sql` : une ligne `table;nombre` par table de [configuration.md](./contracts/configuration.md), triée par nom (data-model.md Comptes de contrôle.table, Comptes de contrôle.nombre), lisible par `psql -At`.
+- [X] T023 [US2] Réécrire `scripts/sauvegarde.sh` selon research.md R4 et [configuration.md](./contracts/configuration.md) :
   - lit `.env` ; `set -eu` ;
   - étapes dans l'ordre de data-model.md (Transitions, Sauvegarde) : disque (`SAUVEGARDE_DISQUE_MAX`), comptes, base, médias, copie `rclone`, purge (14 jours sur place, 30 jours hors serveur), battement ;
   - fichiers nommés selon data-model.md Sauvegarde.horodatage et Sauvegarde.type, chiffrés au fil de l'eau par `age -r "$SAUVEGARDE_CLE_PUBLIQUE"`, sans fichier en clair ; un fichier vide est une erreur (data-model.md Sauvegarde.taille) ;
   - toute erreur appelle `$SAUVEGARDE_SURVEILLANCE/fail`, saute la purge et sort avec un code non nul.
-- [ ] T024 [P] [US2] Créer `scripts/restauration.sh <AAAAMMJJHHMM> <clé privée>` selon [configuration.md](./contracts/configuration.md) et research.md R5 :
+- [X] T024 [P] [US2] Créer `scripts/restauration.sh <AAAAMMJJHHMM> <clé privée>` selon [configuration.md](./contracts/configuration.md) et research.md R5 :
   - fichiers pris sur place, sinon récupérés par `rclone` ;
   - déchiffrement dans un dossier temporaire effacé par `trap` ;
   - recréation de `erp_restauration`, avec refus explicite de toucher à `erp` ;
   - `pg_restore --exit-on-error`, comptes par `scripts/comptescontrole.sql`, comparaison, message « Restauration conforme » ou liste des écarts avec un code non nul.
-- [ ] T025 [US2] Sur une machine avec Docker (poste du développeur ou serveur), essayer les deux scripts avec une clé `age` jetable et une destination `rclone` locale (un dossier) : sauvegarde, puis restauration conforme ; destination fausse → échec signalé et code non nul. `shellcheck` passe.
-- [ ] T026 [US2] Dans `docs/Guide de mise en ligne.md`, réécrire « Sauvegardes » :
+- [ ] T025 [US2] Sur une machine avec Docker (poste du développeur ou serveur), essayer les deux scripts avec une clé `age` jetable et une destination `rclone` locale (un dossier) : sauvegarde, puis restauration conforme ; destination fausse → échec signalé et code non nul. `shellcheck` passe. Pas de Docker sur le poste de développement le 6 décembre 2026 : à faire sur le serveur, avant la première nuit (E5).
+- [X] T026 [US2] Dans `docs/Guide de mise en ligne.md`, réécrire « Sauvegardes » :
   - création de la clé `age` sur l'ordinateur du responsable technique, clé privée gardée en deux lieux ;
   - stockage objet OVHcloud dans une autre région et configuration de `rclone` saisie sur le serveur ;
   - `cron` à 2 h 30 et service de battement ;
@@ -157,7 +157,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, avec la demande de la phase 4)
 
-- [ ] T030 [US3] Dans `docs/Guide de mise en ligne.md`, ajouter « Tâches planifiées » (research.md R7) : une seule instance de `application`, jamais `--scale` ; les scripts lancés par `run` n'ont pas de tâches ; fuseau du système et heures (7 h à 21 h pour les messages, après 2 h pour les calculs de nuit, à la minute pour les expirations) ; la boucle horaire attend une heure après un redémarrage ; service de disponibilité sur `/sante`.
+- [X] T030 [US3] Dans `docs/Guide de mise en ligne.md`, ajouter « Tâches planifiées » (research.md R7) : une seule instance de `application`, jamais `--scale` ; les scripts lancés par `run` n'ont pas de tâches ; fuseau du système et heures (7 h à 21 h pour les messages, après 2 h pour les calculs de nuit, à la minute pour les expirations) ; la boucle horaire attend une heure après un redémarrage ; service de disponibilité sur `/sante`.
 
 ### Sur le serveur (phase 5)
 
@@ -176,7 +176,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Tests (dans le dépôt, branche `012-paiement-essai` partie de `main`)
 
-- [ ] T033 [US4] Écrire `tests/paiementessai.test.ts` avec `tests/paiementoutils.ts` (et `tests/precommandesoutils.ts` pour l'acompte), selon [routes.md](./contracts/routes.md) :
+- [X] T033 [US4] Écrire `tests/paiementessai.test.ts` avec `tests/paiementoutils.ts` (et `tests/precommandesoutils.ts` pour l'acompte), selon [routes.md](./contracts/routes.md) :
   - sans prestataire factice → `404 introuvable` ;
   - utilisateur sans `entites.gerer` sur la branche (rôle caissier) → `403 permission_refusee` ;
   - `verdict: "reussi"` (data-model.md Paiement factice simulé.verdict) → paiement `reussi`, facture émise, stock du lieu diminué, colis créé, trace dans `avis_paiement` et entrée `paiement.essai` au journal avec l'auteur (data-model.md Paiement factice simulé.auteur) ;
@@ -188,13 +188,13 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, phase 6)
 
-- [ ] T034 [US4] Dans `src/paiementenligne.ts`, ajouter `POST /paiements-en-ligne/:id/essai` selon [routes.md](./contracts/routes.md) et research.md R8 :
+- [X] T034 [US4] Dans `src/paiementenligne.ts`, ajouter `POST /paiements-en-ligne/:id/essai` selon [routes.md](./contracts/routes.md) et research.md R8 :
   - `404` si aucun prestataire nommé `factice` ;
   - dans `protege` : lecture du paiement, de sa branche (commande ou campagne) et de l'organisation, `exigerSurEntite(ctx, "entites.gerer", branche)`, statut `lance` et prestataire `factice` exigés (sinon `409 paiement_deja_traite`), `journal_evenement('paiement.essai', …)` avec le verdict ;
   - **après** la transaction : corps signé par `signerAvisFactice` avec le secret du prestataire factice (le prestataire l'expose, ou `enregistrerPaiementEnLigne` reçoit le secret), puis `app.inject` vers `POST /paiements/avis/factice/:org` avec `x-signature` et `content-type: application/json` ;
   - erreur de la route d'avis renvoyée telle quelle ; sinon relecture du statut et réponse du contrat.
-- [ ] T035 [US4] Dans `public/canalenligne.js`, écran « Paiements en ligne » : sur une ligne `lance` du prestataire `factice`, boutons « Confirmer (essai) » et « Refuser (essai) », affichés seulement si `/environnement` dit `essai` ; rafraîchir la liste après l'action. Dans `public/app.js`, ajouter à `MESSAGES` `paiement_deja_traite` (texte de [routes.md](./contracts/routes.md)) après vérification des codes existants.
-- [ ] T036 [US4] Mettre à jour `public/sw.js` (version du cache suivante libre) et, dans `docs/Guide de mise en ligne.md`, section « Paiement en ligne », décrire l'outil d'essai (qui, où, uniquement avec le prestataire factice).
+- [X] T035 [US4] Dans `public/canalenligne.js`, écran « Paiements en ligne » : sur une ligne `lance` du prestataire `factice`, boutons « Confirmer (essai) » et « Refuser (essai) », affichés seulement si `/environnement` dit `essai` ; rafraîchir la liste après l'action. Dans `public/app.js`, ajouter à `MESSAGES` `paiement_deja_traite` (texte de [routes.md](./contracts/routes.md)) après vérification des codes existants.
+- [X] T036 [US4] Mettre à jour `public/sw.js` (version du cache suivante libre) et, dans `docs/Guide de mise en ligne.md`, section « Paiement en ligne », décrire l'outil d'essai (qui, où, uniquement avec le prestataire factice).
 - [ ] T037 [US4] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phases 6 et 7, partie dépôt), contrôle au vert, relecture, fusion ; mise à jour du serveur selon `docs/Guide de mise en ligne.md`.
 
 ### Sur le serveur (phase 6)
@@ -214,7 +214,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, avec la demande de la phase 6)
 
-- [ ] T040 [US5] Dans `docs/Guide de mise en ligne.md`, section de l'assistant Care : compte d'API ouvert par SGC avec un plafond de dépense, choix d'un modèle assez rapide pour le délai de 9 secondes, relevé du coût avant et après la recette (research.md R14).
+- [X] T040 [US5] Dans `docs/Guide de mise en ligne.md`, section de l'assistant Care : compte d'API ouvert par SGC avec un plafond de dépense, choix d'un modèle assez rapide pour le délai de 9 secondes, relevé du coût avant et après la recette (research.md R14).
 
 ### Sur le serveur (phase 7)
 
@@ -233,9 +233,9 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, branche `012-mise-a-jour` partie de `main`)
 
-- [ ] T043 [P] [US6] Créer `public/maintenance.html` : page autonome en français, sans ressource externe ni script, styles en ligne aux couleurs de SMARTE, lisible à 360 px : « Mise à jour en cours. SMARTE revient dans quelques minutes. »
-- [ ] T044 [US6] Dans `Caddyfile`, ajouter `handle_errors 502 503` qui sert `maintenance.html` avec le statut `503` ; dans `docker-compose.production.yml`, monter `./public/maintenance.html` en lecture seule dans le conteneur `web` (research.md R12).
-- [ ] T045 [US6] Dans `docs/Guide de mise en ligne.md`, réécrire « Mise à jour » : sauvegarde manuelle, `docker tag smarte/application:courante smarte/application:precedente`, `git pull`, `$C build application`, `$C run --rm migration`, `$C up -d application` ; puis le retour arrière : étiquette `precedente` remise, restauration de la sauvegarde d'avant dans `erp`, relance.
+- [X] T043 [P] [US6] Créer `public/maintenance.html` : page autonome en français, sans ressource externe ni script, styles en ligne aux couleurs de SMARTE, lisible à 360 px : « Mise à jour en cours. SMARTE revient dans quelques minutes. »
+- [X] T044 [US6] Dans `Caddyfile`, ajouter `handle_errors 502 503` qui sert `maintenance.html` avec le statut `503` ; dans `docker-compose.production.yml`, monter `./public/maintenance.html` en lecture seule dans le conteneur `web` (research.md R12).
+- [X] T045 [US6] Dans `docs/Guide de mise en ligne.md`, réécrire « Mise à jour » : sauvegarde manuelle, `docker tag smarte/application:courante smarte/application:precedente`, `git pull`, `$C build application`, `$C run --rm migration`, `$C up -d application` ; puis le retour arrière : étiquette `precedente` remise, restauration de la sauvegarde d'avant dans `erp`, relance.
 - [ ] T046 [US6] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phase 8, partie dépôt), contrôle au vert (le `Caddyfile` est validé), relecture, fusion.
 
 ### Sur le serveur (phase 8)
@@ -249,8 +249,8 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 ## Phase 9 : finitions
 
 - [ ] T048 [P] Après la fusion de la demande n° 22 : ajouter à la vitrine (`public/marketplaces/`) le même bandeau d'essai, lu par `GET /environnement`, et mettre à jour `public/sw.js` ; petite demande de fusion.
-- [ ] T049 [P] Relire `docs/Guide de mise en ligne.md` de bout en bout : plus aucune mention de Bagisto ni de glomari-web ; dans « À vérifier avant des données réelles », ajouter la vérification par le juriste de l'hébergement en France (research.md R15) et les prestataires factices retirés avec `ERP_ENVIRONNEMENT` vidé.
-- [ ] T050 [P] Mettre à jour `CLAUDE.md` (section « État », « À faire ensuite », point 1) et `docs/Couverture du cahier des charges.md` (section 24 : sauvegardes chiffrées, hébergement d'essai).
+- [X] T049 [P] Relire `docs/Guide de mise en ligne.md` de bout en bout : plus aucune mention de Bagisto ni de glomari-web ; dans « À vérifier avant des données réelles », ajouter la vérification par le juriste de l'hébergement en France (research.md R15) et les prestataires factices retirés avec `ERP_ENVIRONNEMENT` vidé.
+- [X] T050 [P] Mettre à jour `CLAUDE.md` (section « État », « À faire ensuite », point 1) et `docs/Couverture du cahier des charges.md` (section 24 : sauvegardes chiffrées, hébergement d'essai).
 - [ ] T051 Dérouler [quickstart.md](./quickstart.md), E10, et consigner la disponibilité de 7 h à 21 h et le temps d'affichage en 4G.
 - [ ] T052 Rédiger `docs/Bilan essai privé SMARTE.md` (FR-016) : résultats de E1 à E10, anomalies et demandes de fusion, coût du serveur et de l'IA, ce qui reste avant de vraies données.
 - [ ] T053 (Direction) En fin d'essai, selon « Fin de l'essai » de `specs/012-essai-serveur/quickstart.md` : effacer la base et les sauvegardes d'essai, puis décider de garder ou de résilier le serveur. La production repartira d'une base neuve.

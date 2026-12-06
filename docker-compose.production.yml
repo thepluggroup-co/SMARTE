@@ -84,7 +84,7 @@ services:
     environment:
       ERP_DOMAINE: ${ERP_DOMAINE:?}
       ACME_EMAIL: ${ACME_EMAIL:?}
-    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "./public/maintenance.html:/srv/maintenance/maintenance.html:ro", "caddy:/data"]
     depends_on: [application]
 volumes:
   donnees:
