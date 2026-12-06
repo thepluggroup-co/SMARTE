@@ -343,6 +343,7 @@ const MESSAGES = {
   import_clients_vide: "Le fichier ne contient aucun client.",
   paiement_indisponible: "Le paiement en ligne est indisponible pour le moment. Réessayez plus tard ou choisissez le paiement à la livraison.",
   paiement_impossible: "Cette commande ne peut plus être payée en ligne.",
+  paiement_deja_traite: "Ce paiement a déjà été traité.",
   avis_refuse: "Avis de paiement refusé.",
   vente_deja_terminee: "Cette vente est déjà terminée.",
   montant_facture_different: "La facture ne correspond pas au montant payé : la vente reste à terminer.",
