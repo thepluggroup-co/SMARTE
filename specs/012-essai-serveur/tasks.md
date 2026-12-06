@@ -176,7 +176,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Tests (dans le dépôt, branche `012-paiement-essai` partie de `main`)
 
-- [ ] T033 [US4] Écrire `tests/paiementessai.test.ts` avec `tests/paiementoutils.ts` (et `tests/precommandesoutils.ts` pour l'acompte), selon [routes.md](./contracts/routes.md) :
+- [X] T033 [US4] Écrire `tests/paiementessai.test.ts` avec `tests/paiementoutils.ts` (et `tests/precommandesoutils.ts` pour l'acompte), selon [routes.md](./contracts/routes.md) :
   - sans prestataire factice → `404 introuvable` ;
   - utilisateur sans `entites.gerer` sur la branche (rôle caissier) → `403 permission_refusee` ;
   - `verdict: "reussi"` (data-model.md Paiement factice simulé.verdict) → paiement `reussi`, facture émise, stock du lieu diminué, colis créé, trace dans `avis_paiement` et entrée `paiement.essai` au journal avec l'auteur (data-model.md Paiement factice simulé.auteur) ;
@@ -188,13 +188,13 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, phase 6)
 
-- [ ] T034 [US4] Dans `src/paiementenligne.ts`, ajouter `POST /paiements-en-ligne/:id/essai` selon [routes.md](./contracts/routes.md) et research.md R8 :
+- [X] T034 [US4] Dans `src/paiementenligne.ts`, ajouter `POST /paiements-en-ligne/:id/essai` selon [routes.md](./contracts/routes.md) et research.md R8 :
   - `404` si aucun prestataire nommé `factice` ;
   - dans `protege` : lecture du paiement, de sa branche (commande ou campagne) et de l'organisation, `exigerSurEntite(ctx, "entites.gerer", branche)`, statut `lance` et prestataire `factice` exigés (sinon `409 paiement_deja_traite`), `journal_evenement('paiement.essai', …)` avec le verdict ;
   - **après** la transaction : corps signé par `signerAvisFactice` avec le secret du prestataire factice (le prestataire l'expose, ou `enregistrerPaiementEnLigne` reçoit le secret), puis `app.inject` vers `POST /paiements/avis/factice/:org` avec `x-signature` et `content-type: application/json` ;
   - erreur de la route d'avis renvoyée telle quelle ; sinon relecture du statut et réponse du contrat.
-- [ ] T035 [US4] Dans `public/canalenligne.js`, écran « Paiements en ligne » : sur une ligne `lance` du prestataire `factice`, boutons « Confirmer (essai) » et « Refuser (essai) », affichés seulement si `/environnement` dit `essai` ; rafraîchir la liste après l'action. Dans `public/app.js`, ajouter à `MESSAGES` `paiement_deja_traite` (texte de [routes.md](./contracts/routes.md)) après vérification des codes existants.
-- [ ] T036 [US4] Mettre à jour `public/sw.js` (version du cache suivante libre) et, dans `docs/Guide de mise en ligne.md`, section « Paiement en ligne », décrire l'outil d'essai (qui, où, uniquement avec le prestataire factice).
+- [X] T035 [US4] Dans `public/canalenligne.js`, écran « Paiements en ligne » : sur une ligne `lance` du prestataire `factice`, boutons « Confirmer (essai) » et « Refuser (essai) », affichés seulement si `/environnement` dit `essai` ; rafraîchir la liste après l'action. Dans `public/app.js`, ajouter à `MESSAGES` `paiement_deja_traite` (texte de [routes.md](./contracts/routes.md)) après vérification des codes existants.
+- [X] T036 [US4] Mettre à jour `public/sw.js` (version du cache suivante libre) et, dans `docs/Guide de mise en ligne.md`, section « Paiement en ligne », décrire l'outil d'essai (qui, où, uniquement avec le prestataire factice).
 - [ ] T037 [US4] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phases 6 et 7, partie dépôt), contrôle au vert, relecture, fusion ; mise à jour du serveur selon `docs/Guide de mise en ligne.md`.
 
 ### Sur le serveur (phase 6)
@@ -214,7 +214,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, avec la demande de la phase 6)
 
-- [ ] T040 [US5] Dans `docs/Guide de mise en ligne.md`, section de l'assistant Care : compte d'API ouvert par SGC avec un plafond de dépense, choix d'un modèle assez rapide pour le délai de 9 secondes, relevé du coût avant et après la recette (research.md R14).
+- [X] T040 [US5] Dans `docs/Guide de mise en ligne.md`, section de l'assistant Care : compte d'API ouvert par SGC avec un plafond de dépense, choix d'un modèle assez rapide pour le délai de 9 secondes, relevé du coût avant et après la recette (research.md R14).
 
 ### Sur le serveur (phase 7)
 

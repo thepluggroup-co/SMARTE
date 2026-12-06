@@ -72,6 +72,7 @@ L’image n’est jamais tirée d’un registre public : `$C build application` 
 
 - Avant d'ouvrir le paiement Mobile Money : dans Trésorerie, régler les portefeuilles par défaut Orange Money et MTN MoMo de la branche GLOMARI ; ouvrir la boutique en ligne avec la personne qui sera responsable des ventes automatiques ; vérifier l'identité vendeur (raison sociale, NIU) de la branche.
 - Essai privé, données fictives seulement : `ERP_PAIEMENT_FACTICE_SECRET` (générer avec `openssl rand -hex 32`) active le prestataire factice. Ne jamais le définir avec de vraies données : quiconque connaît ce secret peut simuler un paiement.
+- **Outil d’essai** : avec le prestataire factice, aucun opérateur n’envoie d’avis. Une personne qui gère les entités ouvre « Commandes en ligne » › « Paiements en ligne » et clique « Confirmer (essai) » ou « Refuser (essai) » sur un paiement lancé. L’avis signé passe par la vraie route d’avis : facture, sortie de stock, colis ou acompte se font comme avec le futur opérateur, et l’acte va au journal. Sans prestataire factice, l’outil n’existe pas.
 - Le prestataire réel se branche après le choix de la direction ; ses identifiants vont dans `.env`, jamais dans le dépôt.
 - Avant l'ouverture au public, relever `ERP_CANAL_COMMANDES_PAR_MINUTE` et `ERP_CANAL_PAIEMENTS_PAR_MINUTE` : le serveur de la Marketplace appelle l'ERP depuis une seule adresse.
 
@@ -109,6 +110,7 @@ L’image n’est jamais tirée d’un registre public : `$C build application` 
 ## Assistant GLOMARI Care et fiches de vente (lot 4C)
 
 - Renseigner `ERP_IA_CLE` et `ERP_IA_MODELE` dans le fichier `.env` du serveur. Garder la clé hors du dépôt.
+- La clé vient d’un compte d’API ouvert par SGC, avec un **plafond de dépense** réglé chez le fournisseur. Choisir un modèle Claude actuel assez rapide pour le délai de 9 secondes de l’assistant. Relever la dépense affichée par le fournisseur avant et après la recette des 120 conversations : c’est le coût de l’essai.
 - Ajuster `ERP_CANAL_CARE_PAR_MINUTE` avant l’ouverture au public si les essais montrent que le débit de la boutique est insuffisant.
 - Attribuer le rôle Service client aux conseillers chargés des relais. Dans « Service client », ouvrir un ticket transmis pour retrouver le fil de l’assistant.
 - Dans « Assistant Care », préparer les réponses validées sur les délais, les zones, le paiement à la livraison, les retours, les garanties et les précommandes.

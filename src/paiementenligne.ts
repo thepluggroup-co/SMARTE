@@ -29,6 +29,8 @@ export interface PrestatairePaiement {
   initier(d: DemandePaiement): Promise<{ referencePrestataire: string; instruction: Instruction }>;
   /** Null si la signature manque ou est fausse, ou si le corps est illisible. */
   verifierAvis(entetes: Record<string, string | string[] | undefined>, corpsBrut: string): AvisPaiement | null;
+  /** Prestataire factice seulement : signe un avis comme le ferait l'opérateur, pour l'outil d'essai. */
+  signerAvisEssai?(avis: AvisPaiement): { corpsBrut: string; entetes: Record<string, string> };
 }
 
 const signer = (secret: string, corpsBrut: string) => createHmac("sha256", secret).update(corpsBrut).digest("hex");
@@ -52,6 +54,10 @@ export function prestataireFactice(secret: string): PrestatairePaiement {
       } catch {
         return null;
       }
+    },
+    signerAvisEssai(avis) {
+      const { corpsBrut, signature } = signerAvisFactice(secret, { reference_prestataire: avis.referencePrestataire, statut: avis.statut, montant: avis.montant });
+      return { corpsBrut, entetes: { "x-signature": signature } };
     },
   };
 }
@@ -411,6 +417,44 @@ export function enregistrerPaiementEnLigne(
       return { paiements: rows, total: verses.reduce((s, x) => s + Number(x.montant), 0), nombre: verses.length };
     }),
   );
+
+  /**
+   * Serveur d'essai : confirme ou refuse un paiement factice. L'avis signé passe par la vraie route d'avis, pour éprouver
+   * tout le circuit du futur opérateur (signature, facture, stock, colis, acompte). Sans prestataire factice, rien n'existe.
+   */
+  app.post<{ Params: { id: string }; Body: { verdict: "reussi" | "echoue" } }>("/paiements-en-ligne/:id/essai", {
+    schema: {
+      params: paramId,
+      body: { type: "object", required: ["verdict"], additionalProperties: false, properties: { verdict: { type: "string", enum: ["reussi", "echoue"] } } },
+    },
+  }, async (req) => {
+    const factice = options.prestataires.find((p) => p.signerAvisEssai);
+    if (!factice?.signerAvisEssai) throw new ErreurApi(404, "introuvable");
+    const p = await protege(req, async (ctx) => {
+      const { rows: [p] } = await ctx.client.query(
+        `select p.reference_prestataire, p.prestataire, p.montant, p.statut, coalesce(w.entite_id, k.entite_id) as branche from paiements_en_ligne p
+         left join commandes_web w on w.id = p.commande_id
+         left join inscriptions_precommande i on i.id = p.inscription_id left join campagnes_arrivage k on k.id = i.campagne_id
+         where p.id = $1`,
+        [req.params.id],
+      );
+      if (!p) throw new ErreurApi(404, "introuvable");
+      await exigerSurEntite(ctx, "entites.gerer", p.branche);
+      if (p.prestataire !== factice.nom || p.statut !== "lance") throw new ErreurApi(409, "paiement_deja_traite");
+      await ctx.client.query("select journal_evenement('paiement.essai', $1)", [JSON.stringify({ paiement: req.params.id, verdict: req.body.verdict })]);
+      return { ...p, organisationId: ctx.organisationId };
+    });
+    // Hors de la transaction de lecture : la route d'avis ouvre la sienne et verrouille la commande.
+    const { corpsBrut, entetes } = factice.signerAvisEssai({ referencePrestataire: p.reference_prestataire, statut: req.body.verdict, montant: Number(p.montant) });
+    const r = await app.inject({
+      method: "POST", url: `/paiements/avis/${factice.nom}/${p.organisationId}`, payload: corpsBrut, headers: { ...entetes, "content-type": "application/json" },
+    });
+    const avis = r.json();
+    if (r.statusCode !== 200) throw new ErreurApi(r.statusCode, avis.erreur ?? "erreur_interne");
+    const statut = await protege(req, async (ctx) =>
+      (await ctx.client.query("select statut from paiements_en_ligne where id = $1", [req.params.id])).rows[0]!.statut as string);
+    return { paiement: { id: req.params.id, statut }, issue: avis.issue };
+  });
 
   /**
    * Le trésorier a rendu l'argent par l'opérateur : la sortie part du portefeuille qui a reçu l'encaissement, une seule fois.
