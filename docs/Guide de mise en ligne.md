@@ -163,15 +163,38 @@ Depuis son ordinateur, `ssh -L 3999:127.0.0.1:3999 serveur`, puis ouvrir `http:/
 
 ## Mise à jour
 
-Faire une sauvegarde, puis :
+Une sauvegarde juste avant, l’image en place gardée sous l’étiquette `precedente`, puis la nouvelle version. Pendant le redémarrage (quelques secondes), Caddy affiche une page « Mise à jour en cours » qui se recharge seule.
 
 ```sh
 C="docker compose -f docker-compose.production.yml"
+git rev-parse HEAD                     # noter le commit en place
+scripts/sauvegarde.sh                  # noter l'horodatage de la sauvegarde
+docker tag smarte/application:courante smarte/application:precedente
 git pull
 $C build application
 $C run --rm migration
 $C up -d application
+curl -f https://<domaine>/sante
 ```
+
+Le `Caddyfile` ou la page de maintenance ont changé ? Relancer aussi `$C up -d web`.
+
+## Retour arrière
+
+Si la nouvelle version ne convient pas : revenir à l’image précédente **et** aux données d’avant la mise à jour, car une migration ne se défait pas. Tout ce qui a été saisi depuis la mise à jour est perdu.
+
+```sh
+$C stop application
+scripts/restauration.sh <horodatage de la sauvegarde d'avant> /tmp/clesauvegardes.txt   # « Restauration conforme » attendu
+$C exec -T base sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "alter database erp rename to erp_echec_maj" -c "alter database erp_restauration rename to erp"'
+docker tag smarte/application:precedente smarte/application:courante
+git checkout <commit noté avant la mise à jour>
+$C up -d application
+curl -f https://<domaine>/sante
+shred -u /tmp/clesauvegardes.txt
+```
+
+La base de la version abandonnée reste sous le nom `erp_echec_maj` pour comprendre ce qui n’allait pas. La supprimer ensuite (`dropdb`) quand elle ne sert plus. Revenir sur la branche (`git checkout main`) seulement avec la version suivante.
 
 ## À vérifier avant des données réelles
 
@@ -181,6 +204,7 @@ $C up -d application
 - [ ] Le port de l'application n'est pas joignable sans passer par Caddy : un en-tête X-Forwarded-For envoyé à la main ne change pas l'adresse enregistrée
 - [ ] Une seule instance de l'application (tâches planifiées et quotas en mémoire)
 - [ ] `ERP_ENVIRONNEMENT`, `ERP_ESSAI_PORTE`, `ERP_PAIEMENT_FACTICE_SECRET` et `ERP_MESSAGES_FACTICE` vidés, et une base neuve : jamais la base d'essai
+- [ ] Le juriste a vérifié que la loi camerounaise sur les données personnelles permet d'héberger les données en France (OVHcloud)
 - [ ] Plan comptable, DSF et paie validés par l'expert-comptable
 - [ ] Test d'intrusion avant toute ouverture au-delà de l'essai
 - [ ] Formation E-commerce saisie et essayée en parallèle du suivi actuel

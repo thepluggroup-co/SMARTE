@@ -233,9 +233,9 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, branche `012-mise-a-jour` partie de `main`)
 
-- [ ] T043 [P] [US6] Créer `public/maintenance.html` : page autonome en français, sans ressource externe ni script, styles en ligne aux couleurs de SMARTE, lisible à 360 px : « Mise à jour en cours. SMARTE revient dans quelques minutes. »
-- [ ] T044 [US6] Dans `Caddyfile`, ajouter `handle_errors 502 503` qui sert `maintenance.html` avec le statut `503` ; dans `docker-compose.production.yml`, monter `./public/maintenance.html` en lecture seule dans le conteneur `web` (research.md R12).
-- [ ] T045 [US6] Dans `docs/Guide de mise en ligne.md`, réécrire « Mise à jour » : sauvegarde manuelle, `docker tag smarte/application:courante smarte/application:precedente`, `git pull`, `$C build application`, `$C run --rm migration`, `$C up -d application` ; puis le retour arrière : étiquette `precedente` remise, restauration de la sauvegarde d'avant dans `erp`, relance.
+- [X] T043 [P] [US6] Créer `public/maintenance.html` : page autonome en français, sans ressource externe ni script, styles en ligne aux couleurs de SMARTE, lisible à 360 px : « Mise à jour en cours. SMARTE revient dans quelques minutes. »
+- [X] T044 [US6] Dans `Caddyfile`, ajouter `handle_errors 502 503` qui sert `maintenance.html` avec le statut `503` ; dans `docker-compose.production.yml`, monter `./public/maintenance.html` en lecture seule dans le conteneur `web` (research.md R12).
+- [X] T045 [US6] Dans `docs/Guide de mise en ligne.md`, réécrire « Mise à jour » : sauvegarde manuelle, `docker tag smarte/application:courante smarte/application:precedente`, `git pull`, `$C build application`, `$C run --rm migration`, `$C up -d application` ; puis le retour arrière : étiquette `precedente` remise, restauration de la sauvegarde d'avant dans `erp`, relance.
 - [ ] T046 [US6] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phase 8, partie dépôt), contrôle au vert (le `Caddyfile` est validé), relecture, fusion.
 
 ### Sur le serveur (phase 8)
@@ -249,8 +249,8 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 ## Phase 9 : finitions
 
 - [ ] T048 [P] Après la fusion de la demande n° 22 : ajouter à la vitrine (`public/marketplaces/`) le même bandeau d'essai, lu par `GET /environnement`, et mettre à jour `public/sw.js` ; petite demande de fusion.
-- [ ] T049 [P] Relire `docs/Guide de mise en ligne.md` de bout en bout : plus aucune mention de Bagisto ni de glomari-web ; dans « À vérifier avant des données réelles », ajouter la vérification par le juriste de l'hébergement en France (research.md R15) et les prestataires factices retirés avec `ERP_ENVIRONNEMENT` vidé.
-- [ ] T050 [P] Mettre à jour `CLAUDE.md` (section « État », « À faire ensuite », point 1) et `docs/Couverture du cahier des charges.md` (section 24 : sauvegardes chiffrées, hébergement d'essai).
+- [X] T049 [P] Relire `docs/Guide de mise en ligne.md` de bout en bout : plus aucune mention de Bagisto ni de glomari-web ; dans « À vérifier avant des données réelles », ajouter la vérification par le juriste de l'hébergement en France (research.md R15) et les prestataires factices retirés avec `ERP_ENVIRONNEMENT` vidé.
+- [X] T050 [P] Mettre à jour `CLAUDE.md` (section « État », « À faire ensuite », point 1) et `docs/Couverture du cahier des charges.md` (section 24 : sauvegardes chiffrées, hébergement d'essai).
 - [ ] T051 Dérouler [quickstart.md](./quickstart.md), E10, et consigner la disponibilité de 7 h à 21 h et le temps d'affichage en 4G.
 - [ ] T052 Rédiger `docs/Bilan essai privé SMARTE.md` (FR-016) : résultats de E1 à E10, anomalies et demandes de fusion, coût du serveur et de l'IA, ce qui reste avant de vraies données.
 - [ ] T053 (Direction) En fin d'essai, selon « Fin de l'essai » de `specs/012-essai-serveur/quickstart.md` : effacer la base et les sauvegardes d'essai, puis décider de garder ou de résilier le serveur. La production repartira d'une base neuve.
