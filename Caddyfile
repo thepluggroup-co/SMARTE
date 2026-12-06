@@ -6,4 +6,12 @@
 {$ERP_DOMAINE} {
 	encode gzip
 	reverse_proxy application:3000
+	# Application injoignable (mise à jour, redémarrage) : une page d'attente plutôt qu'une erreur.
+	handle_errors 502 503 {
+		root * /srv/maintenance
+		rewrite * /maintenance.html
+		file_server {
+			status 503
+		}
+	}
 }
