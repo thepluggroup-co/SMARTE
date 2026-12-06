@@ -18,13 +18,19 @@ function brancherCartes() {
   if (formation || apercu || !grille) return;
   const dansCommande = (cible) => cible.closest("button, a, input, select, textarea, summary");
 
-  // Une carte active qui sort de l'écran revient au repos : rien ne s'anime hors de la vue.
+  // Une carte active qui sort de l'écran revient au repos : rien ne s'anime hors de la vue. Seule une carte déjà vue
+  // à l'écran compte : le défilement doux de la vitrine amène la carte après son activation (focus au clavier).
+  const vues = new WeakSet();
   const vue = new IntersectionObserver((entrees) => {
-    for (const entree of entrees) if (!entree.isIntersecting) desactiver(entree.target);
+    for (const entree of entrees) {
+      if (entree.isIntersecting) vues.add(entree.target);
+      else if (vues.has(entree.target)) desactiver(entree.target);
+    }
   });
   function desactiver(carte) {
     carte.classList.remove("active");
     vue.unobserve(carte);
+    vues.delete(carte);
   }
   function toutDesactiver(sauf) {
     for (const carte of grille.querySelectorAll(".card-halo.active")) if (carte !== sauf) desactiver(carte);

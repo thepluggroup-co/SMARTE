@@ -33,3 +33,12 @@ Quatre passages distincts avec émulation tactile mobile et cache navigateur dé
 | CLS | 0 | 0 | 0 | 0,0182 | 0 |
 
 Un passage dépasse 200 ms pour l’interaction et le premier audit dépasse 2,5 s pour le LCP. Le p75 sur quatre passages décrit ce banc local. Les mesures terrain au 75e percentile, la couverture des autres pages critiques et les contrôles sur appareils réels restent ouverts.
+
+
+## Cartes produits interactives (specs/011, 6 décembre 2026)
+
+Poids ajouté à la vitrine GLOMARI, compressé (gzip) : `cartes.js` 1,7 Ko, styles des cartes 2,6 Ko, carte de `marketplaces.js` 0,6 Ko, soit environ 5 Ko pour un budget de 30 Ko (SC-002). Aucun script ni style n'est chargé avant le contenu : `cartes.js` est en `defer`, après `marketplaces.js`. Seules la transformation et l'opacité sont animées, sur la seule carte active ; une carte qui sort de l'écran revient au repos.
+
+Mesure Lighthouse du contenu principal (profil mobile) : non refaite sur le poste le 6 décembre, le réseau ne permettant pas de télécharger l'outil. À relever en recette avec les scénarios C11 et SC-003 sur un Android d'entrée de gamme.
+
+Correction relevée au passage : la liste « Univers ou famille » des filtres V3 élargissait la page d'un téléphone (459 pixels pour un écran de 412) ; elle est désormais bornée à la largeur de l'écran.

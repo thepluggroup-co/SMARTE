@@ -54,14 +54,14 @@ Monolithe SMARTE : serveur dans `src/`, vitrine dans `public/marketplaces/`, tes
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Créer `tests/parcours/cartes.spec.ts` (Playwright, `test.use({ reducedMotion: "no-preference" })`) avec C1 (toucher une carte, une autre, le vide : une seule carte active, retour au repos) et C3 (nom, prix TTC et note de trois cartes égaux à ceux lus dans SMARTE ; un article sans avis publié n'affiche aucune note), d'après [quickstart.md](quickstart.md).
+- [X] T010 [P] [US1] Créer `tests/parcours/cartes.spec.ts` (Playwright, `test.use({ reducedMotion: "no-preference" })`) avec C1 (toucher une carte, une autre, le vide : une seule carte active, retour au repos) et C3 (nom, prix TTC et note de trois cartes égaux à ceux lus dans SMARTE ; un article sans avis publié n'affiche aucune note), d'après [quickstart.md](quickstart.md).
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Dans `public/marketplaces/cartes.js`, gérer l'état actif au toucher ([contracts/carte.md](contracts/carte.md), Interactions ; `data-model.md`, État d'une carte) : un toucher sur la carte hors boutons bascule l'état, désactive les autres ; un toucher hors des cartes les désactive toutes ; un glissement de défilement n'active rien ; le toucher n'incline jamais. Écoute déléguée sur la grille, qui survit au remplacement des cartes par la recherche.
-- [ ] T012 [US1] Dans `public/marketplaces/cartes.js`, en modes Enhanced et Immersive seulement (`body[data-experience]`), pour un pointeur souris ou stylet et sans réduction des mouvements : inclinaison de 9 degrés au plus vers le pointeur et lumière qui suit, écrites au plus une fois par image, remises à zéro à la sortie et à l'annulation du pointeur (research.md, R3).
-- [ ] T013 [US1] Dans `public/marketplaces/marketplaces.css`, styler l'état actif (survol, focus dans la carte, carte active) par mode ([contracts/carte.md](contracts/carte.md), États et modes ; research.md, R1) : Essential = bordure et lumière fortes, photo soulevée, sans inclinaison ni ondes ni indicateur animé ; Enhanced et Immersive = effet complet (inclinaison et lumière lues des valeurs écrites par T012, halo agrandi, ondes, indicateur animé) ; seules la transformation et l'opacité sont animées.
-- [ ] T014 [US1] Vérifier dans `public/marketplaces/marketplaces.css` et `public/marketplaces/marketplaces.js` les cas limites de US1 : vignette « Photo à venir » avec halo, photo à fond plein soulevée sans déformation, nom ou description très longs coupés sans chevauchement, changement de mode pendant la visite appliqué sans recharger (spec.md, Edge Cases) ; T010 passe.
+- [X] T011 [US1] Dans `public/marketplaces/cartes.js`, gérer l'état actif au toucher ([contracts/carte.md](contracts/carte.md), Interactions ; `data-model.md`, État d'une carte) : un toucher sur la carte hors boutons bascule l'état, désactive les autres ; un toucher hors des cartes les désactive toutes ; un glissement de défilement n'active rien ; le toucher n'incline jamais. Écoute déléguée sur la grille, qui survit au remplacement des cartes par la recherche.
+- [X] T012 [US1] Dans `public/marketplaces/cartes.js`, en modes Enhanced et Immersive seulement (`body[data-experience]`), pour un pointeur souris ou stylet et sans réduction des mouvements : inclinaison de 9 degrés au plus vers le pointeur et lumière qui suit, écrites au plus une fois par image, remises à zéro à la sortie et à l'annulation du pointeur (research.md, R3).
+- [X] T013 [US1] Dans `public/marketplaces/marketplaces.css`, styler l'état actif (survol, focus dans la carte, carte active) par mode ([contracts/carte.md](contracts/carte.md), États et modes ; research.md, R1) : Essential = bordure et lumière fortes, photo soulevée, sans inclinaison ni ondes ni indicateur animé ; Enhanced et Immersive = effet complet (inclinaison et lumière lues des valeurs écrites par T012, halo agrandi, ondes, indicateur animé) ; seules la transformation et l'opacité sont animées.
+- [X] T014 [US1] Vérifier dans `public/marketplaces/marketplaces.css` et `public/marketplaces/marketplaces.js` les cas limites de US1 : vignette « Photo à venir » avec halo, photo à fond plein soulevée sans déformation, nom ou description très longs coupés sans chevauchement, changement de mode pendant la visite appliqué sans recharger (spec.md, Edge Cases) ; T010 passe.
 
 **Checkpoint**: US1 complète et testable seule.
 
@@ -75,12 +75,12 @@ Monolithe SMARTE : serveur dans `src/`, vitrine dans `public/marketplaces/`, tes
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] Ajouter à `tests/parcours/cartes.spec.ts` le scénario C4 : ajout depuis une carte au repos puis depuis une carte active, compteur du panier et message « Produit ajouté au panier » annoncé, aucune commande en ligne créée dans SMARTE, état de la carte inchangé ; article à plusieurs SKU : « Détails » à la place de l'ajout direct.
+- [X] T015 [P] [US2] Ajouter à `tests/parcours/cartes.spec.ts` le scénario C4 : ajout depuis une carte au repos puis depuis une carte active, compteur du panier et message « Produit ajouté au panier » annoncé, aucune commande en ligne créée dans SMARTE, état de la carte inchangé ; article à plusieurs SKU : « Détails » à la place de l'ajout direct.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Dans `public/marketplaces/cartes.js`, ignorer pour la bascule d'état tout toucher ou clic parti d'un bouton de la carte, pour que « Ajouter » et « Détails » gardent leur seul rôle ([contracts/carte.md](contracts/carte.md), Interactions).
-- [ ] T017 [US2] Dans `public/marketplaces/marketplaces.js` (`carte`, `boutonSelectionOffre`), garder l'ajout par `choisir(offre)` et ses limites de panier, l'annonce existante et les règles actuelles de disponibilité (bouton désactivé ou remplacé, raison en clair) ; donner au bouton d'ajout la couleur d'accent de la carte (`data-model.md`, Carte d'article.id, Carte d'article.multiple) ; T015 passe.
+- [X] T016 [US2] Dans `public/marketplaces/cartes.js`, ignorer pour la bascule d'état tout toucher ou clic parti d'un bouton de la carte, pour que « Ajouter » et « Détails » gardent leur seul rôle ([contracts/carte.md](contracts/carte.md), Interactions).
+- [X] T017 [US2] Dans `public/marketplaces/marketplaces.js` (`carte`, `boutonSelectionOffre`), garder l'ajout par `choisir(offre)` et ses limites de panier, l'annonce existante et les règles actuelles de disponibilité (bouton désactivé ou remplacé, raison en clair) ; donner au bouton d'ajout la couleur d'accent de la carte (`data-model.md`, Carte d'article.id, Carte d'article.multiple) ; T015 passe.
 
 **Checkpoint**: US1 et US2 fonctionnent chacune.
 
@@ -94,13 +94,13 @@ Monolithe SMARTE : serveur dans `src/`, vitrine dans `public/marketplaces/`, tes
 
 ### Tests for User Story 3
 
-- [ ] T018 [P] [US3] Ajouter à `tests/parcours/cartes.spec.ts` : C5 (Tab jusqu'à une carte, focus visible, Entrée l'active, Tab atteint « Ajouter », Échap la referme) ; C6 avec `reducedMotion: "reduce"` puis avec le bouton « mouvement » de la vitrine, dans chaque mode (aucune transformation calculée sur la carte active, bordure renforcée) ; C9 (écran de 320 pixels : une colonne) ; contrôle d'accessibilité automatique sans violation grave sur la grille.
+- [X] T018 [P] [US3] Ajouter à `tests/parcours/cartes.spec.ts` : C5 (Tab jusqu'à une carte, focus visible, Entrée l'active, Tab atteint « Ajouter », Échap la referme) ; C6 avec `reducedMotion: "reduce"` puis avec le bouton « mouvement » de la vitrine, dans chaque mode (aucune transformation calculée sur la carte active, bordure renforcée) ; C9 (écran de 320 pixels : une colonne) ; contrôle d'accessibilité automatique sans violation grave sur la grille.
 
 ### Implementation for User Story 3
 
-- [ ] T019 [US3] Dans `public/marketplaces/marketplaces.js` et `public/marketplaces/cartes.js`, rendre la carte focalisable avec un repère visible ; Entrée ou Espace sur la carte basculent l'état actif, Échap le retire ; le focus sur un bouton de la carte la rend active ([contracts/carte.md](contracts/carte.md), Interactions ; `data-model.md`, État d'une carte).
-- [ ] T020 [US3] Dans `public/marketplaces/marketplaces.css`, faire primer la réduction des mouvements sur tous les modes (préférence du système et classe `still` posée par le bouton « mouvement ») : ni inclinaison, ni soulèvement animé, ni ondes, ni indicateur ; état actif visible par la bordure et la lumière (FR-006).
-- [ ] T021 [US3] Dans `public/marketplaces/cartes.js`, ne pas animer les cartes hors de l'écran (observation de visibilité) et n'activer ondes et indicateur que sur la carte active ; vérifier que le texte et le prix s'affichent avant la photo (chargement différé gardé) et que le défilement n'est pas gêné (research.md, R8) ; T018 passe.
+- [X] T019 [US3] Dans `public/marketplaces/marketplaces.js` et `public/marketplaces/cartes.js`, rendre la carte focalisable avec un repère visible ; Entrée ou Espace sur la carte basculent l'état actif, Échap le retire ; le focus sur un bouton de la carte la rend active ([contracts/carte.md](contracts/carte.md), Interactions ; `data-model.md`, État d'une carte).
+- [X] T020 [US3] Dans `public/marketplaces/marketplaces.css`, faire primer la réduction des mouvements sur tous les modes (préférence du système et classe `still` posée par le bouton « mouvement ») : ni inclinaison, ni soulèvement animé, ni ondes, ni indicateur ; état actif visible par la bordure et la lumière (FR-006).
+- [X] T021 [US3] Dans `public/marketplaces/cartes.js`, ne pas animer les cartes hors de l'écran (observation de visibilité) et n'activer ondes et indicateur que sur la carte active ; vérifier que le texte et le prix s'affichent avant la photo (chargement différé gardé) et que le défilement n'est pas gêné (research.md, R8) ; T018 passe.
 
 **Checkpoint**: US1 à US3 fonctionnent chacune.
 
@@ -114,12 +114,12 @@ Monolithe SMARTE : serveur dans `src/`, vitrine dans `public/marketplaces/`, tes
 
 ### Tests for User Story 4
 
-- [ ] T022 [P] [US4] Ajouter à `tests/parcours/cartes.spec.ts` le scénario C7 : deux articles de démonstration d'univers différents (par exemple ELM et TEL) ont des couleurs de bordure différentes ; un article sans univers prend l'orange `#F4A327` ; aucune violation de contraste sur le bouton d'ajout.
+- [X] T022 [P] [US4] Ajouter à `tests/parcours/cartes.spec.ts` le scénario C7 : deux articles de démonstration d'univers différents (par exemple ELM et TEL) ont des couleurs de bordure différentes ; un article sans univers prend l'orange `#F4A327` ; aucune violation de contraste sur le bouton d'ajout.
 
 ### Implementation for User Story 4
 
-- [ ] T023 [US4] Dans `public/marketplaces/marketplaces.css`, définir la couleur d'accent et la couleur du texte du bouton pour chaque code d'univers de research.md, R6 (`data-model.md`, Univers et couleur d'accent, Couleur d'accent), appliquées à la bordure, à l'ombre, au halo et au bouton d'ajout, avec l'orange par défaut ; rapport de contraste d'au moins 4,5:1 sur le bouton.
-- [ ] T024 [US4] Dans les données de la vitrine de démonstration (`npm run apercu:vitrines`, `scripts/apercu.ts` ou ses lots fictifs), s'assurer qu'au moins deux univers et un article avec avis publiés existent, pour C3 et C7 ; T022 passe.
+- [X] T023 [US4] Dans `public/marketplaces/marketplaces.css`, définir la couleur d'accent et la couleur du texte du bouton pour chaque code d'univers de research.md, R6 (`data-model.md`, Univers et couleur d'accent, Couleur d'accent), appliquées à la bordure, à l'ombre, au halo et au bouton d'ajout, avec l'orange par défaut ; rapport de contraste d'au moins 4,5:1 sur le bouton.
+- [X] T024 [US4] Dans les données de la vitrine de démonstration (`npm run apercu:vitrines`, `scripts/apercu.ts` ou ses lots fictifs), s'assurer qu'au moins deux univers et un article avec avis publiés existent, pour C3 et C7 ; T022 passe.
 
 **Checkpoint**: toutes les histoires fonctionnent chacune.
 
@@ -127,9 +127,9 @@ Monolithe SMARTE : serveur dans `src/`, vitrine dans `public/marketplaces/`, tes
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T025 [P] Mesurer C11 (profil mobile, 4G lente) sur la liste du catalogue avant et après : contenu principal en moins de 2,5 s, au plus 30 Ko compressés ajoutés par `cartes.js` et les styles des cartes ; consigner les chiffres dans `docs/Immersive commerce/Performance report.md`.
-- [ ] T026 [P] Vérifier C10 : la vitrine GTA (`public/marketplaces/gta.html`) garde ses cartes de cours et ne charge pas `cartes.js` ; ajouter ce contrôle à `tests/parcours/cartes.spec.ts`.
-- [ ] T027 [P] Mettre à jour `specs/010-glomari-catalogue-experience/contracts/cataloguepublic.md` avec les champs `univers`, `accroche` et `avis` (renvoi à [contracts/listepublique.md](contracts/listepublique.md)).
+- [X] T025 [P] Mesurer C11 (profil mobile, 4G lente) sur la liste du catalogue avant et après : contenu principal en moins de 2,5 s, au plus 30 Ko compressés ajoutés par `cartes.js` et les styles des cartes ; consigner les chiffres dans `docs/Immersive commerce/Performance report.md`.
+- [X] T026 [P] Vérifier C10 : la vitrine GTA (`public/marketplaces/gta.html`) garde ses cartes de cours et ne charge pas `cartes.js` ; ajouter ce contrôle à `tests/parcours/cartes.spec.ts`.
+- [X] T027 [P] Mettre à jour `specs/010-glomari-catalogue-experience/contracts/cataloguepublic.md` avec les champs `univers`, `accroche` et `avis` (renvoi à [contracts/listepublique.md](contracts/listepublique.md)).
 - [ ] T028 Lancer les vérifications de CLAUDE.md (`npx tsc --noEmit`, `npm test` avec le rôle restreint, `npm run test:parcours`), cocher les tâches dans `specs/011-cartes-produits-interactives/tasks.md`, ouvrir la demande de fusion de `011-cartes-produits-interactives` après la n° 22, contrôles GitHub au vert.
 - [ ] T029 Dérouler avec Achille les scénarios C1 à C11 de [quickstart.md](quickstart.md) sur un téléphone Android et un iPhone, données fictives ; faire valider la table des couleurs d'univers (research.md, R6) et reporter ses choix dans `public/marketplaces/marketplaces.css`.
 

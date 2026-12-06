@@ -706,3 +706,7 @@ body[data-marketplace] .card-halo[data-univers="ALI"] { --carte-accent: #e6a04a;
 @media (max-width: 339px) {
   .grid:has(> .card-halo) { grid-template-columns: 1fr; }
 }
+
+/* Les filtres du catalogue V3 restent dans l'écran : sans cela, les longs noms de familles élargissaient la page
+   d'un téléphone et le navigateur la réduisait (cartes plus petites, touchers décalés). */
+#filtres select { min-width: 0; max-width: 100%; }
