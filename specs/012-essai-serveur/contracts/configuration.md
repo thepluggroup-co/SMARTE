@@ -53,7 +53,7 @@ Les identifiants du stockage objet vont dans la configuration de `rclone` de l'u
 ### `scripts/sauvegarde.sh` (modifié)
 
 - Lancé par `cron` à 2 h 30, heure de Douala (fuseau du système réglé sur `Africa/Douala`).
-- Produit dans `sauvegardes/` : `erp-AAAAMMJJHHMM.dump.age`, `medias-AAAAMMJJHHMM.tgz.age`, `comptes-AAAAMMJJHHMM.txt.age`. Aucun fichier en clair n'est écrit.
+- Produit dans `sauvegardes/` : `erpAAAAMMJJHHMM.dump.age`, `mediasAAAAMMJJHHMM.tgz.age`, `comptesAAAAMMJJHHMM.txt.age`. Aucun fichier en clair n'est écrit.
 - Code de sortie 0 seulement si les trois fichiers existent, ne sont pas vides et sont copiés hors du serveur. Sinon, code non nul et battement `/fail`.
 - Garde 14 jours sur place et 30 jours hors du serveur.
 

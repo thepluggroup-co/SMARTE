@@ -130,7 +130,7 @@ async function ecranPaiementsEnLigne(message, jour = aujourdhui(), moyen = "") {
   const r = await api("GET", `/paiements-en-ligne?jour=${jour}${moyen ? `&moyen=${moyen}` : ""}`);
   const rembourser = r.paiements.filter((x) => x.statut === "a_rembourser");
   // Serveur d'essai : un paiement factice se confirme ou se refuse ici, à la place de l'opérateur. Le serveur vérifie le droit.
-  const essai = droits.includes("entites.gerer") && (await api("GET", "/environnement")).essai;
+  const essai = serveurEssai && droits.includes("entites.gerer");
   const simuler = async (x, verdict) => {
     const s = await api("POST", `/paiements-en-ligne/${x.id}/essai`, { verdict });
     ecranPaiementsEnLigne(`Paiement d'essai ${x.reference_prestataire} : ${PAIEMENTS_WEB[s.paiement.statut] ?? s.paiement.statut}.`, jour, moyen);

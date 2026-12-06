@@ -132,7 +132,7 @@ Chaque nuit à 2 h 30, `scripts/sauvegarde.sh` sauvegarde la base, les médias e
 30 2 * * * /chemin/erp/scripts/sauvegarde.sh >> /chemin/erp/sauvegardes/journal.txt 2>&1
 ```
 
-Les comptes de contrôle sont pris juste avant la base. Un testeur qui travaille à 2 h 30 peut donc créer un petit écart à la restauration. Pour un essai de restauration, lancer une sauvegarde à la main dans un moment calme.
+Les comptes de contrôle sont pris avant et après la copie de la base. S’ils diffèrent, quelqu’un a saisi pendant la sauvegarde : elle recommence, trois fois au plus, puis échoue en demandant de la relancer dans un moment calme.
 
 ## Restauration
 
@@ -144,14 +144,14 @@ scripts/restauration.sh 202612070230 /tmp/clesauvegardes.txt
 shred -u /tmp/clesauvegardes.txt               # la clé privée ne reste jamais sur le serveur
 ```
 
-« Restauration conforme » : chaque table de contrôle a le même nombre de lignes. Sinon, le script liste les écarts. Pour vérifier la connexion, lancer une instance sur la base restaurée, sans tâches planifiées (elle ne renverra ni messages ni webhooks), joignable seulement depuis le serveur :
+« Restauration conforme » : chaque table de contrôle a le même nombre de lignes. Sinon, le script liste les écarts. Pour vérifier la connexion, lancer une instance sur la base restaurée, joignable seulement depuis le serveur. Elle tourne sans tâches planifiées, donc ne renvoie ni messages ni webhooks, et avec un dossier de médias jetable, pour ne jamais toucher aux fichiers de la vraie base :
 
 ```sh
-$C run --rm -p 127.0.0.1:3999:3000 -e ERP_TACHES_PLANIFIEES=non -e ERP_URL_PUBLIQUE=http://localhost:3999 \
+$C run --rm -p 127.0.0.1:3999:3000 -e ERP_TACHES_PLANIFIEES=non -e ERP_DOSSIER_MEDIAS=/tmp -e ERP_URL_PUBLIQUE=http://localhost:3999 \
   -e DATABASE_URL="postgres://erp_app:$(sed -n 's/^ERP_APP_MOT_DE_PASSE=//p' .env)@base:5432/erp_restauration" application
 ```
 
-Depuis son ordinateur, `ssh -L 3999:127.0.0.1:3999 serveur`, puis ouvrir `http://localhost:3999`, passer la porte d’essai et se connecter. Arrêter l’instance ensuite (Ctrl+C). Les politiques d’isolation s’appliquent aussi aux propriétaires ordinaires : sauvegarde et restauration passent par le rôle d’administration de l’image PostgreSQL, dans le conteneur.
+Depuis son ordinateur, `ssh -L 3999:127.0.0.1:3999 serveur`, puis ouvrir `http://localhost:3999`, passer la porte d’essai et se connecter. Les pièces jointes et les photos ne s’ouvrent pas dans cette instance, c’est normal. Arrêter l’instance ensuite (Ctrl+C). Les politiques d’isolation s’appliquent aussi aux propriétaires ordinaires : sauvegarde et restauration passent par le rôle d’administration de l’image PostgreSQL, dans le conteneur.
 
 ## Tâches planifiées
 
@@ -177,7 +177,7 @@ $C up -d application
 curl -f https://<domaine>/sante
 ```
 
-Le `Caddyfile` ou la page de maintenance ont changé ? Relancer aussi `$C up -d web`.
+Le `Caddyfile` ou la page de maintenance ont changé ? Recréer aussi le conteneur de Caddy, qui ne relit sa configuration qu’au démarrage : `$C up -d --force-recreate web`.
 
 ## Retour arrière
 

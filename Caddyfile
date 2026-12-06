@@ -6,12 +6,20 @@
 {$ERP_DOMAINE} {
 	encode gzip
 	reverse_proxy application:3000
-	# Application injoignable (mise à jour, redémarrage) : une page d'attente plutôt qu'une erreur.
+	# Application injoignable (mise à jour, redémarrage). Les erreurs renvoyées par SMARTE lui-même passent telles quelles.
 	handle_errors 502 503 {
-		root * /srv/maintenance
-		rewrite * /maintenance.html
-		file_server {
-			status 503
+		# Une page pour le navigateur ; une réponse JSON pour l'application, qui passe alors en mode hors connexion.
+		@page header Accept *text/html*
+		handle @page {
+			root * /srv/maintenance
+			rewrite * /maintenance.html
+			file_server {
+				status 503
+			}
+		}
+		handle {
+			header Content-Type "application/json; charset=utf-8"
+			respond `{"erreur":"maintenance"}` 503
 		}
 	}
 }

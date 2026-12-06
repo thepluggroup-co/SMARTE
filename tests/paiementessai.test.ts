@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { dansOrganisation } from "../src/base.js";
 import { expirerCommandesWeb } from "../src/canalenligne.js";
+import { prestataireFactice } from "../src/paiementenligne.js";
 import { utilisateur } from "./canaloutils.js";
 import { environnement } from "./outils.js";
-import { boutiquePayante, commandeMobile, environnementPaiement, payer } from "./paiementoutils.js";
+import { boutiquePayante, commandeMobile, environnementPaiement, payer, SECRET } from "./paiementoutils.js";
 import { campagneEssai, inscrire, inscriptionEnBase, lancerAcompte } from "./precommandesoutils.js";
 
 const env = await environnementPaiement();
@@ -78,6 +79,25 @@ describe("paiement factice simulé sur le serveur d'essai", () => {
     await b.sql("update commandes_web set expire_le = now() - interval '1 minute' where reference = $1", [b.c.reference]);
     await dansOrganisation(env.poolApp, b.org, expirerCommandesWeb);
     expect((await essai(b.o.jeton, b.id, "reussi")).corps.paiement.statut).toBe("a_rembourser");
+  });
+
+  it("un avis refusé par la route d'avis ne déconnecte pas et ne va pas au journal", async () => {
+    const mauvais = await environnement({
+      prestatairesPaiement: [{ ...prestataireFactice(SECRET), signerAvisEssai: () => ({ corpsBrut: "{}", entetes: { "x-signature": "0".repeat(64) } }) }],
+      debitCanal: { commandes: 1000, paiements: 1000 },
+    });
+    try {
+      const b = await boutiquePayante(mauvais);
+      const p = await b.article("TEL", 50000, 0, 2);
+      const c = await commandeMobile(mauvais, b, p);
+      expect((await payer(mauvais, b.org, c)).statut).toBe(201);
+      const id = await idPaiement(b, c.reference);
+      expect(await mauvais.api("POST", `/paiements-en-ligne/${id}/essai`, b.o.jeton, { verdict: "reussi" })).toEqual({ statut: 502, corps: { erreur: "avis_refuse" } });
+      const journal = await dansOrganisation(mauvais.poolAdmin, b.org, (x) => x.query("select count(*)::int as n from journal_audit where action = 'paiement.essai'"));
+      expect(journal.rows[0]!.n).toBe(0);
+    } finally {
+      await mauvais.fermer();
+    }
   });
 
   it("confirme aussi l'acompte d'une précommande", async () => {

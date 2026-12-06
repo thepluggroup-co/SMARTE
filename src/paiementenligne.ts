@@ -441,7 +441,6 @@ export function enregistrerPaiementEnLigne(
       if (!p) throw new ErreurApi(404, "introuvable");
       await exigerSurEntite(ctx, "entites.gerer", p.branche);
       if (p.prestataire !== factice.nom || p.statut !== "lance") throw new ErreurApi(409, "paiement_deja_traite");
-      await ctx.client.query("select journal_evenement('paiement.essai', $1)", [JSON.stringify({ paiement: req.params.id, verdict: req.body.verdict })]);
       return { ...p, organisationId: ctx.organisationId };
     });
     // Hors de la transaction de lecture : la route d'avis ouvre la sienne et verrouille la commande.
@@ -450,9 +449,13 @@ export function enregistrerPaiementEnLigne(
       method: "POST", url: `/paiements/avis/${factice.nom}/${p.organisationId}`, payload: corpsBrut, headers: { ...entetes, "content-type": "application/json" },
     });
     const avis = r.json();
-    if (r.statusCode !== 200) throw new ErreurApi(r.statusCode, avis.erreur ?? "erreur_interne");
-    const statut = await protege(req, async (ctx) =>
-      (await ctx.client.query("select statut from paiements_en_ligne where id = $1", [req.params.id])).rows[0]!.statut as string);
+    // Un refus de l'avis n'est pas une session expirée : jamais 401, que l'écran prendrait pour une déconnexion.
+    if (r.statusCode !== 200) throw new ErreurApi(r.statusCode === 401 ? 502 : r.statusCode, avis.erreur ?? "erreur_interne");
+    // Au journal seulement ce qui a été appliqué, avec l'issue de l'avis.
+    const statut = await protege(req, async (ctx) => {
+      await ctx.client.query("select journal_evenement('paiement.essai', $1)", [JSON.stringify({ paiement: req.params.id, verdict: req.body.verdict, issue: avis.issue })]);
+      return (await ctx.client.query("select statut from paiements_en_ligne where id = $1", [req.params.id])).rows[0]!.statut as string;
+    });
     return { paiement: { id: req.params.id, statut }, issue: avis.issue };
   });
 
