@@ -130,7 +130,7 @@ Monolithe SMARTE : serveur dans `src/`, vitrine dans `public/marketplaces/`, tes
 - [X] T025 [P] Mesurer C11 (profil mobile, 4G lente) sur la liste du catalogue avant et après : contenu principal en moins de 2,5 s, au plus 30 Ko compressés ajoutés par `cartes.js` et les styles des cartes ; consigner les chiffres dans `docs/Immersive commerce/Performance report.md`.
 - [X] T026 [P] Vérifier C10 : la vitrine GTA (`public/marketplaces/gta.html`) garde ses cartes de cours et ne charge pas `cartes.js` ; ajouter ce contrôle à `tests/parcours/cartes.spec.ts`.
 - [X] T027 [P] Mettre à jour `specs/010-glomari-catalogue-experience/contracts/cataloguepublic.md` avec les champs `univers`, `accroche` et `avis` (renvoi à [contracts/listepublique.md](contracts/listepublique.md)).
-- [ ] T028 Lancer les vérifications de CLAUDE.md (`npx tsc --noEmit`, `npm test` avec le rôle restreint, `npm run test:parcours`), cocher les tâches dans `specs/011-cartes-produits-interactives/tasks.md`, ouvrir la demande de fusion de `011-cartes-produits-interactives` après la n° 22, contrôles GitHub au vert.
+- [X] T028 Lancer les vérifications de CLAUDE.md (`npx tsc --noEmit`, `npm test` avec le rôle restreint, `npm run test:parcours`), cocher les tâches dans `specs/011-cartes-produits-interactives/tasks.md`, ouvrir la demande de fusion de `011-cartes-produits-interactives` après la n° 22, contrôles GitHub au vert.
 - [ ] T029 Dérouler avec Achille les scénarios C1 à C11 de [quickstart.md](quickstart.md) sur un téléphone Android et un iPhone, données fictives ; faire valider la table des couleurs d'univers (research.md, R6) et reporter ses choix dans `public/marketplaces/marketplaces.css`.
 
 ---
