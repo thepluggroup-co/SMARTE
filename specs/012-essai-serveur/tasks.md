@@ -121,19 +121,19 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, branche `012-sauvegardes` partie de `main`)
 
-- [ ] T022 [P] [US2] Créer `scripts/comptescontrole.sql` : une ligne `table;nombre` par table de [configuration.md](./contracts/configuration.md), triée par nom (data-model.md Comptes de contrôle.table, Comptes de contrôle.nombre), lisible par `psql -At`.
-- [ ] T023 [US2] Réécrire `scripts/sauvegarde.sh` selon research.md R4 et [configuration.md](./contracts/configuration.md) :
+- [X] T022 [P] [US2] Créer `scripts/comptescontrole.sql` : une ligne `table;nombre` par table de [configuration.md](./contracts/configuration.md), triée par nom (data-model.md Comptes de contrôle.table, Comptes de contrôle.nombre), lisible par `psql -At`.
+- [X] T023 [US2] Réécrire `scripts/sauvegarde.sh` selon research.md R4 et [configuration.md](./contracts/configuration.md) :
   - lit `.env` ; `set -eu` ;
   - étapes dans l'ordre de data-model.md (Transitions, Sauvegarde) : disque (`SAUVEGARDE_DISQUE_MAX`), comptes, base, médias, copie `rclone`, purge (14 jours sur place, 30 jours hors serveur), battement ;
   - fichiers nommés selon data-model.md Sauvegarde.horodatage et Sauvegarde.type, chiffrés au fil de l'eau par `age -r "$SAUVEGARDE_CLE_PUBLIQUE"`, sans fichier en clair ; un fichier vide est une erreur (data-model.md Sauvegarde.taille) ;
   - toute erreur appelle `$SAUVEGARDE_SURVEILLANCE/fail`, saute la purge et sort avec un code non nul.
-- [ ] T024 [P] [US2] Créer `scripts/restauration.sh <AAAAMMJJHHMM> <clé privée>` selon [configuration.md](./contracts/configuration.md) et research.md R5 :
+- [X] T024 [P] [US2] Créer `scripts/restauration.sh <AAAAMMJJHHMM> <clé privée>` selon [configuration.md](./contracts/configuration.md) et research.md R5 :
   - fichiers pris sur place, sinon récupérés par `rclone` ;
   - déchiffrement dans un dossier temporaire effacé par `trap` ;
   - recréation de `erp_restauration`, avec refus explicite de toucher à `erp` ;
   - `pg_restore --exit-on-error`, comptes par `scripts/comptescontrole.sql`, comparaison, message « Restauration conforme » ou liste des écarts avec un code non nul.
-- [ ] T025 [US2] Sur une machine avec Docker (poste du développeur ou serveur), essayer les deux scripts avec une clé `age` jetable et une destination `rclone` locale (un dossier) : sauvegarde, puis restauration conforme ; destination fausse → échec signalé et code non nul. `shellcheck` passe.
-- [ ] T026 [US2] Dans `docs/Guide de mise en ligne.md`, réécrire « Sauvegardes » :
+- [ ] T025 [US2] Sur une machine avec Docker (poste du développeur ou serveur), essayer les deux scripts avec une clé `age` jetable et une destination `rclone` locale (un dossier) : sauvegarde, puis restauration conforme ; destination fausse → échec signalé et code non nul. `shellcheck` passe. Pas de Docker sur le poste de développement le 6 décembre 2026 : à faire sur le serveur, avant la première nuit (E5).
+- [X] T026 [US2] Dans `docs/Guide de mise en ligne.md`, réécrire « Sauvegardes » :
   - création de la clé `age` sur l'ordinateur du responsable technique, clé privée gardée en deux lieux ;
   - stockage objet OVHcloud dans une autre région et configuration de `rclone` saisie sur le serveur ;
   - `cron` à 2 h 30 et service de battement ;
@@ -157,7 +157,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ### Mise en œuvre (dans le dépôt, avec la demande de la phase 4)
 
-- [ ] T030 [US3] Dans `docs/Guide de mise en ligne.md`, ajouter « Tâches planifiées » (research.md R7) : une seule instance de `application`, jamais `--scale` ; les scripts lancés par `run` n'ont pas de tâches ; fuseau du système et heures (7 h à 21 h pour les messages, après 2 h pour les calculs de nuit, à la minute pour les expirations) ; la boucle horaire attend une heure après un redémarrage ; service de disponibilité sur `/sante`.
+- [X] T030 [US3] Dans `docs/Guide de mise en ligne.md`, ajouter « Tâches planifiées » (research.md R7) : une seule instance de `application`, jamais `--scale` ; les scripts lancés par `run` n'ont pas de tâches ; fuseau du système et heures (7 h à 21 h pour les messages, après 2 h pour les calculs de nuit, à la minute pour les expirations) ; la boucle horaire attend une heure après un redémarrage ; service de disponibilité sur `/sante`.
 
 ### Sur le serveur (phase 5)
 

@@ -19,7 +19,8 @@ const app = await creerServeur(pool, {
     ? { organisationId: process.env.ERP_GLOMARI_ORGANISATION, jeton: process.env.ERP_GLOMARI_JETON }
     : undefined,
   derriereProxy: process.env.ERP_DERRIERE_PROXY === "oui",
-  webhooksAuto: true,
+  // Une instance lancée sur une base restaurée ne doit renvoyer ni messages ni webhooks : ERP_TACHES_PLANIFIEES=non.
+  webhooksAuto: process.env.ERP_TACHES_PLANIFIEES !== "non",
   cleConsole: process.env.ERP_CONSOLE_CLE || undefined,
   poolAdmin: process.env.ERP_CONSOLE_CLE && process.env.DATABASE_ADMIN_URL ? new pg.Pool({ connectionString: process.env.DATABASE_ADMIN_URL, max: 2 }) : undefined,
   dossierMedias: process.env.ERP_DOSSIER_MEDIAS || undefined,

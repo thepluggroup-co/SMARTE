@@ -15,6 +15,7 @@ Réglages, scripts et services externes du serveur d'essai. Toutes les valeurs s
 | `ERP_CANAL_CONNEXIONS_PAR_MINUTE` | Transmise | Vide (60 par défaut) | Débit des connexions des clients |
 | `ERP_CANAL_CARE_PAR_MINUTE` | Transmise | Vide (30 par défaut) | Débit de l'assistant Care |
 | `ERP_VIDEO_MAX_MO` | Transmise | Vide | Taille maximale d'une vidéo |
+| `ERP_TACHES_PLANIFIEES` | Nouvelle, jamais dans `.env` | `non` seulement pour l'instance lancée sur une base restaurée (`run -e`) | Coupe les tâches planifiées : aucun message ni webhook renvoyé depuis d'anciennes données |
 
 Les variables déjà présentes (`ERP_DOMAINE`, `POSTGRES_PASSWORD`, `ERP_APP_MOT_DE_PASSE`, `ERP_CLE_SECRETS`, `SGC_ADMIN_*`, débits des commandes et des paiements) gardent leur rôle. `ERP_CLE_SECRETS` est aussi gardée hors du serveur, en deux lieux.
 
