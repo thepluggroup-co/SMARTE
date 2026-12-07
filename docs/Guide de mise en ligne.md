@@ -68,6 +68,24 @@ L’image n’est jamais tirée d’un registre public : `$C build application` 
 - La surveillance (`/sante`), les avis signés des prestataires de paiement, le manifeste et l’icône de l’application passent sans l’identifiant ; ils ne contiennent aucune donnée.
 - Le super administrateur crée les comptes de recette depuis l’écran des accès : rôle et branche de chacun. Chaque testeur saisit lui-même son mot de passe sur le serveur. Aucun compte de GTA n’a de droit sur le stock.
 
+## Boutique GLOMARI Marketplace (glomari-web)
+
+La boutique tourne sur le même serveur que l'ERP, derrière le même Caddy, sans port publié. Sur son domaine, Caddy envoie les lectures `GET /marketplace/*` à l'ERP et tout le reste à la boutique ; une commande ou un paiement passe par le serveur de la boutique, qui appelle l'ERP sur le réseau interne.
+
+1. Dans l'ERP, ouvrir la boutique en ligne de la branche GLOMARI (responsable des ventes automatiques, lieux servis).
+2. Dans `.env` : `GLOMARI_DOMAINE` ; `ERP_GLOMARI_ORGANISATION` (organisation de recette) et `ERP_GLOMARI_JETON` (`openssl rand -hex 32`), qui servent aussi à la boutique ; `GLOMARI_MAGASIN_PAR_DEFAUT`, identifiant du lieu « GLOMARI Mall Douala » lu dans `https://<domaine de l'ERP>/marketplace/<organisation>/zones` (liste `lieux`).
+3. Dans l'écran « Webhooks » de l'ERP, déclarer `https://<GLOMARI_DOMAINE>/api/webhooks/smarte` pour les événements `catalogue.article_modifie` et `stock.disponibilite_modifiee`, et copier le secret remis dans `SMARTE_SECRET_WEBHOOK`. Si le serveur ne peut pas joindre sa propre adresse publique (préproduction fermée), la boutique se met quand même à jour, en 30 secondes pour les disponibilités et 5 minutes pour le catalogue.
+4. Formulaires du site : dans « Suivi commercial », créer sur la branche GLOMARI un formulaire de capture par page (revendeur, entreprise, affiliation, franchise, contact) et copier la valeur `c=` de son lien dans `GLOMARI_FORMULAIRE_REVENDEUR`, `…_ENTREPRISE`, `…_AFFILIATION`, `…_FRANCHISE` et `…_CONTACT`. Offres d'emploi de GLOMARI : la valeur `c=` du lien de chacune dans `GLOMARI_OFFRES`, séparées par des virgules. Jamais un formulaire ni une offre de GTA. `GLOMARI_URL_GTA` : adresse du site de GTA. Un formulaire sans code affiche « bientôt disponible ».
+5. Relancer l'ERP pour qu'il lise le jeton, puis construire et démarrer la boutique :
+
+```sh
+$C up -d application
+$C up -d --build boutique web
+curl -f https://<GLOMARI_DOMAINE>/api/sante
+```
+
+Tant qu'une variable obligatoire manque, la boutique ne démarre pas et son journal (`$C logs boutique`) nomme la variable, sans afficher de valeur.
+
 ## Paiement en ligne (Marketplace)
 
 - Avant d'ouvrir le paiement Mobile Money : dans Trésorerie, régler les portefeuilles par défaut Orange Money et MTN MoMo de la branche GLOMARI ; ouvrir la boutique en ligne avec la personne qui sera responsable des ventes automatiques ; vérifier l'identité vendeur (raison sociale, NIU) de la branche.
