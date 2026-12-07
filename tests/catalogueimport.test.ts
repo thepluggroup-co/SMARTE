@@ -71,8 +71,10 @@ describe("Qualification par lot", () => {
     expect((await b.api("POST", `${imports}/${lot.id}/appliquer`, { empreinte: lot.empreinte })).corps)
       .toMatchObject({ parents: 1, variantes: 2 });
     const exported = (await b.api("GET", "/catalogue-intelligence/exports?famille=TEL")).corps;
-    expect(exported.fichiers["product-variants.json"]).toHaveLength(2);
-    expect(exported.fichiers["product-sources.json"]).toHaveLength(2);
+    expect(exported.fichiers["productvariants.json"]).toHaveLength(2);
+    // Le lot pilote porte deux preuves d’identité et deux prix observés (une paire par variante).
+    expect(exported.fichiers["productsources.json"]).toHaveLength(4);
+    expect(exported.fichiers["productprices.json"]).toHaveLength(2);
     expect(exported.fichiers["products.json"][0].statut).toBe("brouillon");
     expect(exported.tableur).toHaveLength(3);
     expect((await env.api("GET", `/marketplace/${b.org}/catalogue`)).corps.catalogue).toEqual([]);
