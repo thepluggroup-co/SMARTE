@@ -46,4 +46,4 @@ export async function utilisateur(env: Env, o: { jeton: string; slug: string }, 
 }
 
 /** Date du jour à Douala. */
-export const jour = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+export const jour = (decalage = 0) => new Date(Date.now() + 3_600_000 + decalage * 86_400_000).toISOString().slice(0, 10);

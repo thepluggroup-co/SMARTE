@@ -92,10 +92,10 @@ function lignesImportStock(rangs) {
   }));
 }
 
-const ONGLETS_STOCK = [["etat", "État du stock"], ["articles", "Articles et catégories"], ["mouvements", "Mouvements et transferts"], ["expirations", "Dates d'expiration"], ["avaries", "Avariés"], ["couverture", "Couverture"], ["import", "Importer un fichier"]];
-const ouvrirOngletStock = (c, message) => ({ etat: ecranStocks, articles: ecranStockArticles, mouvements: ecranStockMouvements, expirations: ecranStockExpirations, avaries: ecranStockAvaries, couverture: ecranStockCouverture, import: ecranStockImport })[c](message);
+const ONGLETS_STOCK = [["etat", "État du stock"], ["articles", "Articles et catégories"], ["mouvements", "Mouvements et transferts"], ["expirations", "Dates d'expiration"], ["avaries", "Avariés"], ["couverture", "Couverture"], ["import", "Importer un fichier"], ["qualification", "Qualification catalogue"]];
+const ouvrirOngletStock = (c, message) => ({ etat: ecranStocks, articles: ecranStockArticles, mouvements: ecranStockMouvements, expirations: ecranStockExpirations, avaries: ecranStockAvaries, couverture: ecranStockCouverture, import: ecranStockImport, qualification: ecranCatalogueIntelligence })[c](message);
 const ongletsStock = (actif) => h("div", { class: "actions onglets pas-imprimer", role: "tablist", "aria-label": "Parties du module Stocks" },
-  ONGLETS_STOCK.filter(([c]) => c !== "import" || droits.includes("catalogue.gerer")).map(([c, l]) => h("button", { class: c === actif ? "" : "discret", role: "tab", "aria-selected": c === actif ? "true" : "false", onclick: () => ouvrirOngletStock(c) }, l)));
+  ONGLETS_STOCK.filter(([c]) => !["import", "qualification"].includes(c) || droits.includes("catalogue.gerer")).map(([c, l]) => h("button", { class: c === actif ? "" : "discret", role: "tab", "aria-selected": c === actif ? "true" : "false", onclick: () => ouvrirOngletStock(c) }, l)));
 const enteteStock = (actif, message) => [h("h1", {}, "Stocks"), ongletsStock(actif), message ? h("div", { class: "succes", role: "status" }, message) : null];
 /** Catégories en liste : « Alimentation », puis « Alimentation › Boissons ». */
 const choixCategoriesStock = (categories) => categories.filter((c) => !c.parent_id && c.actif).flatMap((c) => [[c.id, c.nom], ...categories.filter((x) => x.parent_id === c.id && x.actif).map((x) => [x.id, `${c.nom} › ${x.nom}`])]);

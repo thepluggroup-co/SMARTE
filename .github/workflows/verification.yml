@@ -55,14 +55,36 @@ jobs:
       - name: Tests
         run: npx vitest run
 
-      # Mise en ligne commune avec la boutique GLOMARI : la composition et le Caddyfile restent valides.
-      - name: Configuration de production
-        env:
-          POSTGRES_PASSWORD: fictif
-          ERP_APP_MOT_DE_PASSE: fictif
-          ERP_CLE_SECRETS: fictif
-          ERP_DOMAINE: erp.example.com
-          GLOMARI_DOMAINE: boutique.example.com
+  # L'image et la configuration de production n'étaient éprouvées que sur le serveur : elles le sont ici, avec des valeurs fictives.
+  configuration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      POSTGRES_PASSWORD: fictif
+      ERP_APP_MOT_DE_PASSE: fictif
+      ERP_CLE_SECRETS: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      ERP_DOMAINE: essai.example.com
+      ACME_EMAIL: controle@example.com
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configuration Docker Compose
+        run: docker compose -f docker-compose.production.yml config --quiet
+
+      - name: Construction de l'image
+        run: docker compose -f docker-compose.production.yml build application
+
+      # Les services d'installation réutilisent l'image construite, sans jamais la tirer d'un registre.
+      - name: Image partagée par les services d'installation
+        run: docker compose -f docker-compose.production.yml run --rm --no-deps provisionnement node --version
+
+      - name: Caddyfile
+        run: docker run --rm -e ERP_DOMAINE -e ACME_EMAIL -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Scripts shell
         run: |
-          docker compose -f docker-compose.production.yml config --quiet
-          docker run --rm -e ERP_DOMAINE -e GLOMARI_DOMAINE -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          command -v shellcheck || sudo apt-get install -y shellcheck
+          for f in scripts/*.sh; do bash -n "$f"; done
+          shellcheck -S warning scripts/*.sh

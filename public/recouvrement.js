@@ -101,8 +101,6 @@ async function ecranRecherche(q) {
   const zone = h("section", { class: "carte", "aria-label": "Résultats", "aria-busy": "true" },
     h("p", { role: "status" }, "Recherche en cours…"));
   vue(titre, zone);
-  const champRecherche = document.querySelector(".recherche-globale");
-  if (champRecherche) champRecherche.value = q;
   titre.focus({ preventScroll: true });
   const G = { client: "Client", document: "Document", produit: "Produit", session: "Session", ticket: "Ticket" };
   const ouvrir = { document: (x) => ecranDocument(x.id), session: (x) => ecranSession(x.id), ticket: (x) => ecranTicket(x.id) };
@@ -132,6 +130,7 @@ async function ecranNotifications() {
 async function ecranCompte(message, activation) {
   const m = await api("GET", "/moi");
   const entitesCharte = droits.includes("entites.gerer") ? await api("GET", "/entites") : [];
+  const affichage = lireLocal(localStorage, "affichage", {});
   vue(h("h1", {}, "Mon compte"), message ? h("div", { class: "succes", role: "status" }, message) : null, h("p", {}, `${m.nom} · ${m.email}`),
     cartePhotoProfil((x) => ecranCompte(x)),
     m.mot_de_passe_provisoire ? h("div", { class: "alerte-caisse" }, "Votre mot de passe a été fixé par un administrateur. Changez-le maintenant.") : null,
@@ -140,7 +139,7 @@ async function ecranCompte(message, activation) {
       ? h("div", {}, h("p", {}, "Scannez ce code avec Google Authenticator ou une application équivalente, puis saisissez le code à 6 chiffres."), h("img", { src: `data:image/svg+xml;base64,${btoa(activation.qr_svg)}`, alt: "Code à scanner", width: 200, height: 200 }), h("p", { class: "discret-texte" }, "Ou saisissez cette clé : "), h("code", { class: "secret" }, activation.secret),
         formulaire(async (v) => { await api("POST", "/2fa/confirmation", { code: v.c.trim() }); ecranCompte("Double authentification activée."); }, [champ("Code", { name: "c", required: true, inputmode: "numeric", pattern: "[0-9]{6}", autocomplete: "one-time-code" })], "Confirmer"))
       : h("button", { onclick: async () => ecranCompte(null, await api("POST", "/2fa/activation")) }, "Activer")),
-    h("div", { class: "carte" }, h("h2", {}, "Affichage"), formulaire(async (v) => { try { localStorage.setItem("affichage", JSON.stringify({ theme: v.t, taille: Number(v.s) })); localStorage.setItem("langue", v.l); } catch { /* préférence non gardée */ } appliquerAffichage(); ecranCompte("Affichage mis à jour."); }, [h("div", { class: "grille" }, choix("t", "Thème", [["clair", "Clair"], ["sombre", "Sombre"]]), choix("s", "Taille du texte", [["16", "Normale"], ["18", "Grande"], ["20", "Très grande"]]), choix("l", "Langue", langueCourante() === "en" ? [["en", "English"], ["fr", "Français"]] : [["fr", "Français"], ["en", "English"]]))], "Appliquer")), entitesCharte.length ? formulaireCharte(entitesCharte) : null);
+    h("div", { class: "carte" }, h("h2", {}, "Affichage"), formulaire(async (v) => { try { localStorage.setItem("affichage", JSON.stringify({ theme: v.t, taille: Number(v.s) })); localStorage.setItem("langue", v.l); } catch { /* préférence non gardée */ } appliquerAffichage(); ecranCompte("Affichage mis à jour."); }, [h("div", { class: "grille" }, choix("t", "Thème", [["clair", "Clair"], ["sombre", "Sombre"]], affichage.theme || "sombre"), choix("s", "Taille du texte", [["16", "Normale"], ["18", "Grande"], ["20", "Très grande"]], String(affichage.taille || 16)), choix("l", "Langue", [["fr", "Français"], ["en", "English"]], langueCourante()))], "Appliquer")), entitesCharte.length ? formulaireCharte(entitesCharte) : null);
 }
 
 async function ecranSeparation(message) {

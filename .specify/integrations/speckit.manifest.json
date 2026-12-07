@@ -1,6 +1,6 @@
 {
   "integration": "speckit",
-  "version": "1.4.4.dev0",
+  "version": "1.4.7.dev0",
   "installed_at": "2026-11-19T14:34:44.676980+00:00",
   "files": {
     ".specify/scripts/powershell/check-prerequisites.ps1": "5432d89bd471f8033ec3d45331c571bca8fd0cce1e7e746e88db9ddc882c3d9e",
@@ -15,6 +15,13 @@
     ".specify/templates/plan-template.md": "7e637502d41eccf0ca672496636365691fdca62ef37b27ec07fcb412dbfa90d4",
     ".specify/templates/spec-template.md": "3945437fc35cd30a5b2bf7beea680337c3516826d3efa5a6b92c4a7eca1ba28e",
     ".specify/templates/tasks-template.md": "fc29a233f6f5a27ca31f1aa46b596af6500c627441c6e62b2bc4a1d721525842",
-    ".specify/.gitignore": "0a61c5378b0bb2e0f85babff99c8b166f2170a2c12378cd17d929aa19296ec88"
+    ".specify/.gitignore": "0a61c5378b0bb2e0f85babff99c8b166f2170a2c12378cd17d929aa19296ec88",
+    ".specify/scripts/python/check_prerequisites.py": "367e0e7cf8d384167aa60d2a99ba8d40ef9ca1e49b8a35f3ec44c9c759416600",
+    ".specify/scripts/python/common.py": "4fc4fbf3cc68f5fcb819c2d77dd5e3839a7d32cecd116b51165d18ffdc4113a6",
+    ".specify/scripts/python/create_new_feature.py": "0cee2a1d0848be6f9d544d5410717ba3f54875b21b1b8a57a68afcb00e0923ca",
+    ".specify/scripts/python/resolve_template.py": "10b8ca3ca5ce2f668454e0ad19b1fe38e7f3303f3b9192f3b7345292de56fe0a",
+    ".specify/scripts/python/setup_plan.py": "19e2cdff79e6c4d96d6a525cb3b62a4327feafad0300d9b568c9ca777827bf5e",
+    ".specify/scripts/python/setup_tasks.py": "1ac4e0566cee1cdf812a6254b20321e85fb4054f94a98efb485855ba18926a40",
+    ".specify/scripts/python/markdown_sections.py": "2611930fa22f3a7747ed465e45c410a65c8f5afb0451b6bea96a6dbc9b7954f3"
   }
 }

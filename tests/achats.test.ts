@@ -66,6 +66,7 @@ describe("achats", () => {
     const r2 = await recevoir([{ ligneId: lb.id, quantite: 2 }], { cloturer: true, note: "Reliquat abandonné" });
     expect(r2.corps.statut).toBe("recue");
     expect((await d()).receptions).toHaveLength(2);
+    expect((await recevoir([{ ligneId: la.id, quantite: 1 }])).corps.erreur).toBe("commande_deja_recue");
     expect((await env.api("POST", `${url}/annulation`, o.jeton, { motif: "Trop tard" })).corps.erreur).toBe("commande_deja_recue");
     const m = (await env.api("GET", `/stocks/mouvements?produitId=${o.a}`, o.jeton)).corps;
     expect(m[0]).toMatchObject({ type: "achat", document: c.corps.numero });

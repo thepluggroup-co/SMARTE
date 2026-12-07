@@ -106,7 +106,10 @@ export async function provisionnerLieuxGlomari(
 ): Promise<{ crees: string[]; existants: string[] }> {
   return dansOrganisation(poolAdmin, organisationId, async (c) => {
     // Le verrou sur GLOMARI empêche deux lancements simultanés de créer le même lieu deux fois.
-    const { rows: [g] } = await c.query("select id from entites where code = 'GLOMARI' for update");
+    const { rows: [g] } = await c.query(
+      "select id from entites where organisation_id = $1 and code = 'GLOMARI' for update",
+      [organisationId],
+    );
     if (!g) throw new Error("Entité GLOMARI introuvable dans cette organisation");
     const crees: string[] = [];
     const existants: string[] = [];

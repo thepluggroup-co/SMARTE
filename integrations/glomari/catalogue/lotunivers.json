@@ -1,0 +1,204 @@
+{
+  "versionSchema": 1,
+  "origine": "Fiches de marque et fabricant consultées le 2026-12-02. Identités candidates pour le catalogue GLOMARI.",
+  "fiches": [
+    {
+      "cle": "philips-airfryer-na331",
+      "slug": "philips-airfryer-na331",
+      "nom": "Philips Airfryer série 3000 NA331/00",
+      "famille": "ELM-PETIT-ELECTROMENAGER-ET-ACCESSOIRES",
+      "marque": "Philips",
+      "modele": "NA331/00",
+      "variantes": [
+        {
+          "code": "NA331-00"
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.usa.philips.com/c-p/NA331_00/3000-series-airfyer-6.5qt",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "cle": "ikea-lomviken",
+      "slug": "ikea-lomviken",
+      "nom": "IKEA LOMVIKEN cadre",
+      "famille": "DEC-DECORATION-MURALE",
+      "marque": "IKEA",
+      "modele": "LOMVIKEN",
+      "variantes": [
+        {
+          "code": "90314303",
+          "attributs": {
+            "Couleur": "Noir",
+            "Format photo": "21 × 30 cm"
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.ikea.com/fr/fr/p/lomviken-cadre-noir-90314303/",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "cle": "ikea-markus",
+      "slug": "ikea-markus",
+      "nom": "IKEA MARKUS chaise de bureau",
+      "famille": "AMB-CHAISES-DE-BUREAU-ERGONOMIQUES",
+      "marque": "IKEA",
+      "modele": "MARKUS",
+      "variantes": [
+        {
+          "code": "70261150",
+          "attributs": {
+            "Revêtement": "Vissle gris foncé"
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.ikea.com/fr/fr/p/markus-chaise-de-bureau-vissle-gris-fonce-70261150/",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "cle": "lacoste-l1212",
+      "slug": "lacoste-l1212",
+      "nom": "Lacoste L.12.12 Original classic fit",
+      "famille": "HAB-T-SHIRTS-ET-POLOS",
+      "marque": "Lacoste",
+      "modele": "L1212-00",
+      "variantes": [
+        {
+          "code": "CANDIDAT-LACOSTE-L1212-00",
+          "attributs": {
+            "Composition": "100 % coton"
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.lacoste.com/fr/lacoste/homme/vetements/polos/manches-courtes/L1212-00.html?dwvar_L1212-00_color=001",
+          "date": "2026-12-02"
+        }
+      ],
+      "details": {
+        "codeProvisoire": true
+      }
+    },
+    {
+      "cle": "dell-p2425h",
+      "slug": "dell-p2425h",
+      "nom": "Dell P2425H écran Pro 24 Plus",
+      "famille": "INF-ECRANS",
+      "marque": "Dell",
+      "modele": "P2425H",
+      "variantes": [
+        {
+          "code": "8NJ6M",
+          "attributs": {
+            "Résolution": "1920 × 1080"
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.dell.com/fr-fr/shop/%C3%A9cran-dell-pro-24-plus-p2425h/apd/210-bmff/%C3%A9crans-et-accessoires-pour-%C3%A9crans",
+          "date": "2026-12-02"
+        },
+        {
+          "type": "identite",
+          "date": "2026-12-02",
+          "reference": "https://www.dell.com/support/kbdoc/fr-cm/000223854/dell-p2425h-guide-d-utilisation-et-d%C3%A9pannage-de-l-%C3%A9cran"
+        }
+      ]
+    },
+    {
+      "cle": "tefal-unlimited-g25904az",
+      "slug": "tefal-unlimited-g25904az",
+      "nom": "Tefal Unlimited On poêle 24 cm",
+      "famille": "CUI-POELES",
+      "marque": "Tefal",
+      "modele": "G25904AZ",
+      "variantes": [
+        {
+          "code": "G25904AZ",
+          "attributs": {
+            "Diamètre": "24 cm"
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.tefal.fr/notices/autocuiseurs-poeles-et-casseroles/poeles-et-casseroles-a-poignee-fixe-aluminium/unlimited-on-poele-24cm/csp/2100116319",
+          "date": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "cle": "source-tangui-eau-minerale",
+      "slug": "source-tangui-eau-minerale",
+      "nom": "Source Tangui eau minérale naturelle",
+      "famille": "ALI-BOISSONS-NON-ALCOOLISEES",
+      "marque": "Source Tangui",
+      "modele": "Eau minérale naturelle non gazeuse",
+      "variantes": [
+        {
+          "code": "CANDIDAT-TANGUI-150CL",
+          "attributs": {
+            "Contenance": "1,5 L"
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://boissonsducameroun.com/nos-metiers-semc/",
+          "date": "2026-12-02"
+        },
+        {
+          "type": "identite",
+          "date": "2026-12-02",
+          "reference": "https://www.stat.cm/nada/index.php/catalog/174/download/1421#page=8"
+        }
+      ],
+      "details": {
+        "codeProvisoire": true
+      }
+    },
+    {
+      "cle": "kipsta-ballon-ligue1-2526",
+      "slug": "kipsta-ballon-ligue1-2526",
+      "nom": "Kipsta ballon Replica Ligue 1 2025–2026",
+      "famille": "AUT-SPORT-ET-FITNESS",
+      "marque": "Kipsta",
+      "modele": "Replica Ligue 1 2025–2026",
+      "variantes": [
+        {
+          "code": "8920311",
+          "attributs": {
+            "Taille": 5
+          }
+        }
+      ],
+      "preuves": [
+        {
+          "type": "identite",
+          "reference": "https://www.decathlon.fr/p/ballon-replica-ligue-1-mcdonald-s-25-26-taille-5/359662/c227c227m8920311",
+          "date": "2026-12-02"
+        }
+      ]
+    }
+  ]
+}

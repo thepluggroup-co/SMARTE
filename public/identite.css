@@ -55,7 +55,7 @@
   .barre-espace .logo-barre-glomari { background-color: #371f51; }
 
   .cadre { gap: clamp(8px, 1.4vw, 24px); padding-inline-end: clamp(8px, 1.4vw, 24px); }
-  .cadre > main, .page-autonome main:not(.centre) {
+  .cadre > main {
     margin-block: clamp(10px, 2vw, 22px);
     border: 1px solid #dccee9;
     border-radius: 18px;
@@ -63,7 +63,7 @@
     box-shadow: 0 12px 38px #10072263;
   }
   .page-autonome main:not(.centre) { width: calc(100% - 24px); }
-  :root[data-theme="dark"] :is(.cadre > main, .page-autonome main:not(.centre)) {
+  :root[data-theme="dark"] .cadre > main {
     background: #20162cee;
     border-color: #8867a864;
   }
@@ -226,7 +226,7 @@
 
   @media (max-width: 800px) {
     .cadre { padding-inline-end: 0; }
-    .cadre > main { margin-inline: 8px; }
+    .cadre > main { width: auto; margin-inline: 8px; }
     main.connexion-smarte { grid-template-columns: minmax(0, 1fr); max-width: 490px; align-content: center; gap: 20px; }
     .visuel-smart { width: min(68%, 230px); }
   }
@@ -327,7 +327,7 @@
     background: linear-gradient(128deg, #f6faffFB, #eef6fbf3);
     box-shadow: 0 12px 38px #03122e63;
   }
-  :root[data-theme="dark"][data-espace="formation"] :is(.cadre > main, .page-autonome main:not(.centre)) {
+  :root[data-theme="dark"][data-espace="formation"] .cadre > main {
     background: #0b182cee;
     border-color: #3f6fa064;
   }

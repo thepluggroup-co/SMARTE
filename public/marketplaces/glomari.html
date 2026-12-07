@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-espace="commerce">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Explorez les univers maison et professionnels de GLOMARI, Global Market International.">
+  <title>Marketplace GLOMARI | Maison & activité</title>
+  <link rel="icon" type="image/png" href="images/logoglomari.png">
+  <link rel="stylesheet" href="/interface.css">
+  <link rel="stylesheet" href="marketplaces.css">
+  <link rel="stylesheet" href="/marketplaces/dispatch/experience.css">
+  <script src="catalogues.js" defer></script>
+  <script src="recherche.js" defer></script>
+  <script src="comparaison.js" defer></script>
+  <script src="packs.js" defer></script>
+  <script src="experienceevenements.js" defer></script>
+  <script src="mouvement.js" defer></script>
+  <script src="explore.js" defer></script>
+  <script src="world.js" defer></script>
+  <script src="studio.js" defer></script>
+  <script src="rewards.js" defer></script>
+  <script src="journey.js" defer></script>
+  <script src="marketplaces.js" defer></script>
+  <script src="commande.js" defer></script>
+</head>
+<body class="smarte-v5" data-marketplace="glomari">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="groupbar"><div class="wrap groupbar-inner"><span>Smart Global Concepts</span><a href="gta.html">Global Training Academy <span aria-hidden="true">↗</span></a></div></div>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#accueil" aria-label="Accueil GLOMARI"><img src="images/logoglomari.png" alt="GLOMARI" width="480" height="186"></a>
+      <button class="icon menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Ouvrir le menu"><span aria-hidden="true">☰</span></button>
+      <nav id="navigation" class="navigation" aria-label="Navigation principale">
+        <a href="#accueil">Accueil</a>
+        <a href="#catalogue">Boutique</a>
+        <a href="#business">Business</a>
+      </nav>
+      <form class="search" role="search">
+        <button class="search-submit" type="submit" aria-label="Afficher les résultats"><span class="search-icon" aria-hidden="true"></span></button>
+        <input id="recherche" type="search" name="q" maxlength="160" placeholder="Rechercher un produit..." aria-label="Rechercher un produit">
+      </form>
+      <div class="header-actions">
+        <button class="icon theme" type="button" aria-label="Thème sombre" aria-pressed="false"><span aria-hidden="true">☾</span></button>
+        <button class="icon account" type="button" aria-label="Mon espace" hidden><span class="person-icon" aria-hidden="true"></span></button>
+        <button class="selection" type="button" hidden><span>Panier</span><span class="count">0</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="contenu" tabindex="-1">
+    <section class="hero" id="accueil" aria-labelledby="titre">
+      <div class="hero-content">
+        <p class="eyebrow">Maison & équipement professionnel</p>
+        <h1 id="titre">Le commerce prend une nouvelle dimension.</h1>
+        <p>Équipez votre maison, votre bureau ou votre commerce. Consultez les produits, ajoutez-les au panier et commandez directement sur GLOMARI.</p>
+        <div class="actions">
+          <a class="button button-hero" href="#catalogue">Explorer les produits</a>
+          <a class="button button-outline" href="#business">Découvrir l’espace business</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <img class="hero-image" src="images/accueilglomari.jpg" alt="" width="1100" height="619" fetchpriority="high">
+        <div class="hero-brand"><img src="images/logoglomari.png" alt="" width="480" height="186"></div>
+      </div>
+    </section>
+    <ul class="highlights" aria-label="Repères pour vos achats">
+      <li><strong>Maison et commerce</strong><span>Froid, entretien et multimédia</span></li>
+      <li><strong>Retrait ou livraison</strong><span>Options selon le lieu et l’article</span></li>
+      <li><strong>Tarifs en FCFA (XAF)</strong><span data-mode-texte data-apercu="Prix indicatifs pour cet aperçu">Prix TTC du catalogue GLOMARI</span></li>
+    </ul>
+    <section class="section" id="catalogue" aria-labelledby="titre-catalogue">
+      <div class="section-heading">
+        <div><p class="eyebrow">La boutique</p><h2 id="titre-catalogue" tabindex="-1">Trouvez votre prochain équipement</h2><p data-mode-texte data-apercu="Catalogue de démonstration · Visuels et tarifs indicatifs">Catalogue et prix publiés dans SMARTE</p></div>
+        <label class="sort">Trier par
+          <select id="tri"><option value="reference">Recommandés</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option></select>
+        </label>
+      </div>
+      <div id="filtres" class="filters" role="group" aria-label="Filtrer par catégorie"></div>
+      <p id="resultats" class="results" role="status"></p>
+      <div id="grille" class="grid"></div>
+      <div id="page-catalogue" class="actions"></div>
+      <noscript><p>Activez JavaScript pour parcourir le catalogue et utiliser le panier.</p></noscript>
+    </section>
+    <section class="bridge" id="business" aria-labelledby="titre-business">
+      <div>
+        <p class="eyebrow">GLOMARI × GTA</p>
+        <h2 id="titre-business">Et si le commerce devenait votre métier&nbsp;?</h2>
+        <p>GLOMARI s’adresse aussi aux revendeurs et aux entreprises. GTA complète cet écosystème avec des parcours de vente et de commerce en ligne.</p>
+        <a class="button button-hero" href="gta.html">Découvrir les formations GTA</a>
+      </div>
+      <ul>
+        <li><strong>Revendeurs</strong><span>Préparez votre assortiment selon vos clients et votre espace de vente.</span></li>
+        <li><strong>Entreprises</strong><span>Identifiez les équipements adaptés à vos locaux et à votre activité.</span></li>
+        <li><strong>Commerce en ligne</strong><span>Travaillez votre catalogue et votre relation client avec les parcours GTA.</span></li>
+      </ul>
+    </section>
+    <section class="section questions" aria-labelledby="titre-questions">
+      <h2 id="titre-questions">Avant de choisir</h2>
+      <div>
+        <details><summary>Que vérifier avant d’acheter un appareil&nbsp;?</summary><p>Relevez les dimensions de l’emplacement, le dégagement nécessaire et le type de prise. Consultez les points à comparer dans la fiche de chaque produit.</p></details>
+        <details><summary>Quels modes de remise GLOMARI prévoit-il&nbsp;?</summary><p>Selon la zone et l’article, les options envisagées comprennent le retrait au Mall, la livraison à domicile, le point relais ou l’agence de voyage. Vérifiez les frais et la couverture avant de commander.</p></details>
+        <details><summary>Où commander et suivre mes achats&nbsp;?</summary><p data-mode-texte data-apercu="Le panier de démonstration permet de simuler une demande sur cet appareil.">Ajoutez vos articles au panier, choisissez le lieu et le mode de remise, puis vérifiez le total calculé par SMARTE. Gardez le lien de suivi affiché après la commande.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><strong>GLOMARI</strong> · Global Market International<br><span data-mode-texte data-apercu="Aperçu interactif de Smart Global Concepts">Smart Global Concepts</span></p>
+      <div class="footer-actions">
+        <a href="gta.html">Explorer GTA</a>
+        <button class="quiet motion" type="button" aria-pressed="false">Réduire les animations</button>
+        <button class="quiet density" type="button" aria-pressed="false">Vue compacte</button>
+      </div>
+    </div>
+  </footer>
+  <dialog id="fenetre" aria-labelledby="titre-fenetre">
+    <form class="close" method="dialog"><button class="icon" aria-label="Fermer" value="fermer" autofocus>×</button></form>
+    <div id="dialogue"></div>
+  </dialog>
+  <p class="toast" role="status"></p>
+</body>
+</html>

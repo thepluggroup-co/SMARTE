@@ -620,6 +620,7 @@ export function enregistrerPilotage(app: FastifyInstance, pool: pg.Pool, outils:
   }, async (req) =>
     protege(req, async (ctx) => {
       const c = await commissionVerrou(ctx, req.params.id);
+      if (c.statut === "payee") throw new ErreurApi(409, "commission_deja_payee");
       if (c.statut !== "validee") throw new ErreurApi(409, "commission_non_validee");
       await exigerSurEntite(ctx, "tresorerie.gerer", c.entite_id);
       const { rows: [w] } = await ctx.client.query("select id, actif, entite_branche(entite_id) as b from portefeuilles where id = $1 for update", [req.body.portefeuilleId]);

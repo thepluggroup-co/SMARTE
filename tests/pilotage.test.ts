@@ -151,7 +151,7 @@ describe("affiliation", () => {
     const gta = (await env.api("POST", "/portefeuilles", o.jeton, { entiteId: o.entites.GTA, nom: "GTA", type: "banque", soldeInitial: 5000 })).corps.id;
     expect((await payer(gta)).corps.erreur).toBe("transfert_autre_branche");
     expect((await payer(plein)).corps.statut).toBe("payee");
-    expect((await payer(plein)).statut).toBe(409);
+    expect((await payer(plein)).corps.erreur).toBe("commission_deja_payee");
     expect((await env.api("GET", `/portefeuilles/${plein}/mouvements`, o.jeton)).corps.solde).toBe(4000);
     expect((await env.api("GET", "/affilies", o.jeton)).corps[0]).toMatchObject({ paye: 1000, ventes: 1 });
   });

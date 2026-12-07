@@ -9,6 +9,7 @@ COPY migrations ./migrations
 COPY scripts ./scripts
 COPY src ./src
 COPY public ./public
+COPY integrations/glomari/catalogue/categories.json integrations/glomari/catalogue/families.json ./integrations/glomari/catalogue/
 RUN mkdir -p /medias && chown node:node /medias
 USER node
 EXPOSE 3000

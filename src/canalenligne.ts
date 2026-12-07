@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { dansOrganisation, publierEvenement, type Client } from "./base.js";
 import { brutTranches, prixProduit, prixPromo } from "./commerce.js";
+import { articlesJourney, etapesJourney, noticeJourney } from "./cataloguejourney.js";
 import { calculerLigne } from "./facturation.js";
 import { prochainNumero } from "./formations.js";
 import { entitesAccessibles } from "./permissions.js";
@@ -28,10 +29,15 @@ const AVEC_ZONE = ["domicile", "agence_voyage"];
 const MOYENS = ["orange_money", "mtn_momo", "a_la_livraison"];
 const STATUTS = ["reservee", "payee", "facturee", "expediee", "livree", "annulee", "expiree"];
 const COLIS_ANNULABLE = ["prepare", "echec", "retour"];
-export const ARTICLE_EN_LIGNE = "p.actif and p.type = 'produit' and p.suivi_stock";
+export const ARTICLE_EN_LIGNE = "p.actif and p.type = 'produit' and p.suivi_stock and catalogue_visible(p.id, entite_branche(p.entite_id))";
 const uuid = { type: "string", format: "uuid" } as const;
 const paramId = { type: "object", required: ["id"], properties: { id: uuid } } as const;
 const parMinute = (max: number) => ({ rateLimit: { max, timeWindow: "1 minute" } });
+type FiltreVitrine = { branche?: "GLOMARI" };
+const brancheVitrine = { const: "GLOMARI" } as const;
+const filtreVitrine = { type: "object", properties: { branche: brancheVitrine } } as const;
+export const CANAL_GLOMARI = `e.actif and e.code = 'GLOMARI' and e.type = 'branche' and e.domaine = 'commerce'
+  and exists (select 1 from modules_entite m where m.entite_id = e.id and m.module = 'achats_stocks' and m.actif)`;
 
 export async function leverReservations(c: Client, commandeId: string): Promise<void> {
   await c.query("update reservations_stock set levee_le = now() where commande_web_id = $1 and levee_le is null", [commandeId]);
@@ -63,17 +69,24 @@ export interface ChoixLivraison { modeLivraison: string; zoneId?: string; pointR
 interface CorpsCommande extends ChoixLivraison {
   lieuId: string; lignes: { produitId: string; quantite: number; totalAttenduTtc?: number }[];
   nomClient: string; telephone: string; moyenPaiement: string; note?: string;
-  glomari?: { version: 1; devise: "XAF"; devis?: true; reference?: string; totalAttenduTtc?: number };
+  glomari?: { version: 1; devise: "XAF"; devis?: true; reference?: string; reprise?: string; totalAttenduTtc?: number };
 }
 
 interface AccesGlomari { organisationId: string; jeton: string; cleSecrets: Buffer }
 const montantXaf = { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER } as const;
+const schemaJeton = { type: "string", pattern: JETON.source } as const;
+
+function jetonSuiviVitrine(cle: Buffer, org: string, origine: string, empreinte: string) {
+  return createHmac("sha256", cle).update(`suivi-vitrine:${org.toLowerCase()}:${origine}:${empreinte}`).digest("base64url");
+}
 
 /** Tout échec renvoie « introuvable », sans dire si l'organisation existe ou si sa boutique est fermée. */
-export function parBoutique<T>(pool: pg.Pool, org: string, fn: (c: Client, b: Boutique) => Promise<T>): Promise<T> {
+export function parBoutique<T>(pool: pg.Pool, org: string, fn: (c: Client, b: Boutique) => Promise<T>, branche?: "GLOMARI"): Promise<T> {
   if (!UUID.test(org)) throw new ErreurApi(404, "introuvable");
   return dansOrganisation(pool, org, async (c) => {
-    const { rows: [k] } = await c.query("select k.id, k.entite_id, e.nom from config_canal k join entites e on e.id = k.entite_id where k.actif");
+    const { rows: [k] } = await c.query(
+      `select k.id, k.entite_id, e.nom from config_canal k join entites e on e.id = k.entite_id where k.actif ${branche ? `and ${CANAL_GLOMARI}` : ""}`,
+    );
     if (!k) throw new ErreurApi(404, "introuvable");
     return fn(c, { org, configId: k.id, branche: k.entite_id, nom: k.nom });
   });
@@ -109,8 +122,12 @@ export interface ArticlePrix { id: string; prix_vente: number; taux_taxe: number
 /** Prix TTC d'une unité tel que la Marketplace l'affiche : celui de la caisse, promotion comprise, sans prix négocié. */
 export async function prixEnLigne(c: Client, a: ArticlePrix): Promise<number> {
   // Hors tranches, aucun palier ne joue pour une unité (quantite_min > 1, migration 0020) : seule la promotion compte.
-  const prix = a.tranches ? await prixProduit(c, a.id, a.prix_vente, 1)
-    : a.promotion ? prixPromo(a.prix_vente, a.promotion.type, Number(a.promotion.valeur)) : a.prix_vente;
+  if (a.tranches) {
+    const { rows: [r] } = await c.query<{ prix: number }>("select catalogue_prix_unitaire($1, $2, $3, true) as prix",
+      [a.id, a.prix_vente, a.taux_taxe]);
+    return r!.prix;
+  }
+  const prix = a.promotion ? prixPromo(a.prix_vente, a.promotion.type, Number(a.promotion.valeur)) : a.prix_vente;
   const m = calculerLigne(1, prix, 0, a.taux_taxe);
   return m.ht + m.taxes;
 }
@@ -119,7 +136,8 @@ export async function prixEnLigne(c: Client, a: ArticlePrix): Promise<number> {
 export async function detailCommandeWeb(c: Client, b: Boutique, id: string, urlPublique: string) {
   const { rows: [w] } = await c.query(
     `select w.id, w.reference, w.statut, l.nom_public as lieu, w.mode_livraison, z.nom as zone, r.nom as point_relais, w.moyen_paiement,
-       w.frais_livraison, w.total_ttc, w.acompte, w.expire_le, w.cree_le, k.statut as colis_statut, k.code_suivi
+       w.frais_livraison, w.total_ttc, w.acompte, w.expire_le, w.cree_le, k.statut as colis_statut, k.code_suivi,
+       (select p.statut from paiements_en_ligne p where p.commande_id = w.id order by p.lance_le desc, p.id desc limit 1) as paiement_en_ligne
      from commandes_web w
      left join lieux_canal l on l.config_id = $2 and l.entite_id = w.lieu_id
      left join zones_livraison z on z.id = w.zone_id
@@ -135,7 +153,7 @@ export async function detailCommandeWeb(c: Client, b: Boutique, id: string, urlP
   );
   return {
     reference: w.reference, statut: w.statut, lieu: w.lieu, mode_livraison: w.mode_livraison, zone: w.zone, point_relais: w.point_relais,
-    moyen_paiement: w.moyen_paiement, frais_livraison: w.frais_livraison, total_ttc: w.total_ttc,
+    moyen_paiement: w.moyen_paiement, paiement_en_ligne: w.paiement_en_ligne, frais_livraison: w.frais_livraison, total_ttc: w.total_ttc,
     // Solde d'une précommande : l'acompte déjà versé est déduit du montant à payer.
     acompte: w.acompte, montant_a_payer: w.total_ttc - w.acompte, expire_le: w.expire_le, cree_le: w.cree_le,
     lignes, colis: w.colis_statut ? { statut: w.colis_statut, lien_suivi: `${urlPublique}/suivi.html?c=${b.org}.${w.code_suivi}` } : null,
@@ -168,7 +186,7 @@ export async function fraisLivraison(c: Client, branche: string, b: ChoixLivrais
   return frais;
 }
 
-export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, outils: Outils, taches: TachePlanifiee[], urlPublique: string, commandesParMinute = 20, glomari?: AccesGlomari): void {
+export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, outils: Outils, taches: TachePlanifiee[], urlPublique: string, cleSecrets: Buffer, commandesParMinute = 20, glomari?: AccesGlomari, dossierMedias?: string): void {
   const { protege, exiger, exigerSurEntite } = outils;
   const empreinteJetonGlomari = glomari ? Buffer.from(hacherJeton(`Bearer ${glomari.jeton}`), "hex") : null;
   const autoriserGlomari = (organisationId: string, autorisation: string | undefined): AccesGlomari => {
@@ -266,10 +284,11 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
   )).rows;
 
   /** Jamais le coût, la marge ni le fournisseur : la liste des colonnes est fermée. Pas de quantité : la Marketplace garde ce catalogue en cache. */
-  app.get<{ Params: { org: string } }>("/marketplace/:org/catalogue", { config: parMinute(60) }, async (req) =>
+  app.get<{ Params: { org: string }; Querystring: FiltreVitrine }>("/marketplace/:org/catalogue",
+    { config: parMinute(60), schema: { querystring: filtreVitrine } }, async (req) =>
     parBoutique(pool, req.params.org, async (c, b) => {
       const { rows } = await c.query(
-        `select p.id, p.code, p.nom, p.unite, p.parent_id, p.attributs, p.prix_vente, p.taux_taxe::float as taux_taxe,
+        `select p.id, p.code, p.nom, p.unite, p.parent_id, p.attributs, p.type_colis, p.prix_vente, p.taux_taxe::float as taux_taxe,
            p.paliers_actif and p.mode_palier = 'tranches' as tranches,
            case when g.id is null then null else json_build_object('id', g.id, 'nom', g.nom, 'parent', gp.nom) end as categorie,
            m.nom as marque,
@@ -277,7 +296,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
            coalesce(medias.versions, '[]'::json) as photos_versions,
            (select json_build_object('type', o.type, 'valeur', o.valeur, 'fin', o.fin) from promotions o
              where o.produit_id = p.id and o.actif and (now() at time zone 'Africa/Douala')::date between o.debut and o.fin
-             order by o.cree_le desc limit 1) as promotion,
+             order by o.cree_le desc, o.id desc limit 1) as promotion,
            (select json_build_object('moyenne', round(avg(r.note), 1)::float, 'nombre', count(*)::int)
               from retours_clients r where r.produit_id = p.id and r.statut = 'publie') as avis,
            -- Texte de vente publié par le marketing (lot 4C) ; le nom reste celui de l'ERP.
@@ -288,7 +307,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
            select json_agg(f.position order by f.position) as positions,
              json_agg(json_build_object('position', f.position, 'version', (extract(epoch from f.maj_le) * 1000000)::bigint::text)
                order by f.position) as versions
-           from photos_produits f where f.produit_id = p.id
+           from photos_produits f where f.produit_id = p.id and catalogue_media_visible(p.id)
          ) medias on true
          left join produits modele on modele.id = p.parent_id
          left join categories_articles g on g.id = coalesce(p.categorie_id, modele.categorie_id) and g.actif and g.branche_id = $1
@@ -315,7 +334,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
         durees_reservation: { mobile_money: DUREE_RESERVATION_MINUTES, a_la_livraison: DUREE_RESERVATION_LIVRAISON_MINUTES },
         catalogue,
       };
-    }),
+    }, req.query.branche),
   );
 
   /** Avis vérifiés et publiés d'un article : jamais le nom complet, le téléphone ni la commande du client. */
@@ -342,32 +361,34 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     });
   });
 
-  app.get<{ Params: { org: string; id: string; position: number } }>("/marketplace/:org/produits/:id/photos/:position", {
+  app.get<{ Params: { org: string; id: string; position: number }; Querystring: FiltreVitrine }>("/marketplace/:org/produits/:id/photos/:position", {
     config: parMinute(120),
-    schema: { params: { type: "object", required: ["org", "id", "position"], properties: { org: { type: "string" }, id: { type: "string" }, position: { type: "integer", minimum: 1, maximum: 4 } } } },
+    schema: { params: { type: "object", required: ["org", "id", "position"], properties: { org: { type: "string" }, id: { type: "string" }, position: { type: "integer", minimum: 1, maximum: 4 } } }, querystring: filtreVitrine },
   }, async (req, reponse) => {
     if (!UUID.test(req.params.id)) throw new ErreurApi(404, "introuvable");
     const photo = await parBoutique(pool, req.params.org, async (c, b) => {
       const { rows: [x] } = await c.query(
-        `select f.type_mime, f.donnees, (extract(epoch from f.maj_le) * 1000000)::bigint::text as version
+        `select f.type_mime, f.donnees, (extract(epoch from f.maj_le) * 1000000)::bigint::text as version,
+           exists (select 1 from catalogue_skus s where s.produit_id = p.id) as qualifie
          from photos_produits f join produits p on p.id = f.produit_id
-         where f.produit_id = $1 and f.position = $2 and ${ARTICLE_EN_LIGNE} and entite_branche(p.entite_id) = $3`,
+         where f.produit_id = $1 and f.position = $2 and ${ARTICLE_EN_LIGNE} and entite_branche(p.entite_id) = $3
+           and catalogue_media_visible(p.id)`,
         [req.params.id, req.params.position, b.branche],
       );
       if (!x) throw new ErreurApi(404, "introuvable");
       return x;
-    });
+    }, req.query.branche);
     const etiquette = `"${photo.version}"`;
     // L'image s'affiche sur le site de la Marketplace, une autre origine que l'ERP.
-    reponse.header("cache-control", "public, max-age=86400").header("etag", etiquette).header("x-content-type-options", "nosniff")
+    reponse.header("cache-control", photo.qualifie ? "no-store" : "public, max-age=86400").header("etag", etiquette).header("x-content-type-options", "nosniff")
       .header("cross-origin-resource-policy", "cross-origin");
     if (req.headers["if-none-match"] === etiquette) return reponse.status(304).send();
     return reponse.header("content-type", photo.type_mime).send(photo.donnees);
   });
 
-  app.get<{ Params: { org: string }; Querystring: { produits?: string } }>("/marketplace/:org/disponibilite", {
+  app.get<{ Params: { org: string }; Querystring: FiltreVitrine & { produits?: string } }>("/marketplace/:org/disponibilite", {
     config: parMinute(60),
-    schema: { querystring: { type: "object", properties: { produits: { type: "string", maxLength: 4000 } } } },
+    schema: { querystring: { type: "object", properties: { branche: brancheVitrine, produits: { type: "string", maxLength: 4000 } } } },
   }, async (req) => {
     const ids = [...new Set((req.query.produits ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))];
     if (!ids.length || ids.length > 100 || !ids.every((i) => UUID.test(i))) throw new ErreurApi(400, "donnees_invalides");
@@ -379,10 +400,11 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
        where p.id = any($1::uuid[]) and ${ARTICLE_EN_LIGNE} and entite_branche(p.entite_id) = $2
        group by p.id order by p.id`,
       [ids, b.branche, b.configId],
-    )).rows);
+    )).rows, req.query.branche);
   });
 
-  app.get<{ Params: { org: string } }>("/marketplace/:org/zones", { config: parMinute(60) }, async (req) =>
+  app.get<{ Params: { org: string }; Querystring: FiltreVitrine }>("/marketplace/:org/zones",
+    { config: parMinute(60), schema: { querystring: filtreVitrine } }, async (req) =>
     parBoutique(pool, req.params.org, async (c, b) => ({
       lieux: await lieuxDe(c, b.configId),
       // Zones et colis sont au nom de la branche : un lieu n'a pas le module transport.
@@ -390,10 +412,11 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       points_relais: (await c.query("select id, nom, adresse from points_relais where actif and entite_branche(entite_id) = $1 order by nom", [b.branche])).rows,
       modes_livraison: MODES,
       moyens_paiement: MOYENS,
-    })),
+    }), req.query.branche),
   );
 
-  app.post<{ Params: { org: string }; Body: CorpsCommande }>("/marketplace/:org/commandes", {
+  const enregistrerCommande = (vitrine: boolean) => app.post<{ Params: { org: string }; Body: CorpsCommande }>(
+    vitrine ? "/marketplace/:org/vitrine/commandes" : "/marketplace/:org/commandes", {
     config: parMinute(commandesParMinute),
     schema: {
       body: {
@@ -416,7 +439,8 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
           note: { type: "string", maxLength: 1000 },
           glomari: {
             type: "object", additionalProperties: false, required: ["version", "devise"], properties: {
-              version: { const: 1 }, devise: { const: "XAF" }, devis: { const: true }, reference: uuid, totalAttenduTtc: montantXaf,
+              version: { const: 1 }, devise: { const: "XAF" }, devis: { const: true }, reference: uuid,
+              ...(vitrine && { reprise: schemaJeton }), totalAttenduTtc: montantXaf,
             },
           },
         },
@@ -424,11 +448,13 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     },
   }, async (req, reponse) => {
     const b = req.body;
-    const acces = b.glomari ? autoriserGlomari(req.params.org, req.headers.authorization) : undefined;
+    if (vitrine && !b.glomari) throw new ErreurApi(400, "donnees_invalides");
+    const cle = vitrine ? cleSecrets : b.glomari ? autoriserGlomari(req.params.org, req.headers.authorization).cleSecrets : undefined;
     const devise = b.glomari?.devise;
     const devis = b.glomari?.devis === true;
     const origine = b.glomari?.reference?.toLowerCase();
-    if (acces && (devis ? origine || b.glomari?.totalAttenduTtc !== undefined
+    const reprise = b.glomari?.reprise ? hacherJeton(b.glomari.reprise) : null;
+    if (cle && (devis ? origine || reprise || b.glomari?.totalAttenduTtc !== undefined
       : !origine || b.glomari?.totalAttenduTtc === undefined || b.lignes.some((l) => l.totalAttenduTtc === undefined))) {
       throw new ErreurApi(400, "donnees_invalides");
     }
@@ -440,26 +466,33 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     // Un ordre de verrouillage constant évite que deux commandes s'attendent l'une l'autre.
     const lignes = b.lignes.map((l) => ({ ...l, produitId: l.produitId.toLowerCase() })).sort((x, y) => x.produitId.localeCompare(y.produitId));
     if (new Set(lignes.map((l) => l.produitId)).size !== lignes.length) throw new ErreurApi(400, "donnees_invalides");
-    const jeton = randomBytes(32).toString("base64url");
     const suivi = <T extends { reference: string }>(r: T, token: string) => ({
       ...r, jeton: token, suivi: `/marketplace/${req.params.org}/commandes/${r.reference}?jeton=${token}`,
     });
     const note = b.note?.trim() || null;
-    const empreinte = acces && origine ? createHmac("sha256", acces.cleSecrets).update(JSON.stringify([
+    const empreinte = cle && origine ? createHmac("sha256", cle).update(JSON.stringify([
       devise, b.glomari?.version, b.glomari?.totalAttenduTtc, b.lieuId.toLowerCase(), nom, telephone, b.modeLivraison,
       b.zoneId?.toLowerCase(), b.pointRelaisId?.toLowerCase(), adresse, b.moyenPaiement, note,
       lignes.map((l) => [l.produitId, l.quantite, l.totalAttenduTtc]),
     ])).digest("hex") : null;
+    // La vitrine peut rejouer le même reçu sans conserver son jeton en clair.
+    const jeton = vitrine && origine && empreinte
+      ? jetonSuiviVitrine(cleSecrets, req.params.org, origine, empreinte)
+      : randomBytes(32).toString("base64url");
 
     const r = await parBoutique(pool, req.params.org, async (c, bq) => {
-      if (acces && origine) {
-        await c.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`glomari:${bq.org.toLowerCase()}:${origine}`]);
+      if (cle && origine) {
+        await c.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`${vitrine ? "vitrine" : "glomari"}:${bq.org.toLowerCase()}:${origine}`]);
         const { rows: [deja] } = await c.query(
-          "select empreinte_glomari, recu_glomari, jeton_glomari_chiffre from commandes_web where reference_glomari = $1", [origine],
+          vitrine ? "select empreinte_vitrine as empreinte, recu_vitrine as recu, reprise_vitrine_hache from commandes_web where reference_vitrine = $1"
+            : "select empreinte_glomari as empreinte, recu_glomari as recu, jeton_glomari_chiffre from commandes_web where reference_glomari = $1",
+          [origine],
         );
         if (deja) {
-          if (deja.empreinte_glomari !== empreinte) throw new ErreurApi(409, "reference_glomari_en_conflit");
-          return suivi(deja.recu_glomari, dechiffrer(deja.jeton_glomari_chiffre, acces.cleSecrets));
+          if (deja.empreinte !== empreinte || (deja.reprise_vitrine_hache && deja.reprise_vitrine_hache !== reprise)) {
+            throw new ErreurApi(409, "reference_glomari_en_conflit");
+          }
+          return suivi(deja.recu, vitrine ? jeton : dechiffrer(deja.jeton_glomari_chiffre, cle));
         }
       }
       await expirerCommandesWeb(c);
@@ -479,6 +512,8 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
         );
         if (!p) throw new ErreurApi(404, "introuvable");
         if (!p.suivi_stock) throw new ErreurApi(409, "produit_sans_stock");
+        const { rows: [publication] } = await c.query<{ visible: boolean }>("select catalogue_visible($1, $2) as visible", [p.id, bq.branche]);
+        if (!publication?.visible) throw new ErreurApi(409, "catalogue_non_publie");
         const disponible = await quantiteDisponible(c, lieu.entite_id, p.id);
         if (l.quantite > disponible) throw new ErreurApi(409, "stock_insuffisant", { produitId: p.id, disponible: Math.max(disponible, 0) });
         // Le prix de la caisse : paliers, tranches et promotion du jour, sans prix négocié.
@@ -495,7 +530,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
         lignes: calcul.map((x) => ({ produit_id: x.produitId, nom: x.nom, quantite: x.quantite, prix_unitaire_ttc: x.ttcUnitaire, total_ttc: x.totalTtc })),
       };
       if (devis) return { devise, ...prix };
-      if (acces && (totalTtc !== b.glomari?.totalAttenduTtc || calcul.some((x, i) => x.totalTtc !== lignes[i]?.totalAttenduTtc))) {
+      if (cle && (totalTtc !== b.glomari?.totalAttenduTtc || calcul.some((x, i) => x.totalTtc !== lignes[i]?.totalAttenduTtc))) {
         throw new ErreurApi(409, "prix_modifie", { devise, ...prix });
       }
       const reference = await prochainNumero(c, `WEB-${new Date(Date.now() + 3600000).getUTCFullYear()}`);
@@ -520,16 +555,43 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
         );
       }
       const recu = { reference, statut: w.statut, moyen_paiement: b.moyenPaiement, expire_le: w.expire_le, ...prix };
-      if (acces && origine) {
-        await c.query(
+      if (cle && origine) {
+        if (vitrine) await c.query(
+          "update commandes_web set reference_vitrine = $2, empreinte_vitrine = $3, recu_vitrine = $4, reprise_vitrine_hache = $5 where id = $1",
+          [w.id, origine, empreinte, { ...recu, devise }, reprise],
+        );
+        else await c.query(
           "update commandes_web set reference_glomari = $2, empreinte_glomari = $3, recu_glomari = $4, jeton_glomari_chiffre = $5 where id = $1",
-          [w.id, origine, empreinte, { ...recu, reference_glomari: origine, devise }, chiffrer(jeton, acces.cleSecrets)],
+          [w.id, origine, empreinte, { ...recu, reference_glomari: origine, devise }, chiffrer(jeton, cle)],
         );
       }
-      await publierEvenement(c, "commande_web.creee", { id: w.id, reference, total_ttc: totalTtc, ...(origine && { reference_glomari: origine }) });
-      return suivi(origine ? { ...recu, reference_glomari: origine, devise } : recu, jeton);
-    });
-    return reponse.status(devis ? 200 : 201).send(r);
+      await publierEvenement(c, "commande_web.creee", { id: w.id, reference, total_ttc: totalTtc,
+        ...(origine && (vitrine ? { reference_vitrine: origine } : { reference_glomari: origine })) });
+      return suivi(origine ? { ...recu, ...(!vitrine && { reference_glomari: origine }), devise } : recu, jeton);
+    }, vitrine ? "GLOMARI" : undefined);
+    return reponse.header("Cache-Control", "no-store").status(devis ? 200 : 201).send(r);
+  });
+  enregistrerCommande(false);
+  enregistrerCommande(true);
+
+  app.post<{ Params: { org: string }; Body: { reference: string; reprise: string } }>("/marketplace/:org/vitrine/commandes/reprendre", {
+    config: parMinute(commandesParMinute),
+    schema: { body: { type: "object", required: ["reference", "reprise"], additionalProperties: false,
+      properties: { reference: uuid, reprise: schemaJeton } } },
+  }, async (req, reponse) => {
+    reponse.header("Cache-Control", "no-store");
+    const origine = req.body.reference.toLowerCase();
+    return parBoutique(pool, req.params.org, async (c, b) => {
+      await c.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`vitrine:${b.org.toLowerCase()}:${origine}`]);
+      const { rows: [w] } = await c.query<{ reference: string; empreinte_vitrine: string; lignes: { produit_id: string; quantite: number }[] }>(
+        `select reference, empreinte_vitrine, recu_vitrine->'lignes' as lignes from commandes_web
+         where reference_vitrine = $1 and reprise_vitrine_hache = $2 and entite_id = $3`,
+        [origine, hacherJeton(req.body.reprise), b.branche],
+      );
+      if (!w) throw new ErreurApi(404, "introuvable");
+      return { reference: w.reference, jeton: jetonSuiviVitrine(cleSecrets, b.org, origine, w.empreinte_vitrine),
+        lignes: w.lignes.map(({ produit_id, quantite }) => ({ produit_id, quantite })) };
+    }, "GLOMARI");
   });
 
   app.get<{ Params: { org: string }; Querystring: { apres?: string } }>("/marketplace/:org/commandes/glomari", {
@@ -545,22 +607,59 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     )).rows);
   });
 
+  const idSuivi = async (c: Client, b: Boutique, reference: string, jeton: string) => {
+    const { rows: [w] } = await c.query<{ id: string }>(
+      "select id from commandes_web where reference = $1 and jeton_suivi_hache = $2 and entite_id = $3", [reference, hacherJeton(jeton), b.branche],
+    );
+    if (!w) throw new ErreurApi(404, "introuvable");
+    return w.id;
+  };
+
   /** Ni nom, ni téléphone, ni adresse, ni code de confirmation du colis : le lien de suivi peut circuler. */
-  app.get<{ Params: { org: string; reference: string }; Querystring: { jeton?: string } }>("/marketplace/:org/commandes/:reference", {
+  app.get<{ Params: { org: string; reference: string }; Querystring: { jeton?: string; journey?: string } }>("/marketplace/:org/commandes/:reference", {
     config: parMinute(60),
-    schema: { querystring: { type: "object", properties: { jeton: { type: "string", maxLength: 100 } } } },
-  }, async (req) => {
+    schema: { querystring: { type: "object", properties: { jeton: { type: "string", maxLength: 100 }, journey: { const: "1" } } } },
+  }, async (req, reponse) => {
     const jeton = req.query.jeton ?? "";
     if (!REFERENCE.test(req.params.reference) || !JETON.test(jeton)) throw new ErreurApi(404, "introuvable");
+    reponse.header("Cache-Control", "no-store");
     return parBoutique(pool, req.params.org, async (c, b) => {
-      const { rows: [w] } = await c.query(
-        "select id from commandes_web where reference = $1 and jeton_suivi_hache = $2 and entite_id = $3", [req.params.reference, hacherJeton(jeton), b.branche],
-      );
-      const detail = w ? await detailCommandeWeb(c, b, w.id, urlPublique) : null;
+      const id = await idSuivi(c, b, req.params.reference, jeton);
+      const detail = await detailCommandeWeb(c, b, id, urlPublique);
       if (!detail) throw new ErreurApi(404, "introuvable");
+      if (req.query.journey === "1") {
+        const etapes = await etapesJourney(c, id);
+        const articles = await Promise.all((await articlesJourney(c, id, b.branche)).map(async (article) => {
+          const notice = await noticeJourney(dossierMedias, b.org, article.notice);
+          return { produitId: article.produit_id, nom: article.nom, garantieMois: article.garantie_mois, notice: Boolean(notice) };
+        }));
+        return { ...detail, etapes, articles };
+      }
       return detail;
     });
   });
+
+  app.get<{ Params: { org: string; reference: string; produit: string } }>(
+    "/marketplace/:org/commandes/:reference/notices/:produit", {
+      config: parMinute(60),
+      schema: { params: { type: "object", required: ["produit"], properties: { produit: uuid } } },
+    }, async (req, reponse) => {
+      reponse.header("Cache-Control", "no-store");
+      const { org, reference, produit } = req.params;
+      const autorisation = req.headers.authorization ?? "";
+      const jeton = autorisation.startsWith("Suivi ") ? autorisation.slice(6) : "";
+      if (!REFERENCE.test(reference) || !JETON.test(jeton)) throw new ErreurApi(404, "introuvable");
+      const fichier = await parBoutique(pool, org, async (c, b) => {
+        const id = await idSuivi(c, b, reference, jeton);
+        const [article] = await articlesJourney(c, id, b.branche, produit);
+        return article?.notice ?? null;
+      });
+      const notice = await noticeJourney(dossierMedias, org, fichier);
+      if (!notice) throw new ErreurApi(404, "introuvable");
+      return reponse.type("application/pdf").header("X-Content-Type-Options", "nosniff")
+        .header("Content-Disposition", 'attachment; filename="notice.pdf"')
+        .sendFile(notice.fichier, notice.dossier, { cacheControl: false });
+    });
 
   // ---------- Traitement par le personnel ----------
 
@@ -611,7 +710,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
   app.get<{ Params: { id: string } }>("/commandes-web/:id", { schema: { params: paramId } }, async (req) =>
     protege(req, async (ctx) => {
       const { rows: [w] } = await ctx.client.query(
-        `select w.id, w.entite_id, w.reference, w.reference_glomari, w.statut, w.lieu_id, coalesce(l.nom_public, e.nom) as lieu, w.tiers_id, t.nom as client, w.nom_client, w.telephone,
+        `select w.id, w.entite_id, w.reference, w.reference_glomari, w.reference_vitrine is not null as depuis_vitrine, w.statut, w.lieu_id, coalesce(l.nom_public, e.nom) as lieu, w.tiers_id, t.nom as client, w.nom_client, w.telephone,
            w.mode_livraison, w.zone_id, z.nom as zone, w.point_relais_id, r.nom as point_relais, w.adresse, w.note, w.moyen_paiement, w.canal,
            w.frais_livraison, w.total_ht, w.total_ttc, w.expire_le, w.motif, w.traite_par, w.traite_le, w.cree_le,
            case when x.id is null then null else json_build_object('id', x.id, 'numero', x.numero, 'statut', x.statut, 'a_encaisser', x.a_encaisser) end as colis
@@ -655,7 +754,7 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       if (!w) throw new ErreurApi(404, "introuvable");
       await exigerSurEntite(ctx, "facturation.gerer", w.entite_id);
       if (w.moyen_paiement !== "a_la_livraison") throw new ErreurApi(409, "confirmation_impossible");
-      if (w.reference_glomari && w.mode_livraison === "retrait_magasin") throw new ErreurApi(409, "remise_en_magasin_requise");
+      if ((w.reference_glomari || w.reference_vitrine) && w.mode_livraison === "retrait_magasin") throw new ErreurApi(409, "remise_en_magasin_requise");
       if (w.statut !== "reservee" || w.colis_id || !w.en_cours) throw new ErreurApi(409, "commande_non_modifiable");
       let adresse: string | undefined = w.adresse ?? undefined;
       if (w.point_relais_id) {
