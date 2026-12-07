@@ -6,7 +6,7 @@
 
 **Statut** Brouillon prêt pour la planification
 
-**Source** [GLOMARI Master Prompt V3 intégral](<../../docs/GLOMARI Master prompt V3 integral.md>)
+**Source** [GLOMARI Master Prompt V3 intégral](../../docs/GLOMARI_MASTER_PROMPT_V3_INTEGRAL.md)
 
 ## User Scenarios & Testing *(mandatory)*
 

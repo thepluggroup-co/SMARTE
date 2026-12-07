@@ -32,7 +32,7 @@ if (action === "preparer") {
     if (/^[a-z-]+\.json$/.test(nom)) await writeFile(join(cible, nom), JSON.stringify(donnee, null, 2) + "\n");
   }
   const cellule = (s: string) => `"${(/^(\s*[=+\-@]|[\t\r])/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`;
-  await writeFile(join(cible, "cataloguemaster.csv"), "\uFEFF" + tableur.map((l) => l.map(cellule).join(";")).join("\r\n"));
+  await writeFile(join(cible, "catalogue-master.csv"), "\uFEFF" + tableur.map((l) => l.map(cellule).join(";")).join("\r\n"));
   console.log("Exports JSON et CSV disponibles dans " + cible);
 } else {
   const commande = action === "appliquer" ? "appliquer" : "annuler";

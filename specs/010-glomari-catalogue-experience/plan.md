@@ -6,7 +6,7 @@
 
 **Date** 2 décembre 2026
 
-**Source** [Spécification 010](spec.md) · [Prompt intégral](<../../docs/GLOMARI Master prompt V3 integral.md>)
+**Source** [Spécification 010](spec.md) · [Prompt intégral](../../docs/GLOMARI_MASTER_PROMPT_V3_INTEGRAL.md)
 
 ## Summary
 
@@ -60,7 +60,7 @@ specs/010-glomari-catalogue-experience/
 ├── data-model.md
 ├── quickstart.md
 ├── contracts/
-│   ├── cataloguepublic.md
+│   ├── catalogue-public.md
 │   ├── administration.md
 │   └── experience.md
 └── checklists/requirements.md
@@ -78,7 +78,7 @@ specs/010-glomari-catalogue-experience/
 
 **Structure Decision**
 
-Garder le monolithe SMARTE et les vitrines natives comme surface d’évolution. La préparation du catalogue, la publication, les lectures et la vente s’appuient sur les frontières existantes. Les ajouts persistent les données manquantes dans la même base et gardent les systèmes de stock, paiement et formation en place. [Modèle](data-model.md) · [Contrat public](contracts/cataloguepublic.md) · [Administration](contracts/administration.md) · [Parcours](contracts/experience.md)
+Garder le monolithe SMARTE et les vitrines natives comme surface d’évolution. La préparation du catalogue, la publication, les lectures et la vente s’appuient sur les frontières existantes. Les ajouts persistent les données manquantes dans la même base et gardent les systèmes de stock, paiement et formation en place. [Modèle](data-model.md) · [Contrat public](contracts/catalogue-public.md) · [Administration](contracts/administration.md) · [Parcours](contracts/experience.md)
 
 ## Ordre de livraison
 
@@ -97,9 +97,9 @@ Assortiment documenté et export fournisseur, droits des médias, prix validés,
 
 ## Programme des prochaines étapes
 
-Point de départ au 3 décembre 2026. Les phases et priorités reprennent les parties I.23, II.26–27, III.3 et IV du prompt maître. Les semaines ci-dessous sont des fenêtres de travail proposées à compter du démarrage. Les équipes métier et partenaires confirment leurs dates d’intervention avant la recette réelle. [Prompt maître V3](<../../docs/GLOMARI Master prompt V3 integral.md>)
+Point de départ au 3 décembre 2026. Les phases et priorités reprennent les parties I.23, II.26–27, III.3 et IV du prompt maître. Les semaines ci-dessous sont des fenêtres de travail proposées à compter du démarrage. Les équipes métier et partenaires confirment leurs dates d’intervention avant la recette réelle. [Prompt maître V3](../../docs/GLOMARI_MASTER_PROMPT_V3_INTEGRAL.md)
 
-La recette documentée compte 592 tests Vitest réussis, 2 ignorés et 20 parcours Chrome. Dispatch a été vérifié avec un GLB texturé de recette et des états ERP de commande et de colis. Le corpus analysé compte 9 parents documentés sur 2 700, 10 lignes de variante et 0 offre prête à vendre dans ces deux lots. La recette réelle reprend l’existant sur une cohorte approuvée. [Rapport de tests](<../../docs/Immersive commerce/Test report.md>) · [Validation du catalogue](<../../docs/Catalogue intelligence/Validation report.md>)
+La recette documentée compte 592 tests Vitest réussis, 2 ignorés et 20 parcours Chrome. Dispatch a été vérifié avec un GLB texturé de recette et des états ERP de commande et de colis. Le corpus analysé compte 9 parents documentés sur 2 700, 10 lignes de variante et 0 offre prête à vendre dans ces deux lots. La recette réelle reprend l’existant sur une cohorte approuvée. [Rapport de tests](../../docs/immersive-commerce/TEST_REPORT.md) · [Validation du catalogue](../../docs/catalogue-intelligence/VALIDATION_REPORT.md)
 
 | Fenêtre proposée | Travail et rôle pilote proposé | Preuve attendue pour clôturer |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ La recette documentée compte 592 tests Vitest réussis, 2 ignorés et 20 parcou
 | Après preuve d’utilité et droits disponibles · P2/P3 · Immersion et fidélité | Contenu, catalogue et produit. Alimenter Explore, World, Studio et Rewards avec des contenus et règles approuvés. Utiliser le rendu GLB Dispatch pour les SKU disposant d’un modèle autorisé. Évaluer le 360° et la réalité augmentée sur les appareils cibles. T073–T074. | Les médias se chargent à la demande, les fonctions essentielles restent disponibles en 2D et chaque avantage actif est justifié par une règle métier. |
 | En continu · Clôture de la V3 | Catalogue, finance et direction. Qualifier les lots suivants par univers, rapprocher les exports avec SMARTE et faire arbitrer l’écart de prévision de 1 908 660 000 FCFA. T024, T081. | Les exports établissent 2 700 parents distincts et au moins 300 par univers, zéro SKU dupliqué, orphelin ou variante incohérente. Le bilan indique les références autorisées par canal et l’arbitrage financier. |
 
-**À engager en premier** Ouvrir T041 et T079 sur la base de recette. En parallèle, ouvrir T024 sur la cohorte pilote et relever les preuves manquantes par SKU. Pour T077, reprendre notamment les dépassements LCP et INP mesurés en laboratoire et profiler la recherche avant d’élargir les volumes de vente. Un pilote autorisé peut avancer pendant l’extension du corpus. La clôture V3 suit les critères de la spécification. [Tâches](tasks.md) · [Recette](quickstart.md) · [Performances](<../../docs/Immersive commerce/Performance report.md>) · [Rapprochement financier](<../../docs/Catalogue intelligence/Pricing strategy.md>)
+**À engager en premier** Ouvrir T041 et T079 sur la base de recette. En parallèle, ouvrir T024 sur la cohorte pilote et relever les preuves manquantes par SKU. Pour T077, reprendre notamment les dépassements LCP et INP mesurés en laboratoire et profiler la recherche avant d’élargir les volumes de vente. Un pilote autorisé peut avancer pendant l’extension du corpus. La clôture V3 suit les critères de la spécification. [Tâches](tasks.md) · [Recette](quickstart.md) · [Performances](../../docs/immersive-commerce/PERFORMANCE_REPORT.md) · [Rapprochement financier](../../docs/catalogue-intelligence/PRICING_STRATEGY.md)
 
 ## Complexity Tracking
 

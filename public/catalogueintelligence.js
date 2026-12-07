@@ -49,8 +49,8 @@ async function ecranCatalogueIntelligence(message, lot, apres) {
   const familles = new Map(taxonomie.taxonomie.map((n) => [n.code, n.nom]));
   const exporter = async (format) => {
     const r = await api("GET", `${ROUTE_CATALOGUE}/exports`);
-    if (format === "Excel") fichierExcel("cataloguemaster", "Catalogue", r.tableur, { grasses: [0] });
-    else fichierCsv("cataloguemaster", r.tableur);
+    if (format === "Excel") fichierExcel("catalogue-master", "Catalogue", r.tableur, { grasses: [0] });
+    else fichierCsv("catalogue-master", r.tableur);
   };
   const controls = (f) => h("tr", {}, h("td", {}, f.nom), h("td", {}, familles.get(f.famille) || f.famille),
     h("td", {}, ETATS_CATALOGUE[f.statut]), h("td", {}, String(f.revision)),

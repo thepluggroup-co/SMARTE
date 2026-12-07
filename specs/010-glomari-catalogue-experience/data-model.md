@@ -1,6 +1,6 @@
 # Modèle de données GLOMARI V3
 
-Ce modèle décrit les identités, les responsabilités et les changements d’état. Les noms de tables ajoutées seront fixés dans les migrations. Les [contrats](contracts/cataloguepublic.md) documentent les projections publiques.
+Ce modèle décrit les identités, les responsabilités et les changements d’état. Les noms de tables ajoutées seront fixés dans les migrations. Les [contrats](contracts/catalogue-public.md) documentent les projections publiques.
 
 ## Référentiel préservé
 
