@@ -681,7 +681,8 @@ export function enregistrerPrecommandes(app: FastifyInstance, pool: pg.Pool, out
     };
   };
   const OUVERTES = `select k.*, p.nom as produit from campagnes_arrivage k join produits p on p.id = k.produit_id
-    where k.entite_id = $1 and k.statut in ('ouverte', 'declenchee') and k.date_limite >= (now() at time zone 'Africa/Douala')::date and k.premiere_reception_le is null`;
+    where k.entite_id = $1 and k.statut in ('ouverte', 'declenchee') and k.date_limite >= (now() at time zone 'Africa/Douala')::date
+      and k.premiere_reception_le is null and catalogue_visible(p.id, $1)`;
 
   app.get<{ Params: { org: string } }>("/marketplace/:org/campagnes", { config: parMinute(60) }, async (req) =>
     parBoutique(pool, req.params.org, async (c, b) => {
@@ -730,6 +731,9 @@ export function enregistrerPrecommandes(app: FastifyInstance, pool: pg.Pool, out
         const { rows: [k] } = await c.query("select * from campagnes_arrivage where id = $1 and entite_id = $2 for update", [req.params.id, bq.branche]);
         if (!k) throw new ErreurApi(404, "introuvable");
         if (!accepteInscriptions(k)) throw new ErreurApi(409, "campagne_close");
+        await c.query("select id from produits where id = $1 for share", [k.produit_id]);
+        const { rows: [publication] } = await c.query<{ visible: boolean }>("select catalogue_visible($1, $2) as visible", [k.produit_id, bq.branche]);
+        if (!publication?.visible) throw new ErreurApi(409, "catalogue_non_publie");
         const q = await quantites(c, k);
         if (q.capacite !== null && q.retenue + b.quantite > q.capacite) throw new ErreurApi(409, "campagne_complete", { disponible: Math.max(q.capacite - q.retenue, 0) });
         const tiersId = await ficheClient(c, bq, k.lieu_id, nom, telephone);

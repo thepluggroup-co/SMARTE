@@ -50,7 +50,7 @@ Le 24 novembre 2026, lot 4 partie C (assistant GLOMARI Care et studio des fiches
   - La fenêtre publique relève de W8 dans `glomari-web`. L’objectif de 80 % de conversations closes sans conseiller se vérifie sur le serveur d’essai avec l’IA réelle.
 
 À faire ensuite :
-1. Essai privé sur un serveur : construction de l'image Docker, HTTPS, tâches planifiées et restauration d'une sauvegarde, jamais essayés.
+1. Essai privé sur un serveur OVHcloud en France (choix du 5 décembre 2026), plan `specs/012-essai-serveur`. Livré dans le dépôt par les demandes n° 23 à 26, fusionnées dans l'ordre : porte d'essai par identifiant commun (`src/porteessai.ts`, cookie signé, pas d'authentification HTTP de base qui gênerait l'en-tête Bearer), bandeau d'essai, refus des prestataires factices hors `ERP_ENVIRONNEMENT=essai`, données fictives (`scripts/donneesessai.ts`), image unique jamais tirée d'un registre, sauvegardes chiffrées par clé publique et copiées hors du serveur, restauration comparée par comptes de contrôle, outil de paiement factice (`POST /paiements-en-ligne/:id/essai`), page de maintenance et retour arrière. Restent la commande du VPS, l'installation et les vérifications sur le serveur (`tasks.md`, T018 et suivantes) ; les scripts de sauvegarde et de restauration n'ont jamais tourné (pas de Docker sur le poste).
 2. Choix du prestataire de paiement par la direction, puis son branchement (un fichier dans `src/`, identifiants dans `.env`), sans toucher au reste du lot 2.
 3. Lot 0, point 4 : la double authentification reste activable par chacun ; la rendre obligatoire est reporté (décision du 22 novembre 2026), en prévoyant d'abord comment chacun l'active.
 4. Avant d'ouvrir les précommandes au public : faire relire par un juriste le texte des conditions (`conditionsPrecommande`, acompte conservé si le solde n'est pas payé à temps).
@@ -109,7 +109,7 @@ Limites connues :
 - Import des clients (`POST /tiers/import` dans `src/relation.ts`, carte dans « Suivi commercial », migration 0047) : colonnes Nom, Téléphone, E-mail, Ville, Source ; au moins le téléphone ou l'e-mail ; droit `tiers.creer` sur la branche choisie, qui seule reçoit les fiches (personne, rôle client). Une erreur de format refuse tout le fichier, avec les lignes à corriger. Un client déjà connu dans la branche (par téléphone, sinon par e-mail) ou répété dans le fichier n'est ni recréé ni modifié : relancer le même fichier ne crée rien ; une fiche d'une autre branche n'est jamais reprise. 20 000 lignes au plus, un seul événement `tiers.importes` par fichier (pas de `tiers.cree` par fiche). Ville et source ne s'affichent pas encore sur la fiche client et ne s'y modifient pas.
 - Mot de passe : 8 caractères minimum, sans maximum, choix d'Achille du 8 novembre 2026 (12 avant).
 - Prix négociés et grilles non appliqués à la caisse. Tranches arrondies à l'unité au portail grossiste.
-- Double authentification non imposée, mot de passe provisoire non imposé côté serveur, sauvegardes non chiffrées, documentation de l'API publique.
+- Double authentification non imposée, mot de passe provisoire non imposé côté serveur, documentation de l'API publique.
 - Trois alertes moyennes de `npm audit` via `@fastify/static` : ne pas lancer `npm audit fix --force`, qui reviendrait à une version bien plus ancienne.
 - Non vérifié : refacturations entre branches pour un rôle limité à une branche ; essais pratiques sur studio, indicateurs, transferts, lots.
 - Avant de vraies données : validation par l'expert comptable, DSF officielle de la DGI, test d'intrusion.

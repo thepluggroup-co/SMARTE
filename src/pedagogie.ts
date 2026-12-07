@@ -395,27 +395,70 @@ export function enregistrerPedagogie(app: FastifyInstance, pool: pg.Pool, outils
   );
   const dansBoutique = <T>(org: string, fn: (c: Client) => Promise<T>) =>
     dansOrganisation(pool, org, fn).catch((e) => { if (e.code === "22P02") throw new ErreurApi(404, "introuvable"); throw e; });
-  app.get<{ Params: { org: string } }>("/boutique/:org", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } }, schema: { params: { type: "object", properties: { org: uuid } } } }, async (req) =>
-    dansBoutique(req.params.org, async (c) => (await c.query("select c.id, c.titre, c.description, c.prix::int8, (select count(*)::int from lecons l where l.cours_id = c.id) as lecons from cours c where c.en_boutique and c.publie order by c.titre limit 500")).rows),
+  const filtreVitrine = { type: "object", properties: { branche: { const: "GTA" } } } as const;
+  const coursGta = `and exists (
+    select 1 from entites b join entites e on e.id = c.entite_id
+    join modules_entite m on m.entite_id = e.id and m.module = 'apprentissage' and m.actif
+    where b.id = entite_branche(e.id) and b.code = 'GTA' and b.type = 'branche' and b.domaine = 'formation' and b.actif and e.actif
+  )`;
+  app.get<{ Params: { org: string }; Querystring: { branche?: "GTA" } }>("/boutique/:org", {
+    config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    schema: { params: { type: "object", properties: { org: uuid } }, querystring: filtreVitrine },
+  }, async (req) =>
+    dansBoutique(req.params.org, async (c) => (await c.query(
+      `select c.id, c.titre, c.description, c.prix::int8, (select count(*)::int from lecons l where l.cours_id = c.id) as lecons
+       from cours c where c.en_boutique and c.publie ${req.query.branche ? coursGta : ""} order by c.titre limit 500`,
+    )).rows),
   );
-  app.post<{ Params: { org: string; id: string }; Body: { nom: string; telephone?: string; email?: string; consentement: boolean; site?: string } }>("/boutique/:org/cours/:id/demande", {
+  app.post<{ Params: { org: string; id: string }; Querystring: { branche?: "GTA" }; Body: { nom: string; telephone?: string; email?: string; consentement: boolean; site?: string; reference?: string } }>("/boutique/:org/cours/:id/demande", {
     config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
-    schema: { params: { type: "object", properties: { org: uuid, id: uuid } }, body: { type: "object", required: ["nom", "consentement"], properties: { nom: texte(200), telephone: { type: "string", maxLength: 30 }, email: { type: "string", format: "email", maxLength: 320 }, consentement: { type: "boolean" }, site: { type: "string", maxLength: 200 } } } },
+    schema: { params: { type: "object", properties: { org: uuid, id: uuid } }, querystring: filtreVitrine, body: { type: "object", required: ["nom", "consentement"], properties: { nom: texte(200), telephone: { type: "string", maxLength: 30 }, email: { type: "string", format: "email", maxLength: 320 }, consentement: { type: "boolean" }, site: { type: "string", maxLength: 200 }, reference: uuid } } },
   }, async (req, reponse) => {
     const b = req.body;
     if (b.site) return reponse.status(201).send({ recu: true });
     if (b.consentement !== true) throw new ErreurApi(400, "consentement_obligatoire");
+    const nom = b.nom.trim();
+    if (!nom) throw new ErreurApi(400, "donnees_invalides");
     const tel = b.telephone?.trim() ? normaliserTelephone(b.telephone) : null;
     const email = b.email?.trim().toLowerCase() || null;
     if (!tel && !email) throw new ErreurApi(400, "contact_obligatoire");
     await dansBoutique(req.params.org, async (c) => {
-      const { rows: [x] } = await c.query("select c.id, c.titre, c.prix, c.entite_id, entite_branche(c.entite_id) as branche from cours c where c.id = $1 and c.en_boutique and c.publie", [req.params.id]);
+      const gta = req.query.branche === "GTA";
+      const { rows: [x] } = await c.query(
+        `select c.id, c.titre, c.prix, c.entite_id, entite_branche(c.entite_id) as branche from cours c
+         where c.id = $1 and c.en_boutique and c.publie ${gta ? coursGta : ""}`, [req.params.id],
+      );
       if (!x) throw new ErreurApi(404, "introuvable");
-      const { rows: [t] } = await c.query("select id from tiers where branche_id = $1 and not archive and ((telephone is not null and telephone = $2) or (email is not null and email = $3)) limit 1", [x.branche, tel, email]);
-      const tiers = t?.id ?? (await c.query("insert into tiers (organisation_id, type, nom, email, telephone, roles, entite_origine_id, branche_id) values ($1, 'personne', $2, $3, $4, '{prospect}', $5, $6) returning id", [req.params.org, b.nom.trim(), email, tel, x.entite_id, x.branche])).rows[0].id;
       const { rows: mod } = await c.query("select 1 from modules_entite where entite_id = $1 and module = 'crm' and actif", [x.entite_id]);
       const entite = mod[0] ? x.entite_id : x.branche;
-      await c.query("insert into opportunites (organisation_id, entite_id, tiers_id, titre, montant_estime, source) values ($1, $2, $3, $4, $5, 'Boutique de cours')", [req.params.org, entite, tiers, `Cours : ${x.titre}`.slice(0, 200), x.prix]);
+      const titre = `Cours : ${x.titre}`.slice(0, 200);
+      const reference = gta ? b.reference?.toLowerCase() : undefined;
+      if (reference) {
+        await c.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`boutique-cours:${reference}`]);
+        const { rows: [deja] } = await c.query(
+          `select o.titre, o.entite_id, o.source, t.telephone, t.email from opportunites o join tiers t on t.id = o.tiers_id where o.id = $1`, [reference],
+        );
+        if (deja) {
+          if (deja.entite_id !== entite || deja.source !== "Boutique de cours" || deja.titre !== titre
+            || !((tel && deja.telephone === tel) || (email && deja.email === email))) {
+            throw new ErreurApi(409, "reference_deja_utilisee");
+          }
+          return;
+        }
+      }
+      if (gta) {
+        if (!mod.length && !(await c.query("select 1 from modules_entite where entite_id = $1 and module = 'crm' and actif", [entite])).rowCount) {
+          throw new ErreurApi(409, "module_inactif");
+        }
+        const contacts = [...(email ? [`tiers-email:${x.branche}:${email}`] : []), ...(tel ? [`tiers:${x.branche}:${tel}`] : [])];
+        for (const contact of contacts) await c.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [contact]);
+      }
+      const { rows: [t] } = await c.query("select id from tiers where branche_id = $1 and not archive and ((telephone is not null and telephone = $2) or (email is not null and email = $3)) order by cree_le, id limit 1", [x.branche, tel, email]);
+      const tiers = t?.id ?? (await c.query("insert into tiers (organisation_id, type, nom, email, telephone, roles, entite_origine_id, branche_id) values ($1, 'personne', $2, $3, $4, '{prospect}', $5, $6) returning id", [req.params.org, nom, email, tel, x.entite_id, x.branche])).rows[0].id;
+      await c.query(
+        "insert into opportunites (id, organisation_id, entite_id, tiers_id, titre, montant_estime, source) values (coalesce($6::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, 'Boutique de cours')",
+        [req.params.org, entite, tiers, titre, x.prix, reference ?? null],
+      );
     });
     return reponse.status(201).send({ recu: true });
   });

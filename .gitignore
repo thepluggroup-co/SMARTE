@@ -6,6 +6,11 @@ dist/
 !.env.production.exemple
 *.log
 coverage/
+playwright-report/
+test-results/
+build/
+__pycache__/
 .apercu/
 .glomari-local/
 .vscode/
+sauvegardes/

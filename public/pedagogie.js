@@ -5,7 +5,7 @@ async function ecranPedagogie(message) {
   const gere = droits.includes("apprentissage.gerer");
   const orgId = (jeton || "").split(".")[0];
   vue(h("button", { class: "discret", onclick: () => ecranCours() }, "← Cours"), h("h1", {}, "Pédagogie"), message ? h("div", { class: "succes", role: "status" }, message) : null,
-    h("p", {}, h("a", { href: `/boutique.html?o=${orgId}`, target: "_blank", rel: "noopener" }, "Boutique publique des cours")),
+    h("p", {}, h("a", { href: `/marketplaces/gta.html?o=${encodeURIComponent(orgId)}`, target: "_blank", rel: "noopener" }, "Marketplace publique GTA")),
     h("div", { class: "carte" }, h("h2", {}, "Cours en boutique et animation"), cours.map((c) => h("div", { class: "apprenant" }, h("div", { class: "ligne" }, h("span", { class: "nom" }, c.titre), h("button", { class: "discret", onclick: () => ecranAnimation(c) }, "Devoirs et questions")),
       gere ? formulaire(async (v) => { await api("PUT", `/cours/${c.id}/boutique`, { enBoutique: v.b === "oui", prix: Number(v.p || 0) }); ecranPedagogie("Boutique mise à jour."); }, [h("div", { class: "grille" }, choix("b", "En boutique", [[c.en_boutique ? "oui" : "non", c.en_boutique ? "Oui" : "Non"], [c.en_boutique ? "non" : "oui", c.en_boutique ? "Non" : "Oui"]]), champ("Prix (FCFA)", { name: "p", type: "number", min: 0, value: c.prix ?? 0 }))], "Enregistrer") : null))),
     h("div", { class: "carte" }, h("h2", {}, "Banque de questions"), themes.map((t) => h("div", { class: "ligne" }, h("span", {}, t.theme), h("span", {}, `${t.nombre} question(s)`))),

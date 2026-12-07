@@ -3,22 +3,6 @@
 let utilisateurCaisse = null;
 let synchroEnCours = false;
 
-const lireLocal = (magasin, cle, defaut) => {
-  try {
-    const v = magasin.getItem(cle);
-    return v ? JSON.parse(v) : defaut;
-  } catch {
-    return defaut;
-  }
-};
-const ecrireLocal = (magasin, cle, valeur) => {
-  try {
-    magasin.setItem(cle, JSON.stringify(valeur));
-    return true;
-  } catch {
-    return false;
-  }
-};
 const cleFile = () => `smarte.ventes.${utilisateurCaisse}`;
 const fileVentes = () => lireLocal(localStorage, cleFile(), []);
 const ecrireFile = (file) => ecrireLocal(localStorage, cleFile(), file);

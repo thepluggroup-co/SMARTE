@@ -6,6 +6,13 @@ node_modules/
 !.env.production.exemple
 *.log
 coverage/
+playwright-report/
+test-results/
+.glomari-local/
+build/
+dist/
+Dockerfile*
+.dockerignore
 .apercu/
 specs/
 .claude/

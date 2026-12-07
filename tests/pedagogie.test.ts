@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
+import { dansOrganisation } from "../src/base.js";
 import { appliquerRemise } from "../src/pedagogie.js";
 import { environnement, MOT_DE_PASSE } from "./outils.js";
 const env = await environnement();
@@ -122,5 +124,27 @@ describe("apprentissage", () => {
     expect((await D({ nom: "A", consentement: false, telephone: "699" })).statusCode).toBe(400);
     expect((await D({ nom: "Acheteur", consentement: true, telephone: "699123456" })).statusCode).toBe(201);
     expect((await env.api("GET", "/prospects/classement", o.jeton)).corps[0]).toMatchObject({ nom: "Acheteur", source: "Boutique de cours" });
+  });
+  it("limite la vitrine GTA à ses cours et enregistre une seule demande rejouée", async () => {
+    const { o, C } = await prep();
+    const id = await C("Cours GTA");
+    const autre = (await dansOrganisation(env.poolAdmin, o.organisationId, (client) => client.query(
+      `insert into cours (organisation_id, entite_id, titre, publie, en_boutique, prix)
+       values ($1, $2, 'Cours hors branche', true, true, 1000) returning id`, [o.organisationId, o.entites.GLOMARI],
+    ))).rows[0].id;
+    await env.api("PUT", `/cours/${id}/boutique`, o.jeton, { enBoutique: true, prix: 20000 });
+    const catalogue = await env.api("GET", `/boutique/${o.organisationId}?branche=GTA`);
+    expect(catalogue.corps).toEqual([expect.objectContaining({ id, prix: 20000 })]);
+    const corps = { nom: "Apprenant vitrine", email: "vitrine@example.test", consentement: true, reference: randomUUID() };
+    const envoyer = (cours: string, charge = corps) => env.api("POST", `/boutique/${o.organisationId}/cours/${cours}/demande?branche=GTA`, undefined, charge);
+    expect((await envoyer(autre)).statut).toBe(404);
+    expect((await envoyer(id, { ...corps, consentement: false })).statut).toBe(400);
+    expect((await Promise.all([envoyer(id), envoyer(id)])).map((r) => r.statut)).toEqual([201, 201]);
+    expect((await envoyer(id, { ...corps, email: "autre@example.test" })).statut).toBe(409);
+    const demandes = await dansOrganisation(env.poolAdmin, o.organisationId, (client) => client.query(
+      `select o.entite_id, o.montant_estime, t.branche_id from opportunites o join tiers t on t.id = o.tiers_id
+       where o.organisation_id = $1 and o.source = 'Boutique de cours'`, [o.organisationId],
+    ));
+    expect(demandes.rows).toEqual([{ entite_id: T(o), branche_id: T(o), montant_estime: 20000 }]);
   });
 });
