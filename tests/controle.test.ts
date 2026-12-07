@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { dansOrganisation } from "../src/base.js";
 import { adressePrivee, niveauKpi, projectionMois, signature, urlAutorisee } from "../src/controle.js";
 import { creerServeur } from "../src/serveur.js";
+import { jour } from "./canaloutils.js";
 import { environnement, MOT_DE_PASSE, OPTIONS } from "./outils.js";
 
 const env = await environnement();
@@ -138,7 +139,7 @@ describe("contrôle financier", () => {
     const o = await env.nouvelleOrganisation();
     const w = (await env.api("POST", "/portefeuilles", o.jeton, { entiteId: G(o), nom: "B", type: "banque", soldeInitial: 1000 })).corps.id;
     await env.api("POST", `/portefeuilles/${w}/mouvements`, o.jeton, { sens: "sortie", montant: 200, libelle: "Dépense" });
-    const j = new Date().toISOString().slice(0, 10);
+    const j = jour();
     const r = await env.api("POST", `/portefeuilles/${w}/rapprochement`, o.jeton, { jour: j, soldeReleve: 790, lignes: [{ jour: j, montant: -200 }, { jour: j, montant: -10 }] });
     expect(r.corps).toMatchObject({ solde_systeme: 800, ecart: -10, correspondances: 1 });
     expect(r.corps.absents_du_systeme).toHaveLength(1);

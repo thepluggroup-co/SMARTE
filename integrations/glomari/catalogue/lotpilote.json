@@ -1,0 +1,44 @@
+{
+  "versionSchema": 1,
+  "origine": "Samsung Afrique pour les identités. Relevé Glotelho Cameroun du 2026-12-03 pour les configurations comparables.",
+  "fiches": [
+    {
+      "cle": "samsung-galaxy-a07",
+      "slug": "samsung-galaxy-a07",
+      "nom": "Samsung Galaxy A07",
+      "famille": "TEL-SMARTPHONES",
+      "marque": "Samsung",
+      "modele": "Galaxy A07",
+      "variantes": [
+        { "code": "SM-A075FZGDAFB", "attributs": { "Stockage": "64 Go", "Couleur": "Vert" } },
+        { "code": "SM-A075FZKHAFB", "attributs": { "Stockage": "128 Go", "Couleur": "Noir" } }
+      ],
+      "preuves": [
+        { "type": "identite", "reference": "https://www.samsung.com/africa_fr/smartphones/galaxy-a/galaxy-a07-green-64gb-sm-a075fzgdafb/", "date": "2026-12-02" },
+        { "type": "identite", "reference": "https://www.samsung.com/africa_fr/smartphones/galaxy-a/galaxy-a07-black-128gb-sm-a075fzkhafb/", "date": "2026-12-02" },
+        {
+          "type": "prix_observe",
+          "reference": "https://www.glotelho.com/product/samsung-galaxy-a07-64-go-4go-ram-6-7-50-mp-5000-mah-garantie-24-mois-66452",
+          "date": "2026-12-03",
+          "montant": 78500,
+          "devise": "XAF",
+          "nature": "observe",
+          "canal": "en ligne",
+          "unite": "pièce",
+          "zone": "Cameroun"
+        },
+        {
+          "type": "prix_observe",
+          "reference": "https://glotelho.cm/product/samsung-galaxy-a07-128-go-4go-ram-6-7-50-mp-5000-mah-garantie-24-mois-66453",
+          "date": "2026-12-03",
+          "montant": 92000,
+          "devise": "XAF",
+          "nature": "observe",
+          "canal": "en ligne",
+          "unite": "pièce",
+          "zone": "Cameroun"
+        }
+      ]
+    }
+  ]
+}

@@ -332,7 +332,7 @@ export function enregistrerPaiementEnLigne(
   }, async (req) =>
     protege(req, async (ctx) => {
       const { rows: [w] } = await ctx.client.query(
-        "select *, expire_le > now() as en_cours from commandes_web where id = $1 and reference_glomari is not null for update",
+        "select *, expire_le > now() as en_cours from commandes_web where id = $1 and (reference_glomari is not null or reference_vitrine is not null) for update",
         [req.params.id],
       );
       if (!w) throw new ErreurApi(404, "introuvable");

@@ -319,19 +319,43 @@ export function enregistrerComptesClients(app: FastifyInstance, pool: pg.Pool, o
   // ---------- Fidélité ----------
 
   /** Les points de la fiche de cette branche : les fiches, donc les points, sont séparées par branche. */
-  app.get<{ Params: { org: string } }>("/marketplace/:org/compte/fidelite", async (req) =>
-    parBoutique(pool, req.params.org, async (c, b) => {
+  app.get<{ Params: { org: string } }>("/marketplace/:org/compte/fidelite", async (req, reply) => {
+    reply.header("Cache-Control", "no-store");
+    return parBoutique(pool, req.params.org, async (c, b) => {
       const s = await clientConnecte(c, b, req);
-      const { rows: [regle] } = await c.query("select actif, valeur_point from regles_fidelite where branche_id = $1", [b.branche]);
-      const { rows: [t] } = await c.query("select coalesce(sum(points), 0)::int8 as solde from points_fidelite where tiers_id = $1", [s.tiers_id]);
-      const { rows: mouvements } = await c.query(
-        "select (cree_le at time zone 'Africa/Douala')::date::text as date, points, motif from points_fidelite where tiers_id = $1 order by cree_le desc, id limit 50",
-        [s.tiers_id],
+      const { rows: [bilan] } = await c.query(
+        `with solde as (select coalesce(sum(points), 0)::bigint as points from points_fidelite where tiers_id = $2),
+         jour_local as (select (now() at time zone 'Africa/Douala')::date::text as jour),
+         mouvements as (
+           select (p.cree_le at time zone 'Africa/Douala')::date::text as date, p.points, p.motif, v.numero as vente, p.cree_le, p.id
+           from points_fidelite p left join ventes_comptoir v on v.id = p.vente_id and v.tiers_id = $2
+           where p.tiers_id = $2 order by p.cree_le desc, p.id limit 50
+         ), eligibles as (
+           select c.slug, publication->>'titre' as titre, publication->>'description' as description,
+             publication->>'fin' as fin, publication#>>'{avantage,nature}' as nature,
+             (publication#>>'{avantage,seuilPoints}')::bigint as seuil
+           from catalogue_contenus c cross join jour_local cross join solde s
+           where c.branche_id = $1 and c.type = 'avantage' and c.publication is not null
+             and coalesce(publication->>'debut', jour) <= jour and coalesce(publication->>'fin', jour) >= jour
+             and (publication#>>'{avantage,seuilPoints}')::bigint <= s.points
+         ), offres as (
+           (select * from eligibles where nature = 'niveau' order by seuil desc, slug limit 1)
+           union all
+           (select * from eligibles where nature <> 'niveau' order by seuil desc, slug limit 59)
+         )
+         select coalesce(r.actif, false) as actif, s.points as solde,
+           s.points::double precision * coalesce(r.valeur_point, 0) as valeur_fcfa,
+           case when r.actif then jsonb_build_object('fcfa_par_point', r.fcfa_par_point, 'valeur_point', r.valeur_point) end as regle,
+           coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('date', date, 'points', points, 'motif', motif, 'vente', vente))
+                         order by cree_le desc, id) from mouvements), '[]'::jsonb) as mouvements,
+           case when r.actif then coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                         'titre', titre, 'description', description, 'fin', fin, 'nature', nature, 'seuilPoints', seuil))
+                         order by seuil desc, slug) from offres), '[]'::jsonb) else '[]'::jsonb end as avantages
+         from solde s left join regles_fidelite r on r.branche_id = $1`, [b.branche, s.tiers_id],
       );
-      const solde = Number(t.solde);
-      return { actif: Boolean(regle?.actif), solde, valeur_fcfa: regle ? solde * Number(regle.valeur_point) : 0, mouvements };
-    }),
-  );
+      return bilan;
+    });
+  });
 
   // ---------- Personnel ----------
 

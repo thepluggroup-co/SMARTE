@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-espace="formation">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explorez les parcours de la Global Training Academy en commerce, marketing, bureautique et mentorat.">
+  <title>Formations GTA | Global Training Academy</title>
+  <link rel="icon" type="image/png" href="images/logogta.png">
+  <link rel="stylesheet" href="/interface.css">
+  <link rel="stylesheet" href="marketplaces.css">
+  <script src="catalogues.js" defer></script>
+  <script src="packs.js" defer></script>
+  <script src="marketplaces.js" defer></script>
+</head>
+<body class="smarte-v5" data-marketplace="gta">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="groupbar"><div class="wrap groupbar-inner"><span>Smart Global Concepts</span><a href="glomari.html">GLOMARI Marketplace <span aria-hidden="true">↗</span></a></div></div>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#accueil" aria-label="Accueil GTA"><img src="images/logogta.png" alt="GTA" width="480" height="222"></a>
+      <button class="icon menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Ouvrir le menu"><span aria-hidden="true">☰</span></button>
+      <nav id="navigation" class="navigation" aria-label="Navigation principale">
+        <a href="#accueil">Accueil</a>
+        <a href="#catalogue">Formations</a>
+        <a href="#carriere">Carrière</a>
+      </nav>
+      <form class="search" role="search">
+        <button class="search-submit" type="submit" aria-label="Afficher les résultats"><span class="search-icon" aria-hidden="true"></span></button>
+        <input id="recherche" type="search" name="q" placeholder="Rechercher une formation..." aria-label="Rechercher une formation">
+      </form>
+      <div class="header-actions">
+        <button class="icon theme" type="button" aria-label="Thème sombre" aria-pressed="false"><span aria-hidden="true">☾</span></button>
+        <button class="icon account" type="button" aria-label="Mon espace"><span class="person-icon" aria-hidden="true"></span></button>
+        <button class="selection" type="button"><span>Sélection</span><span class="count">0</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="contenu" tabindex="-1">
+    <section class="hero" id="accueil" aria-labelledby="titre">
+      <div class="hero-content">
+        <p class="eyebrow">Formations aux métiers du numérique</p>
+        <h1 id="titre">Apprenez aujourd’hui. Construisez votre avenir.</h1>
+        <p>De la bureautique à la vente en ligne, explorez des parcours pour lancer un projet, développer votre activité ou gagner en autonomie.</p>
+        <div class="actions">
+          <a class="button button-hero" href="#catalogue">Explorer les formations</a>
+          <a class="button button-outline" href="#carriere">Découvrir les débouchés</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <img class="hero-image" src="images/accueilgta.jpg" alt="" width="1100" height="619" fetchpriority="high">
+        <div class="hero-brand"><img src="images/logogta.png" alt="" width="480" height="222"></div>
+      </div>
+    </section>
+    <ul class="highlights" aria-label="Repères pour choisir son parcours">
+      <li><strong>Quatre domaines</strong><span>Commerce, marketing, bureautique et mentorat</span></li>
+      <li><strong>Exercices pratiques</strong><span>Des mises en situation liées à vos projets</span></li>
+      <li><strong>Tarifs en FCFA (XAF)</strong><span data-mode-texte data-apercu="Prix indicatifs pour cet aperçu">Tarifs publiés par GTA</span></li>
+    </ul>
+    <section class="section" id="catalogue" aria-labelledby="titre-catalogue">
+      <div class="section-heading">
+        <div><p class="eyebrow">Les formations</p><h2 id="titre-catalogue" tabindex="-1">Construisez votre parcours</h2><p data-mode-texte data-apercu="Catalogue de démonstration · Programmes et tarifs indicatifs">Cours publiés par GTA dans SMARTE</p></div>
+        <label class="sort">Trier par
+          <select id="tri"><option value="reference">Recommandés</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option></select>
+        </label>
+      </div>
+      <div id="filtres" class="filters" role="group" aria-label="Filtrer par domaine"></div>
+      <p id="resultats" class="results" role="status"></p>
+      <div id="grille" class="grid"></div>
+      <noscript><p>Activez JavaScript pour parcourir le catalogue et préparer votre sélection.</p></noscript>
+    </section>
+    <section class="bridge" id="carriere" aria-labelledby="titre-carriere">
+      <div>
+        <p class="eyebrow">GTA × GLOMARI</p>
+        <h2 id="titre-carriere">Mettez vos compétences en pratique avec GLOMARI.</h2>
+        <p>Explorez une vitrine commerciale pour observer la présentation des produits, le tri et le parcours d’achat. Utilisez ces exemples pour construire votre propre projet.</p>
+        <a class="button button-hero" href="glomari.html">Découvrir la boutique GLOMARI</a>
+      </div>
+      <ul>
+        <li><strong>Construire une offre</strong><span>Choisissez vos produits, rédigez les fiches et fixez des prix cohérents.</span></li>
+        <li><strong>Développer son audience</strong><span>Préparez un calendrier de contenus et suivez les résultats de vos campagnes.</span></li>
+        <li><strong>Gérer les ventes</strong><span>Organisez la prise de commande, le suivi et la relation client.</span></li>
+      </ul>
+    </section>
+    <section class="section questions" aria-labelledby="titre-questions">
+      <h2 id="titre-questions">Avant de vous inscrire</h2>
+      <div>
+        <details><summary>Quel parcours choisir pour débuter&nbsp;?</summary><p>La bureautique aide à maîtriser les outils du quotidien. Pour lancer une activité de vente, commencez par l’e-commerce opérationnel, puis explorez le marketing digital selon vos besoins.</p></details>
+        <details><summary>Où confirmer les dates et les conditions&nbsp;?</summary><p>Les dates, le format des cours, les prérequis et les modalités de certification se confirment auprès de GTA selon la session ouverte.</p></details>
+        <details><summary>Comment faire une demande d’inscription&nbsp;?</summary><p data-mode-texte data-apercu="Ajoutez les formations qui vous intéressent, puis simulez une préinscription depuis votre sélection.">Ouvrez la fiche du cours ou retrouvez-le dans votre sélection, puis envoyez vos coordonnées pour que GTA vous contacte au sujet du paiement et de l’accès au cours.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><strong>GTA</strong> · Global Training Academy<br><span data-mode-texte data-apercu="Aperçu interactif de Smart Global Concepts">Smart Global Concepts</span></p>
+      <div class="footer-actions">
+        <a href="glomari.html">Explorer GLOMARI</a>
+        <button class="quiet motion" type="button" aria-pressed="false">Réduire les animations</button>
+        <button class="quiet density" type="button" aria-pressed="false">Vue compacte</button>
+      </div>
+    </div>
+  </footer>
+  <dialog id="fenetre" aria-labelledby="titre-fenetre">
+    <form class="close" method="dialog"><button class="icon" aria-label="Fermer" value="fermer" autofocus>×</button></form>
+    <div id="dialogue"></div>
+  </dialog>
+  <p class="toast" role="status"></p>
+</body>
+</html>

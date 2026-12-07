@@ -1,0 +1,72 @@
+[
+  {
+    "parent": "3c0ec101-ceb1-48d0-be83-7c28fb6c0ab8",
+    "code": "8NJ6M",
+    "attributs": {
+      "Résolution": "1920 × 1080"
+    }
+  },
+  {
+    "parent": "d377c27a-f7f0-49a6-b0d2-e6114d2383d6",
+    "code": "90314303",
+    "attributs": {
+      "Couleur": "Noir",
+      "Format photo": "21 × 30 cm"
+    }
+  },
+  {
+    "parent": "a49c475d-92eb-4013-a741-97ada1347b78",
+    "code": "70261150",
+    "attributs": {
+      "Revêtement": "Vissle gris foncé"
+    }
+  },
+  {
+    "parent": "3ec3ae0a-c784-4727-bdc5-04bc5d95cf09",
+    "code": "8920311",
+    "attributs": {
+      "Taille": 5
+    }
+  },
+  {
+    "parent": "aad646ea-b013-443b-8703-6a34f16cc5ad",
+    "code": "CANDIDAT-LACOSTE-L1212-00",
+    "attributs": {
+      "Composition": "100 % coton"
+    }
+  },
+  {
+    "parent": "fc411abc-ba1a-4979-a995-7f5b3168c775",
+    "code": "NA331-00"
+  },
+  {
+    "parent": "f404fde0-618d-46b8-a6ce-04bf98e1f82b",
+    "code": "SM-A075FZGDAFB",
+    "attributs": {
+      "Couleur": "Vert",
+      "Stockage": "64 Go"
+    }
+  },
+  {
+    "parent": "f404fde0-618d-46b8-a6ce-04bf98e1f82b",
+    "code": "SM-A075FZKHAFB",
+    "attributs": {
+      "Couleur": "Noir",
+      "Stockage": "128 Go"
+    }
+  },
+  {
+    "parent": "50f99c40-6947-480f-876e-d03c930c9b6a",
+    "code": "CANDIDAT-TANGUI-150CL",
+    "attributs": {
+      "Contenance": "1,5 L"
+    }
+  },
+  {
+    "parent": "097ac33b-f309-442c-b7b4-6db1ea93b74a",
+    "code": "G25904AZ",
+    "attributs": {
+      "Diamètre": "24 cm"
+    }
+  }
+]

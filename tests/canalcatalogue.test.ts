@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { prixPromo } from "../src/commerce.js";
 import { calculerLigne } from "../src/facturation.js";
+import { prestataireFactice } from "../src/paiementenligne.js";
+import { creerServeur } from "../src/serveur.js";
 import { boutique, jour } from "./canaloutils.js";
-import { environnement } from "./outils.js";
+import { environnement, OPTIONS } from "./outils.js";
 
 const env = await environnement();
 afterAll(env.fermer);
@@ -33,7 +35,7 @@ describe("canal en ligne : boutique et catalogue public", () => {
     const promo = (await env.api("GET", `/marketplace/${b.org}/catalogue`)).corps.catalogue[0];
     expect(promo.prix_ttc).toBe(ttc(prixPromo(1000, "pourcentage", 10), 19.25));
 
-    const photo = await env.app.inject({ method: "GET", url: `/marketplace/${b.org}/produits/${p}/photos/1` });
+    const photo = await env.app.inject({ method: "GET", url: `/marketplace/${b.org}/produits/${p}/photos/1?branche=GLOMARI` });
     expect(photo.statusCode).toBe(200);
     expect(photo.headers["cache-control"]).toContain("public");
     expect(photo.headers["content-type"]).toBe("image/png");
@@ -47,15 +49,15 @@ describe("canal en ligne : boutique et catalogue public", () => {
       [b.org, b.o.entites.GTA],
     )).rows[0].id as string;
 
-    expect((await env.api("GET", `/marketplace/${b.org}/catalogue`)).corps.catalogue.map((x: { id: string }) => x.id)).toEqual([p]);
+    expect((await env.api("GET", `/marketplace/${b.org}/catalogue?branche=GLOMARI`)).corps.catalogue.map((x: { id: string }) => x.id)).toEqual([p]);
     expect((await env.api("GET", `/marketplace/${b.org}/produits/${gta}/photos/1`)).statut).toBe(404);
 
     expect((await b.api("POST", "/reservations-stock", { entiteId: b.lieu, produitId: p, quantite: 2 })).statut).toBe(201);
-    const d = await env.api("GET", `/marketplace/${b.org}/disponibilite?produits=${p},${gta}`);
+    const d = await env.api("GET", `/marketplace/${b.org}/disponibilite?branche=GLOMARI&produits=${p},${gta}`);
     expect(d.corps).toEqual([{ produit_id: p, lieux: { [b.lieu]: 8 } }]);
     expect((await env.api("GET", `/marketplace/${b.org}/disponibilite?produits=pas-un-uuid`)).corps.erreur).toBe("donnees_invalides");
 
-    const z = (await env.api("GET", `/marketplace/${b.org}/zones`)).corps;
+    const z = (await env.api("GET", `/marketplace/${b.org}/zones?branche=GLOMARI`)).corps;
     expect(z.lieux).toEqual([{ id: b.lieu, nom: "GLOMARI Mall Douala" }]);
     expect(z.zones).toEqual([{ id: b.zoneId, nom: "Akwa", frais: 1000, delai_jours: 1 }]);
     expect(z.points_relais).toEqual([{ id: b.relaisId, nom: "Relais Kotto", adresse: "Carrefour Kotto" }]);
@@ -75,5 +77,22 @@ describe("canal en ligne : boutique et catalogue public", () => {
 
     expect((await b.api("POST", "/canal-config", { entiteId: b.G, actif: false })).corps).toEqual({ actif: false });
     expect((await env.api("GET", `/marketplace/${b.org}/catalogue`)).statut).toBe(404);
+  });
+
+  it("résout le canal et ses moyens de paiement dans l’organisation demandée", async () => {
+    const b = await boutique(env);
+    const autre = await boutique(env);
+    const app = await creerServeur(env.poolApp, { ...OPTIONS, vitrines: { organisation: b.o.slug }, prestatairesPaiement: [prestataireFactice("vitrine-test")] });
+    try {
+      const contexte = (options = "") => app.inject({ method: "GET", url: `/marketplaces/contexte${options}` });
+      const defaut = await contexte();
+      expect(defaut.headers["cache-control"]).toBe("no-store");
+      expect(defaut.json()).toEqual({ organisationId: b.org, canalGlomari: true, paiementsGlomari: ["orange_money", "mtn_momo"] });
+      expect((await contexte(`?o=${autre.org}`)).json()).toMatchObject({ organisationId: autre.org, canalGlomari: true });
+      await b.api("POST", "/canal-config", { entiteId: b.G, actif: false });
+      expect((await contexte(`?o=${b.org}`)).json()).toEqual({ organisationId: b.org, canalGlomari: false, paiementsGlomari: [] });
+    } finally {
+      await app.close();
+    }
   });
 });

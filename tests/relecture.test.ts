@@ -2,13 +2,13 @@ import { afterAll, describe, expect, it } from "vitest";
 import { dansOrganisation } from "../src/base.js";
 import { adressePrivee, urlAutorisee } from "../src/controle.js";
 import { situationScolarite } from "../src/scolarite.js";
+import { jour as j } from "./canaloutils.js";
 import { environnement, MOT_DE_PASSE } from "./outils.js";
 const env = await environnement();
 afterAll(() => env.fermer());
 type Org = Awaited<ReturnType<typeof env.nouvelleOrganisation>>;
 const G = (o: Org) => o.entites.GLOMARI!;
 const T = (o: Org) => o.entites.GTA!;
-const j = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 async function compte(o: Org, code: string, entiteId: string) {
   const roles = (await env.api("GET", "/roles", o.jeton)).corps;
   const email = `${code}${Math.random().toString(36).slice(2)}@test.cm`;
