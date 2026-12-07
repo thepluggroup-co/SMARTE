@@ -188,7 +188,7 @@ async function peupler(app: FastifyInstance, poolAdmin: pg.Pool) {
     });
   }
 
-  const { mixeur } = await peuplerDonneesFictives(api, requete, { organisationId, gta, glomari, mall, agence });
+  const { mixeur, robot } = await peuplerDonneesFictives(api, requete, { organisationId, gta, glomari, mall, agence });
   if (integrationGlomari) {
     const maison = await api("POST", "/categories-articles", { entiteId: glomari, nom: "Maison" });
     const cuisine = await api("POST", "/categories-articles", { entiteId: glomari, nom: "Cuisine", parentId: maison.id });
@@ -197,6 +197,33 @@ async function peupler(app: FastifyInstance, poolAdmin: pg.Pool) {
       code: "MIX-VIOLET-DEMO", attributs: { Couleur: "violet" }, prixVente: 47500,
     });
     await api("POST", "/stocks/mouvements", { entiteId: mall, produitId: violet.id, type: "entree", quantite: 4, coutUnitaire: 28000 });
+    // Cartes de la vitrine (specs/011) : deux univers de la taxonomie et des avis publiés sur le mixeur, données fictives.
+    const petit = await api("POST", "/categories-articles", { entiteId: glomari, nom: "Petit électroménager", parentId: maison.id });
+    await api("PUT", "/produits/" + robot + "/classement", { categorieId: petit.id });
+    for (const [code, categorieErpId] of [["CUI-MIXEURS-ET-BLENDERS", cuisine.id], ["ELM-PETIT-ELECTROMENAGER-ET-ACCESSOIRES", petit.id]]) {
+      await api("PUT", "/catalogue-intelligence/taxonomie/rattachement", { branche: glomari, code, categorieErpId });
+    }
+    const client = await poolAdmin.connect();
+    try {
+      await client.query("begin");
+      await client.query("select set_config('app.organisation_id', $1, true)", [organisationId]);
+      for (const [nom, note, commentaire] of [["Awa Démo", 5, "Puissant et facile à nettoyer."], ["Paul Démo", 4, "Bon mixeur pour la maison."]] as const) {
+        await client.query(
+          `with t as (insert into tiers (organisation_id, type, nom, roles, branche_id) values ($1, 'personne', $2, '{client}', $3) returning id),
+           d as (insert into demandes_retour (organisation_id, entite_id, code, cible_type, cible, source_type, source_id, tiers_id, repondu_le)
+                 select $1, $3, md5(random()::text), 'commande', 'Commande de démonstration', 'colis', gen_random_uuid(), t.id, now() from t returning id)
+           insert into retours_clients (organisation_id, demande_id, produit_id, note, commentaire, statut)
+           select $1, d.id, $4, $5, $6, 'publie' from d`,
+          [organisationId, nom, glomari, mixeur, note, commentaire],
+        );
+      }
+      await client.query("commit");
+    } catch (erreur) {
+      await client.query("rollback");
+      throw erreur;
+    } finally {
+      client.release();
+    }
   }
 }
 
