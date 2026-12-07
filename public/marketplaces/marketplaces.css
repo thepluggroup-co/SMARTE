@@ -556,3 +556,157 @@ html.still body[data-experience] .card:focus-within { transform: none; transitio
 @media (prefers-reduced-motion: reduce) {
   body[data-experience] .card { transform: none !important; transition: none !important; }
 }
+
+/* ---------- Cartes vivantes de la vitrine GLOMARI (specs/011-cartes-produits-interactives) ----------
+   L'état actif pose --actif: 1 ; le mode d'expérience fixe l'ampleur du mouvement (research.md, R1) :
+   Essential soulève la photo, Enhanced et Immersive ajoutent profondeur, inclinaison, ondes et indicateur.
+   La réduction des mouvements remet tout à zéro : seuls la bordure et la lumière changent. */
+body[data-marketplace] {
+  --halo-souleve: -6px; --halo-profondeur: 0px; --halo-agrandi: 0; --halo-echelle: .05; --halo-ondes: none; --halo-eq: none;
+}
+body[data-marketplace]:is([data-experience="enhanced"], [data-experience="immersive"]) {
+  --halo-souleve: 0px; --halo-profondeur: 70px; --halo-agrandi: .06; --halo-ondes: halo-onde; --halo-eq: halo-eq;
+}
+html.still body[data-marketplace] {
+  --halo-souleve: 0px; --halo-profondeur: 0px; --halo-agrandi: 0; --halo-echelle: 0; --halo-ondes: none; --halo-eq: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-marketplace], body[data-marketplace][data-experience] {
+    --halo-souleve: 0px; --halo-profondeur: 0px; --halo-agrandi: 0; --halo-echelle: 0; --halo-ondes: none; --halo-eq: none;
+  }
+}
+
+body[data-marketplace] .card.card-halo {
+  --carte-accent: #f4a327; --carte-rgb: 244 163 39; --carte-texte: #2b0185;
+  --actif: 0; --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 36%;
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 1px solid rgb(var(--carte-rgb) / calc(.35 + var(--actif) * .5));
+  border-radius: 18px;
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform .24s ease-out, border-color .3s, box-shadow .3s;
+}
+body[data-marketplace] .card-halo:is(.active, :has(.button:focus-visible)) {
+  --actif: 1; --ondes-actives: var(--halo-ondes); --eq-actif: var(--halo-eq);
+  box-shadow: 0 18px 40px #1506282e, 0 0 26px rgb(var(--carte-rgb) / .28);
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-marketplace] .card.card-halo:hover {
+    --actif: 1; --ondes-actives: var(--halo-ondes); --eq-actif: var(--halo-eq);
+    box-shadow: 0 18px 40px #1506282e, 0 0 26px rgb(var(--carte-rgb) / .28);
+  }
+}
+body[data-marketplace] .card-halo:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+html.still body[data-marketplace] .card.card-halo { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  body[data-marketplace] .card.card-halo { transform: none !important; }
+}
+
+.card-halo .halo-lumiere {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx) var(--my), rgb(var(--carte-rgb) / .26), transparent 62%),
+    linear-gradient(220deg, rgb(var(--carte-rgb) / .16), transparent 42%);
+  opacity: calc(.55 + var(--actif) * .45);
+  transition: opacity .3s;
+}
+.card-halo .halo-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 0; }
+.card-halo .halo-indicateur { display: flex; align-items: center; gap: 3px; height: 16px; color: var(--carte-accent); }
+.card-halo .halo-indicateur i {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: var(--eq-actif, none) .7s ease-in-out infinite alternate;
+}
+.card-halo .halo-indicateur i:nth-child(2) { height: 13px; animation-delay: -.4s; }
+.card-halo .halo-indicateur i:nth-child(3) { height: 9px; animation-delay: -.2s; }
+.card-halo .halo-indicateur i:nth-child(4) { height: 5px; animation-delay: -.6s; }
+@keyframes halo-eq { to { height: 3px; opacity: .45; } }
+
+.card-halo .halo-scene { position: relative; display: grid; place-items: center; padding: 6px 14px 2px; transform-style: preserve-3d; }
+.card-halo :is(.halo-cercle, .halo-ondes) {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.card-halo .halo-cercle {
+  border: 1px solid rgb(var(--carte-rgb) / .3);
+  background: radial-gradient(circle at 35% 28%, rgb(var(--carte-rgb) / .55), rgb(var(--carte-rgb) / .22) 62%, rgb(var(--carte-rgb) / .03) 75%);
+  transform: scale(calc(1 + var(--actif) * var(--halo-agrandi)));
+  transition: transform .5s;
+}
+.card-halo .halo-ondes span {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--carte-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: var(--ondes-actives, none) 1.8s ease-out infinite;
+}
+.card-halo .halo-ondes span:nth-child(2) { animation-delay: .6s; }
+@keyframes halo-onde { 0% { transform: scale(.5); opacity: 0; } 15% { opacity: .6; } 100% { transform: scale(1.3); opacity: 0; } }
+.card-halo .halo-objet {
+  position: relative;
+  width: 100%;
+  transform: translate3d(0, calc(var(--actif) * var(--halo-souleve)), calc(var(--actif) * var(--halo-profondeur)))
+    scale(calc(1 + var(--actif) * var(--halo-echelle)));
+  transition: transform .55s cubic-bezier(.19, 1, .22, 1);
+}
+.card-halo .card-image { aspect-ratio: 1.1; object-fit: contain; border-radius: 12px; background: transparent; filter: drop-shadow(0 16px 12px #15062833); }
+.card-halo .no-photo { border-radius: 12px; background: rgb(var(--carte-rgb) / .1); }
+.card-halo .card-content { gap: 7px; padding: 12px 16px 16px; }
+.card-halo h3, .card-halo .description { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.card-halo h3 { -webkit-line-clamp: 2; line-clamp: 2; }
+.card-halo .description { flex: 0 1 auto; -webkit-line-clamp: 3; line-clamp: 3; font-size: .9rem; }
+.card-halo .price { color: var(--text); }
+.card-halo .card-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.card-halo .card-note { color: var(--muted); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+.card-halo .button-primary, .card-halo .button-primary:hover { background: var(--carte-accent); color: var(--carte-texte); }
+.card-halo .button-primary:hover { box-shadow: 0 6px 18px rgb(var(--carte-rgb) / .45); }
+.lecteur {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Couleur d'accent par univers de la taxonomie GLOMARI (research.md, R6) ; texte du bouton lisible à 4,5:1 au moins. */
+body[data-marketplace] .card-halo[data-univers="CUI"] { --carte-accent: #d9831a; --carte-rgb: 217 131 26; --carte-texte: #2b0185; }
+body[data-marketplace] .card-halo[data-univers="TEL"] { --carte-accent: #6f2f9f; --carte-rgb: 111 47 159; --carte-texte: #fff; }
+body[data-marketplace] .card-halo[data-univers="INF"] { --carte-accent: #5b3fd1; --carte-rgb: 91 63 209; --carte-texte: #fff; }
+body[data-marketplace] .card-halo[data-univers="AMB"] { --carte-accent: #9a5418; --carte-rgb: 154 84 24; --carte-texte: #fff; }
+body[data-marketplace] .card-halo[data-univers="DEC"] { --carte-accent: #8a4dba; --carte-rgb: 138 77 186; --carte-texte: #fff; }
+body[data-marketplace] .card-halo[data-univers="HAB"] { --carte-accent: #8e3a86; --carte-rgb: 142 58 134; --carte-texte: #fff; }
+body[data-marketplace] .card-halo[data-univers="ALI"] { --carte-accent: #e6a04a; --carte-rgb: 230 160 74; --carte-texte: #2b0185; }
+
+/* Deux colonnes sur téléphone, une seule sous 340 pixels (FR-013). */
+@media (max-width: 480px) {
+  .grid:has(> .card-halo) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-halo .halo-haut { padding: 10px 10px 0; }
+  .card-halo .card-content { padding: 8px 10px 12px; }
+  .card-halo h3 { font-size: .95rem; }
+  .card-halo .price { font-size: 1.02rem; }
+  .card-halo .description { font-size: .8rem; }
+  .card-halo .card-bas .actions { width: 100%; }
+  .card-halo .card-bas .actions .button { flex: 1 1 100%; }
+}
+@media (max-width: 339px) {
+  .grid:has(> .card-halo) { grid-template-columns: 1fr; }
+}
+
+/* Les filtres du catalogue V3 restent dans l'écran : sans cela, les longs noms de familles élargissaient la page
+   d'un téléphone et le navigateur la réduisait (cartes plus petites, touchers décalés). */
+#filtres select { min-width: 0; max-width: 100%; }

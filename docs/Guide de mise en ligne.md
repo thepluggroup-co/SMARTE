@@ -7,7 +7,7 @@ Ce guide couvre l’installation de l’ERP SMARTE en préproduction. Pour la re
 - L’accès est réservé aux testeurs par la **porte d’essai** : un identifiant commun, demandé avant même la page de connexion (section « Porte d’essai et comptes de recette »). Rien n’est à installer chez les testeurs, sur aucun téléphone ni réseau.
 - Utiliser des données fictives seulement. Le serveur est déclaré d’essai (`ERP_ENVIRONNEMENT=essai`) : chaque écran affiche « Essai, données fictives » et les moteurs de recherche ne l’indexent pas.
 - Créer des comptes nominatifs de recette pour Direction, Formateur, Magasinier, Caissier et Service client, avec les droits de leur branche.
-- La boutique en ligne de GLOMARI est la vitrine servie par SMARTE (choix du 5 décembre 2026), installée avec elle dès la fusion de la demande n° 22. Il n’y a plus de boutique Bagisto ni glomari-web à déployer.
+- Les boutiques en ligne sont les vitrines servies par SMARTE lui-même (choix du 5 décembre 2026) : `https://<domaine>/marketplaces/glomari.html` et `https://<domaine>/marketplaces/gta.html`. Il n’y a ni boutique Bagisto ni glomari-web à déployer (hébergement de glomari-web retiré le 7 décembre 2026).
 - Relever les résultats des parcours GTA, commande GLOMARI avec retrait, caisse hors connexion, contrôle des droits et impression. Restaurer une sauvegarde dans une base isolée et vérifier la connexion et les enregistrements après restauration. [Scénarios de recette](../specs/008-refonte-interface-smarte/quickstart.md)
 
 ## Serveur d’essai OVHcloud
@@ -60,6 +60,15 @@ Dans `.env`, pour le serveur d’essai : `ERP_DOMAINE`, `ACME_EMAIL` (avertissem
 
 L’image n’est jamais tirée d’un registre public : `$C build application` la construit avant tout `up` ou `run`. La deuxième commande de provisionnement crée sous GLOMARI les lieux « GLOMARI Mall Douala », « Entrepôt GLOMARI Mall Douala » et « Agence de Yaoundé » ; relancée, elle ne recrée rien (en local : `npm run provisionner:glomari`). `scripts/donneesessai.ts` crée les données fictives de la copie de démonstration (formation GTA, boutique GLOMARI ouverte, articles en stock, commande en ligne, précommande, achat, facture, ticket), sans aucun compte ; il refuse de tourner hors essai et, relancé, ne recrée rien. Vider ensuite `SGC_ADMIN_MOT_DE_PASSE` dans `.env`. Conserver `ERP_CLE_SECRETS` hors du serveur, en deux lieux : sans elle, les données chiffrées sont perdues. Se connecter, changer le mot de passe et activer la double authentification depuis « Mon compte ».
 
+**Vitrines GLOMARI et GTA** : elles montrent le catalogue de l’organisation donnée par `ERP_ORGANISATION_VITRINES`. Après le provisionnement, lire son identifiant, le reporter dans `.env`, puis relancer l’application :
+
+```sh
+$C exec -T base psql -U erp_proprio -d erp -Atc "select id from organisations where slug = 'sgc'"
+$C up -d application
+```
+
+Vérifier ensuite `https://<domaine>/marketplaces/glomari.html` et `https://<domaine>/marketplaces/gta.html`, derrière la porte d’essai.
+
 ## Porte d’essai et comptes de recette
 
 - `ERP_ESSAI_PORTE` est l’identifiant commun : 16 caractères au moins, sans espace ni guillemet, par exemple quatre mots sans rapport entre eux reliés par des points. Le responsable technique le saisit dans `.env` et le donne de vive voix aux testeurs, jamais par écrit dans le dépôt.
@@ -67,24 +76,6 @@ L’image n’est jamais tirée d’un registre public : `$C build application` 
 - Pour retirer l’accès à tous : changer `ERP_ESSAI_PORTE`, puis `$C up -d application`. Chacun ressaisit le nouvel identifiant.
 - La surveillance (`/sante`), les avis signés des prestataires de paiement, le manifeste et l’icône de l’application passent sans l’identifiant ; ils ne contiennent aucune donnée.
 - Le super administrateur crée les comptes de recette depuis l’écran des accès : rôle et branche de chacun. Chaque testeur saisit lui-même son mot de passe sur le serveur. Aucun compte de GTA n’a de droit sur le stock.
-
-## Boutique GLOMARI Marketplace (glomari-web)
-
-La boutique tourne sur le même serveur que l'ERP, derrière le même Caddy, sans port publié. Sur son domaine, Caddy envoie les lectures `GET /marketplace/*` à l'ERP et tout le reste à la boutique ; une commande ou un paiement passe par le serveur de la boutique, qui appelle l'ERP sur le réseau interne.
-
-1. Dans l'ERP, ouvrir la boutique en ligne de la branche GLOMARI (responsable des ventes automatiques, lieux servis).
-2. Dans `.env` : `GLOMARI_DOMAINE` ; `ERP_GLOMARI_ORGANISATION` (organisation de recette) et `ERP_GLOMARI_JETON` (`openssl rand -hex 32`), qui servent aussi à la boutique ; `GLOMARI_MAGASIN_PAR_DEFAUT`, identifiant du lieu « GLOMARI Mall Douala » lu dans `https://<domaine de l'ERP>/marketplace/<organisation>/zones` (liste `lieux`).
-3. Dans l'écran « Webhooks » de l'ERP, déclarer `https://<GLOMARI_DOMAINE>/api/webhooks/smarte` pour les événements `catalogue.article_modifie` et `stock.disponibilite_modifiee`, et copier le secret remis dans `SMARTE_SECRET_WEBHOOK`. Si le serveur ne peut pas joindre sa propre adresse publique (préproduction fermée), la boutique se met quand même à jour, en 30 secondes pour les disponibilités et 5 minutes pour le catalogue.
-4. Formulaires du site : dans « Suivi commercial », créer sur la branche GLOMARI un formulaire de capture par page (revendeur, entreprise, affiliation, franchise, contact) et copier la valeur `c=` de son lien dans `GLOMARI_FORMULAIRE_REVENDEUR`, `…_ENTREPRISE`, `…_AFFILIATION`, `…_FRANCHISE` et `…_CONTACT`. Offres d'emploi de GLOMARI : la valeur `c=` du lien de chacune dans `GLOMARI_OFFRES`, séparées par des virgules. Jamais un formulaire ni une offre de GTA. `GLOMARI_URL_GTA` : adresse du site de GTA. Un formulaire sans code affiche « bientôt disponible ».
-5. Relancer l'ERP pour qu'il lise le jeton, puis construire et démarrer la boutique :
-
-```sh
-$C up -d application
-$C up -d --build boutique web
-curl -f https://<GLOMARI_DOMAINE>/api/sante
-```
-
-Tant qu'une variable obligatoire manque, la boutique ne démarre pas et son journal (`$C logs boutique`) nomme la variable, sans afficher de valeur.
 
 ## Paiement en ligne (Marketplace)
 

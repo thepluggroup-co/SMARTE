@@ -67,3 +67,54 @@ it("utilise plusieurs paliers fractionnaires pour le TTC à l’unité", async (
   expect(historique[0].prix_ttc).toBe(894);
   expect(v3[0].prixMinTtc).toBe(894);
 });
+
+/** Avis vérifié d'un client sur un article, comme dans avispublics.test.ts. */
+const avis = (b: Awaited<ReturnType<typeof boutique>>, produitId: string, nom: string, note: number, statut = "publie") => b.sql(
+  `with t as (insert into tiers (organisation_id, type, nom, telephone, roles, branche_id) values (org_courante(), 'personne', $1, '237699000078', '{client}', $2) returning id),
+   d as (insert into demandes_retour (organisation_id, entite_id, code, cible_type, cible, source_type, source_id, tiers_id, repondu_le)
+         select org_courante(), $2, md5(random()::text), 'commande', 'Commande livrée', 'colis', gen_random_uuid(), t.id, now() from t returning id)
+   insert into retours_clients (organisation_id, demande_id, produit_id, note, statut, motif_moderation)
+   select org_courante(), d.id, $3, $4, $5, $6 from d`,
+  [nom, b.G, produitId, note, statut, statut === "masque" ? "Hors sujet" : null],
+);
+
+it("donne à chaque produit son univers, sa courte description et la note de ses avis publiés, sans rien inventer", async () => {
+  const b = await boutique(env);
+  const froid = (await b.api("POST", "/categories-articles", { entiteId: b.G, nom: "Froid" })).corps.id;
+  await b.sql(
+    `insert into catalogue_taxonomie (organisation_id, branche_id, code, nom, parent, rang, categorie_erp_id) values
+       (org_courante(), $1, 'ELM', 'Électroménagers', null, 1, null),
+       (org_courante(), $1, 'ELM-FRO', 'Froid', 'ELM', 2, null),
+       (org_courante(), $1, 'ELM-FRO-REF', 'Réfrigérateurs', 'ELM-FRO', 3, $2)`,
+    [b.G, froid],
+  );
+  const frigo = (await b.api("POST", "/produits", {
+    entiteId: b.G, code: "FRIGO", nom: "Réfrigérateur 300 L", suiviStock: true, prixVente: 200000, categorieId: froid,
+  })).corps.id;
+  await b.sql(
+    `insert into textes_vente (organisation_id, produit_id, version, titre, description, points_cles, source, statut, auteur_id, publie_par, publie_le)
+     select org_courante(), $1, 1, 'Réfrigérateur 300 L', 'Froid ventilé, 300 litres.', '{Froid ventilé,300 litres,Classe A}', 'manuel', 'publie', u.id, u.id, now()
+     from utilisateurs u order by u.cree_le limit 1`,
+    [frigo],
+  );
+  // Famille de la taxonomie standard (integrations/glomari/catalogue), rattachée par la route de l'ERP.
+  const ustensiles = (await b.api("POST", "/categories-articles", { entiteId: b.G, nom: "Ustensiles" })).corps.id;
+  expect((await b.api("PUT", "/catalogue-intelligence/taxonomie/rattachement", { branche: b.G, code: "CUI-USTENSILES", categorieErpId: ustensiles })).statut).toBe(200);
+  const louche = (await b.api("POST", "/produits", {
+    entiteId: b.G, code: "LOUCHE", nom: "Louche inox", suiviStock: true, prixVente: 3500, categorieId: ustensiles,
+  })).corps.id;
+  const lampe = await b.article("LAMPE", 5000);
+  await avis(b, frigo, "Awa Ngono", 5);
+  await avis(b, frigo, "Paul Eto", 4);
+  await avis(b, frigo, "Alain Mvondo", 1, "masque");
+
+  const r = await env.api("GET", `/marketplace/${b.org}/catalogue/v3/produits`);
+  expect(r.statut).toBe(200);
+  const produit = (id: string) => r.corps.produits.find((p: { skuIds: string[] }) => p.skuIds.includes(id));
+  // Un avis masqué ne compte pas : moyenne de 5 et 4, deux avis.
+  expect(produit(frigo)).toMatchObject({ univers: "ELM", accroche: "Froid ventilé, 300 litres.", avis: { moyenne: 4.5, nombre: 2 } });
+  expect(produit(louche)).toMatchObject({ univers: "CUI", avis: null });
+  expect(produit(lampe)).toMatchObject({ univers: null, accroche: null, avis: null });
+  expect(produit(frigo)).toMatchObject({ prixMinTtc: expect.any(Number), devise: "XAF", photo: null });
+  expect(JSON.stringify(r.corps)).not.toMatch(/Awa|Paul Eto|Mvondo|237699000078/);
+});

@@ -78,32 +78,6 @@ services:
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/sante').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
-  # Boutique GLOMARI Marketplace (dépôt glomari-web, cloné à côté de celui-ci). Aucun port publié : Caddy seul la sert.
-  # Elle refuse de démarrer, avec un message qui nomme la variable, tant que sa configuration est incomplète.
-  boutique:
-    build: ${GLOMARI_WEB_DOSSIER:-../glomari-web}
-    restart: always
-    environment:
-      SMARTE_URL: http://application:3000
-      SMARTE_ORG: ${ERP_GLOMARI_ORGANISATION:-}
-      SMARTE_CLE_API: ${ERP_GLOMARI_JETON:-}
-      SMARTE_SECRET_WEBHOOK: ${SMARTE_SECRET_WEBHOOK:-}
-      GLOMARI_URL_SITE: https://${GLOMARI_DOMAINE:?}
-      GLOMARI_DERRIERE_PROXY: oui
-      GLOMARI_MAGASIN_PAR_DEFAUT: ${GLOMARI_MAGASIN_PAR_DEFAUT:-}
-      GLOMARI_FORMULAIRE_REVENDEUR: ${GLOMARI_FORMULAIRE_REVENDEUR:-}
-      GLOMARI_FORMULAIRE_ENTREPRISE: ${GLOMARI_FORMULAIRE_ENTREPRISE:-}
-      GLOMARI_FORMULAIRE_AFFILIATION: ${GLOMARI_FORMULAIRE_AFFILIATION:-}
-      GLOMARI_FORMULAIRE_FRANCHISE: ${GLOMARI_FORMULAIRE_FRANCHISE:-}
-      GLOMARI_FORMULAIRE_CONTACT: ${GLOMARI_FORMULAIRE_CONTACT:-}
-      GLOMARI_OFFRES: ${GLOMARI_OFFRES:-}
-      GLOMARI_URL_GTA: ${GLOMARI_URL_GTA:-}
-    depends_on:
-      application:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/sante').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 30s
   web:
     image: caddy:2
     restart: always

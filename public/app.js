@@ -9,6 +9,7 @@ const MESSAGES = {
   catalogue_lot_invalide: "Corrigez les erreurs du lot avant de l’appliquer.",
   catalogue_preuves: "Vérifiez les justificatifs et les liens vers les SKU SMARTE avant de publier.",
   catalogue_non_publie: "Ce produit n’est plus proposé à la vente en ligne.",
+  curseur_perime: "Les résultats ont changé. Relancez la recherche depuis la première page.",
   catalogue_parent_conflit: "Des lignes d’un même produit contiennent des informations différentes.",
   identifiants_invalides: "Identifiants incorrects, ou compte temporairement verrouillé.",
   trop_de_tentatives: "Trop de tentatives. Réessayez dans une minute.",
