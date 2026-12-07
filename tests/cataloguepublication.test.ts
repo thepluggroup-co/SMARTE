@@ -20,7 +20,7 @@ it("conserve les prix de marché du pilote sans autorisation de vente", async ()
   const { fiches: [fiche] } = (await b.api("GET", "/catalogue-intelligence/fiches")).corps;
   expect(fiche.statut).toBe("brouillon");
   const { fichiers } = (await b.api("GET", "/catalogue-intelligence/exports")).corps;
-  expect(fichiers["product-prices.json"]).toMatchObject([
+  expect(fichiers["productprices.json"]).toMatchObject([
     { type: "prix_observe", montant: 78500, nature: "observe", devise: "XAF" },
     { type: "prix_observe", montant: 92000, nature: "observe", devise: "XAF" },
   ]);

@@ -83,7 +83,7 @@ it("publie une relation prouvée pour les bons SKU et la retire avec sa cible ou
     slug: "accessoire", nom: "Accessoire", type: lien.type, motif: lien.justification, skuSource: source, skuCible: cible,
   }]);
   const exporte = await b.api("GET", "/catalogue-intelligence/exports");
-  expect(exporte.corps.fichiers["product-relations.json"]).toContainEqual(expect.objectContaining(lien));
+  expect(exporte.corps.fichiers["productrelations.json"]).toContainEqual(expect.objectContaining(lien));
   expect((await retirer()).statut).toBe(200);
   expect((await lire()).corps.recommandations).toEqual([]);
 });

@@ -81,7 +81,7 @@ Comparer les données de demande seulement avec un périmètre daté documenté.
 
 **Décision.** Enregistrer les prix XAF par unité, date, lieu et canal avec type observé, estimé ou validé. Attacher les justificatifs de marque, modèle, média, fournisseur et conformité à leur objet et à une période de validité. Prévoir un visuel de repli pour les médias sans droits ou indisponibles. L’écart financier est un résultat de rapprochement à faire valider par la direction.
 
-**Motif.** Le prompt donne 8 098 584 000 FCFA en total affiché, avec 10 007 244 000 FCFA pour la somme des lignes visibles. L’écart de 1 908 660 000 FCFA se décompose en 30 420 000 FCFA pour le physique et 1 878 240 000 FCFA en ligne. Garder les hypothèses telles que fournies et vérifier séparément les écarts entre quantité × prix moyen et CA des lignes. [Annexe financière du prompt](../../docs/GLOMARI_MASTER_PROMPT_V3_INTEGRAL.md)
+**Motif.** Le prompt donne 8 098 584 000 FCFA en total affiché, avec 10 007 244 000 FCFA pour la somme des lignes visibles. L’écart de 1 908 660 000 FCFA se décompose en 30 420 000 FCFA pour le physique et 1 878 240 000 FCFA en ligne. Garder les hypothèses telles que fournies et vérifier séparément les écarts entre quantité × prix moyen et CA des lignes. [Annexe financière du prompt](<../../docs/GLOMARI Master prompt V3 integral.md>)
 
 **Alternatives examinées.** Le prix public concurrent est un repère daté. Seule une validation métier alimente une offre de vente. Une photo visible en ligne ne constitue pas une autorisation de réutilisation.
 
