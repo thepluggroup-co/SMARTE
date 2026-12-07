@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Client } from "./base.js";
 import { ARTICLE_EN_LIGNE } from "./canalenligne.js";
+import { taxonomieCatalogue } from "./cataloguetaxonomie.js";
 import { ErreurApi } from "./serveur.js";
 
 export type TriCatalogue = "pertinence" | "prix_asc" | "prix_desc" | "nom";
@@ -171,6 +172,7 @@ export async function chercherParents(c: Client, branche: string, filtre: Filtre
   const { rows } = await c.query<{
     parent: string; slug: string; titre: string; marque: string | null; categorie: string | null; prix: number;
     sku_ids: string[]; id_photo: string; photo: number | null; version: string | null; cle: string; invalide: boolean;
+    accroche: string | null; avis: { moyenne: number; nombre: number } | null;
   }>(
     `with recursive perimetre as (
       select id from entites where id = $1
@@ -210,7 +212,8 @@ export async function chercherParents(c: Client, branche: string, filtre: Filtre
     ), groupes as (
       select parent, min(slug) as slug, min(titre) as titre, min(marque) as marque, min(categorie) as categorie,
         min(prix) as prix, min(ordre) as ordre,
-        (array_agg(id order by prix, id))[1:6] as sku_ids
+        (array_agg(id order by prix, id))[1:6] as sku_ids, array_agg(id) as tous_ids,
+        (array_agg(accroche order by prix, id) filter (where accroche is not null))[1] as accroche
       from x where ($7::bigint is null or prix >= $7) and ($8::bigint is null or prix <= $8)
         and not exists (select 1 from jsonb_array_elements($9::jsonb) groupe
           where not exists (select 1 from jsonb_array_elements_text(groupe) mot
@@ -223,16 +226,30 @@ export async function chercherParents(c: Client, branche: string, filtre: Filtre
       where $11::uuid is null or (${cle}, parent) ${comparaison} ($12::${montant ? "bigint" : "text"}, $11)
       order by ${cle} ${sens}, parent ${sens} limit $13
     )
-    select page.*, x.id as id_photo, media.*, ancre.invalide from ancre
+    select page.*, x.id as id_photo, media.*, ancre.invalide, notes.avis
+    from ancre
     left join page on true
     left join lateral (select page.sku_ids[1] as id) x on true
+    -- Avis publiés de tous les SKU du produit ; aucun avis masqué ni en attente.
+    left join lateral (
+      select case when count(*) > 0 then json_build_object('moyenne', round(avg(r.note), 1)::float, 'nombre', count(*)::int) end as avis
+      from retours_clients r where r.produit_id = any(page.tous_ids) and r.statut = 'publie'
+    ) notes on true
     ${photo}
     order by ${montant ? "page.cle::bigint" : "page.cle"} ${sens}, page.parent ${sens}`,
     [branche, categorie ?? null, marque ?? null, attributs ? JSON.stringify(attributs) : null, lieu ?? null, disponible ?? false,
       prixMin ?? null, max ?? null, JSON.stringify(mots), q.trim(), ancre?.id ?? null, ancre?.cle ?? null, limite + 1],
   );
   if (rows[0]?.invalide) throw new ErreurApi(409, "curseur_perime");
-  const page = rows.filter((p) => p.parent).slice(0, limite);
+  const lignes = rows.filter((p) => p.parent).slice(0, limite);
+  // Univers : nœud de premier niveau de la taxonomie de la branche (standard et lignes propres), null sans rattachement.
+  const noeuds = lignes.length ? new Map((await taxonomieCatalogue(c, branche)).map((n) => [n.code, n])) : new Map();
+  const universDe = (code: string | null) => {
+    let noeud = code ? noeuds.get(code) : undefined;
+    for (let niveau = 0; noeud?.parent && niveau < 4; niveau += 1) noeud = noeuds.get(noeud.parent);
+    return noeud && !noeud.parent ? noeud.code : null;
+  };
+  const page = lignes.map((p) => ({ ...p, univers: universDe(p.categorie) }));
   const dernier = rows.length > limite ? page.at(-1) : undefined;
   return { page, curseurSuivant: dernier ? Buffer.from(JSON.stringify({ id: dernier.parent, cle: dernier.cle, contexte })).toString("base64url") : null };
 }
