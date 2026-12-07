@@ -1,6 +1,10 @@
 @media screen {
   :root body.smarte-v5 {
-    --v5-a: #ffad39;
+    /* Couleurs des logos : orange GLOMARI (#f08c28), vert GTA (#0a8232). --v5-a s'écrit sur le fond ;
+       --v5-a-plein est l'aplat, avec --v5-a-texte dessus. Contrastes vérifiés : 4,5 pour 1 au moins. */
+    --v5-a: #f08c28;
+    --v5-a-plein: #f08c28;
+    --v5-a-texte: #1d0b33;
     --v5-b: #ad80ff;
     --v5-panel: #211044;
     --v5-sidebar: #190a39ed;
@@ -8,7 +12,7 @@
     --v5-hero-fond: radial-gradient(ellipse at 80% 40%, #7929fa99, transparent 60%), linear-gradient(115deg, #23056a, #18083e);
     --v5-hero-motif: repeating-linear-gradient(145deg, transparent 0 38px, #b56aff22 39px 40px, transparent 41px 80px);
     --v5-texte: #f5efff;
-    --v5-eyebrow: var(--v5-b);
+    --v5-eyebrow: var(--v5-a);
     --v5-hausse: var(--v5-a);
     --v5-champ: #180c30;
     --v5-ok: #92e6b8;
@@ -18,7 +22,7 @@
     --v5-filet: color-mix(in srgb, var(--v5-b) 20%, transparent);
     --v5-ombre: 0 12px 35px #0002, inset 0 1px #ffffff12;
     --v5-relief: radial-gradient(circle at var(--reflet-x, 50%) var(--reflet-y, 50%), color-mix(in srgb, var(--v5-b) 18%, transparent), transparent 62%);
-    --v5-actif: linear-gradient(120deg, color-mix(in srgb, var(--v5-b) 32%, transparent), transparent);
+    --v5-actif: linear-gradient(120deg, color-mix(in srgb, var(--v5-a) 26%, transparent), transparent);
     --v5-espace: clamp(14px, 1.5vw, 22px);
     --surface-tdb: var(--v5-panel);
     --bord: #a88be44a;
@@ -34,7 +38,10 @@
   }
 
   :root[data-espace="formation"] body.smarte-v5 {
-    --v5-a: #39dba0;
+    /* Le vert du logo est trop sombre pour un texte sur ce fond : version claire pour le texte, logo en aplat. */
+    --v5-a: #3ad16b;
+    --v5-a-plein: #0a8232;
+    --v5-a-texte: #fff;
     --v5-b: #68b5ff;
     --v5-panel: #102d43;
     --v5-sidebar: #092b3ded;
@@ -55,7 +62,7 @@
     --v5-sidebar: #f5edffef;
     --v5-fond: radial-gradient(ellipse at 85% 0%, #e6d5ff, transparent 60%), #f7f3ff;
     --v5-texte: #25133f;
-    --v5-eyebrow: #58318a;
+    --v5-eyebrow: var(--v5-a);
     --v5-hausse: #76501e;
     --v5-champ: #f9f5ff;
     --v5-ok: #1b643c;
@@ -75,7 +82,7 @@
     --v5-sidebar: #eaf9f6ef;
     --v5-fond: radial-gradient(ellipse at 85% 0%, #c9f4e8, transparent 60%), #eef7ff;
     --v5-texte: #102e45;
-    --v5-eyebrow: #1455b8;
+    --v5-eyebrow: var(--v5-a);
     --v5-hausse: #137147;
     --v5-champ: #f4faff;
     --v5-filet: #2547642b;
@@ -87,7 +94,7 @@
 
   :root body.smarte-v5.v5-compact { --v5-espace: 12px; }
   .v5-brand { font-size: 23px; font-weight: 850; letter-spacing: 2px; }
-  .v5-brand b { color: var(--v5-b); }
+  .v5-brand b { color: var(--v5-a); }
 
   .smarte-v5 :is(button.v5-button, select.v5-select) {
     font: inherit;
@@ -101,14 +108,14 @@
     box-shadow: none;
     translate: none;
   }
-  .smarte-v5 button.v5-button:hover { background: #9474cf30; border-color: var(--v5-b); }
+  .smarte-v5 button.v5-button:hover { background: color-mix(in srgb, var(--v5-a) 16%, transparent); border-color: var(--v5-a); }
   .smarte-v5 button.v5-button:active { transform: scale(.97); }
   .smarte-v5 :is(a, button, input, select, textarea, summary, .defilant):focus-visible {
-    outline: 2px solid var(--v5-b);
+    outline: 2px solid var(--v5-a);
     outline-offset: 3px;
   }
   .v5-preferences { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .smarte-v5 .v5-preferences button[aria-pressed="true"] { background: var(--v5-actif); border-color: var(--v5-b); }
+  .smarte-v5 .v5-preferences button[aria-pressed="true"] { background: var(--v5-actif); border-color: var(--v5-a); }
 
   /* Les écrans métier et les pages publiques utilisent les mêmes composants. */
   .smarte-v5 :is(.v5-module, .connexion-smarte, .page-autonome main, dialog:is(.fenetre, .fiche-laterale)) { line-height: 1.5; }
@@ -167,7 +174,7 @@
     background: var(--v5-relief), var(--v5-carte);
     transition: border-color .2s, box-shadow .2s;
   }
-  .smarte-v5 :is(.v5-module, .page-autonome main) .chiffre:hover { border-color: var(--v5-b); }
+  .smarte-v5 :is(.v5-module, .page-autonome main) .chiffre:hover { border-color: var(--v5-a); }
   .smarte-v5 :is(.v5-module, .page-autonome main) .chiffre b { color: inherit; font-size: clamp(1.1rem, 2.4vw, 1.5rem); overflow-wrap: anywhere; }
   .smarte-v5 .v5-module .chiffre.avec-icone { padding-inline-end: 58px; }
   .smarte-v5 .v5-module .chiffres { gap: var(--v5-espace); grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
@@ -211,7 +218,7 @@
     color: var(--v5-erreur);
   }
   .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale))
-    :is(button:not(.v5-button, .lien, :disabled), .lien-bouton):is(:hover, :focus-visible) { border-color: var(--v5-b); box-shadow: 0 4px 12px #0002; }
+    :is(button:not(.v5-button, .lien, :disabled), .lien-bouton):is(:hover, :focus-visible) { border-color: var(--v5-a); box-shadow: 0 4px 12px #0002; }
   .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale))
     :is(button:not(.lien, :disabled, .v5-button), .lien-bouton):active { transform: scale(.97); }
   .smarte-v5 :is(.v5-module, .page-autonome main) :is(.lien-bouton, .bouton-lien) { display: inline-flex; align-items: center; }
@@ -220,7 +227,7 @@
   .smarte-v5 .v5-module :is(.onglets, [role="tablist"], .actions:has(> button[aria-current])) { gap: 6px; }
   .smarte-v5 .v5-module button:enabled:is([aria-current="page"], [aria-selected="true"]) {
     --action-fond: var(--v5-actif), var(--v5-panel);
-    border-color: var(--v5-b);
+    border-color: var(--v5-a);
   }
 
   .smarte-v5 :is(.v5-module, .page-autonome main) .defilant { max-width: 100%; border: 1px solid var(--v5-filet); border-radius: 12px; }
