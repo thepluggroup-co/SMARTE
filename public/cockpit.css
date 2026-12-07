@@ -41,13 +41,20 @@
   .v5-rail :is(.v5-brand, .v5-sidebar > small, .v5-navlabel, .v5-chevron, .v5-subnav, .v5-navcaption) { display: none; }
   .v5-rail .v5-brandline { justify-content: center; }
 
-  .smarte-v5 button.v5-button:is([aria-current="page"], [data-actif]),
-  .smarte-v5 .v5-workspace-tools button.v5-space[aria-pressed="true"] {
+  .smarte-v5 button.v5-button:is([aria-current="page"], [data-actif]) {
     background: var(--v5-actif);
-    border-color: var(--v5-b);
+    border-color: var(--v5-a);
+    box-shadow: inset 3px 0 0 var(--v5-a);
+  }
+  /* L'espace en cours porte la couleur de son logo, en aplat. */
+  .smarte-v5 .v5-workspace-tools button.v5-space[aria-pressed="true"] {
+    background: var(--v5-a-plein);
+    border-color: var(--v5-a-plein);
+    color: var(--v5-a-texte);
+    font-weight: 650;
   }
   .smarte-v5 :is(button.v5-button, select.v5-select, .v5-quicksearch, .v5-chart):focus-visible {
-    outline: 2px solid var(--v5-b);
+    outline: 2px solid var(--v5-a);
     outline-offset: 3px;
   }
   .smarte-v5 .v5-nav button.v5-button {
@@ -228,7 +235,10 @@
     transition: transform .2s, background .3s;
   }
   :root[data-theme="light"] .v5-dashboard .v5-card { border-color: #31244e20; }
-  .smarte-v5 .v5-dashboard .v5-card:hover { border-color: var(--v5-b); }
+  .smarte-v5 .v5-dashboard .v5-card:hover { border-color: var(--v5-a); }
+  /* Actions du tableau de bord : soulignées par la couleur du logo, en aplat au survol. */
+  .smarte-v5 :is(.v5-insights, .v5-priority) button.v5-button { border-color: color-mix(in srgb, var(--v5-a) 70%, transparent); color: var(--v5-a); }
+  .smarte-v5 :is(.v5-insights, .v5-priority) button.v5-button:is(:hover, :focus-visible) { background: var(--v5-a-plein); border-color: var(--v5-a-plein); color: var(--v5-a-texte); }
   .smarte-v5 .v5-insights .v5-card { padding: 15px; }
   .v5-dashboard .v5-insights h3 { margin: 7px 0; font-size: 17px; }
   .v5-insights p { font-size: 12px; line-height: 1.5; }
@@ -270,8 +280,8 @@
     height: 34px;
     margin-bottom: 10px;
     border-radius: 10px;
-    color: var(--v5-b);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--v5-b) 32%, transparent), transparent);
+    color: var(--v5-a);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--v5-a) 30%, transparent), transparent);
     box-shadow: 0 4px 0 #0003, inset 0 1px #fff3;
   }
   .v5-kicon svg { width: 19px; height: 19px; }
@@ -283,7 +293,7 @@
   .v5-rank { margin-top: 24px; }
   .smarte-v5 .v5-rank summary { padding: 0; list-style: none; color: inherit; font-weight: 400; }
   .v5-rank summary::-webkit-details-marker { display: none; }
-  .v5-rank summary:focus-visible { outline: 2px solid var(--v5-b); outline-offset: 3px; }
+  .v5-rank summary:focus-visible { outline: 2px solid var(--v5-a); outline-offset: 3px; }
   .v5-rank .v5-rank-detail { margin: -10px 0 14px; }
   .v5-bar { display: block; height: 11px; margin: 8px 0 18px; overflow: hidden; border-radius: 9px; background: #9b8cb82a; box-shadow: inset 0 2px 4px #0003; }
   .v5-bar span {
