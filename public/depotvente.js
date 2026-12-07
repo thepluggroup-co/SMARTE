@@ -76,7 +76,7 @@ async function ecranDepotVente(message, brancheId) {
       formulaire(async (v) => {
         const q = `fournisseurId=${v.fournisseurId}&du=${v.du}&au=${v.au}`;
         const a = await api("GET", `/depots-vente/releves/apercu?${q}`);
-        resultat.replaceChildren(
+        resultat.replaceChildren(...[
           a.anterieures ? h("div", { class: "alerte-caisse", role: "status" }, `${a.anterieures} ligne${a.anterieures > 1 ? "s" : ""} antérieure${a.anterieures > 1 ? "s" : ""} au début de la période, jamais relevée${a.anterieures > 1 ? "s" : ""} : elle${a.anterieures > 1 ? "s" : ""} entre${a.anterieures > 1 ? "nt" : ""} dans ce relevé.`) : null,
           a.lignes.length ? tableau(["Date", "Origine", "Article", "Quantité", "Montant HT", "Dû"], a.lignes.map((l) => h("tr", {},
             h("td", {}, dateFr(l.jour)), h("td", {}, SOURCES_RELEVE[l.source_type]), h("td", {}, l.nom), h("td", { class: "nombre" }, quantiteFr(l.quantite)),
@@ -86,7 +86,7 @@ async function ecranDepotVente(message, brancheId) {
           a.total > 0 ? formulaire(async () => {
             const r = await api("POST", "/depots-vente/releves", { fournisseurId: v.fournisseurId, du: v.du, au: v.au });
             relire(`Relevé ${r.releve.numero} établi : facture fournisseur de ${fcfa(r.releve.total_du)} en brouillon, à valider en comptabilité.`);
-          }, [], "Établir le relevé") : null);
+          }, [], "Établir le relevé") : null].filter(Boolean));
       }, [h("div", { class: "grille" },
         choix("fournisseurId", "Fournisseur", fournisseurs),
         champ("Du", { name: "du", type: "date", value: `${aujourdhui().slice(0, 8)}01`, required: true }),

@@ -75,7 +75,7 @@ function carteCommandeWeb(c, gere, actualiser) {
         await actualiser(avis);
       };
       const livraison = [MODES_WEB[d.mode_livraison], d.zone, d.point_relais, d.adresse].filter(Boolean).join(" · ");
-      detail.replaceChildren(
+      detail.replaceChildren(...[
         h("p", {}, `${d.client} · ${d.telephone}`),
         h("p", { class: "discret-texte" }, [d.lieu, livraison, MOYENS_WEB[d.moyen_paiement]].filter(Boolean).join(" · ")),
         h("ul", {}, d.lignes.map((l) => h("li", {}, `${l.nom} × ${quantiteFr(l.quantite)} : ${fcfa(l.total_ttc)}`))),
@@ -110,7 +110,7 @@ function carteCommandeWeb(c, gere, actualiser) {
           h("details", {}, h("summary", {}, "Annuler"), formulaire(async (v) => {
             await api("POST", `/commandes-web/${c.id}/annuler`, { motif: v.m.trim() });
             await relire("Commande annulée : le stock est remis en vente.");
-          }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation"))) : null);
+          }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation"))) : null].filter(Boolean));
     } catch (erreur) {
       if (dialogue.open && erreur.code !== "obsolete" && erreur.code !== "expire") {
         detail.replaceChildren(h("p", { class: "erreur", role: "alert" }, texteErreur(erreur)));
@@ -129,6 +129,12 @@ function carteCommandeWeb(c, gere, actualiser) {
 async function ecranPaiementsEnLigne(message, jour = aujourdhui(), moyen = "") {
   const r = await api("GET", `/paiements-en-ligne?jour=${jour}${moyen ? `&moyen=${moyen}` : ""}`);
   const rembourser = r.paiements.filter((x) => x.statut === "a_rembourser");
+  // Serveur d'essai : un paiement factice se confirme ou se refuse ici, à la place de l'opérateur. Le serveur vérifie le droit.
+  const essai = serveurEssai && droits.includes("entites.gerer");
+  const simuler = async (x, verdict) => {
+    const s = await api("POST", `/paiements-en-ligne/${x.id}/essai`, { verdict });
+    ecranPaiementsEnLigne(`Paiement d'essai ${x.reference_prestataire} : ${PAIEMENTS_WEB[s.paiement.statut] ?? s.paiement.statut}.`, jour, moyen);
+  };
   vue(h("h1", {}, "Paiements en ligne"), message ? h("div", { class: "succes", role: "status" }, message) : null,
     h("div", { class: "actions" },
       h("label", {}, "Jour ", h("input", { type: "date", value: jour, onchange: (e) => ecranPaiementsEnLigne(null, e.target.value, moyen) })),
@@ -140,6 +146,9 @@ async function ecranPaiementsEnLigne(message, jour = aujourdhui(), moyen = "") {
       h("div", { class: "ligne" }, h("span", { class: "nom" }, `${x.commande || `Acompte ${x.inscription} (${x.campagne})`} : ${fcfa(x.montant)}`), h("span", { class: x.statut === "reussi" || x.statut === "rembourse" ? "pastille ok" : x.statut === "a_rembourser" ? "pastille retard" : "pastille attente" }, PAIEMENTS_WEB[x.statut])),
       h("div", { class: "discret-texte" }, [MOYENS_WEB[x.moyen], x.reference_prestataire, x.facture && `facture ${x.facture}`, x.en_attente ? "en attente d'affectation en trésorerie" : x.portefeuille,
         x.rembourse_le && `remboursé le ${dateHeureFr(x.rembourse_le)}${x.reference_remboursement ? ` (${x.reference_remboursement})` : ""}`].filter(Boolean).join(" · ")),
+      essai && x.statut === "lance" && x.prestataire === "factice" ? h("div", { class: "actions" },
+        h("button", { onclick: () => simuler(x, "reussi") }, "Confirmer (essai)"),
+        h("button", { class: "discret", onclick: () => simuler(x, "echoue") }, "Refuser (essai)")) : null,
       // Le trésorier rend l'argent par l'opérateur, puis l'enregistre ici : la sortie part du bon portefeuille, une seule fois.
       x.statut === "a_rembourser" && droits.includes("tresorerie.gerer") ? h("details", {}, h("summary", {}, "Enregistrer le remboursement"), formulaire(async (v) => {
         await api("POST", `/paiements-en-ligne/${x.id}/remboursement`, { referenceOperateur: v.r.trim() || undefined });

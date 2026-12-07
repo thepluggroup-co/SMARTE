@@ -138,6 +138,8 @@ async function ecranDocument(id, message) {
       !brouillon ? h("button", { class: "discret", onclick: () => window.print() }, "Imprimer") : null,
       !brouillon && d.type === "facture" && droits.includes("stocks.gerer") ? h("button", { class: "discret", onclick: () => ecranPreparation(d.id) }, "Préparer la commande") : null),
     message ? h("div", { class: "succes pas-imprimer", role: "status" }, message) : null,
+    // À l'impression, chaque page rappelle le document et sa place : une page isolée reste identifiable.
+    d.numero ? Object.assign(document.createElement("style"), { textContent: `@media print { @page { margin: 12mm 12mm 16mm; @bottom-right { content: "${TYPES_DOC[d.type]} ${d.numero.replace(/["\\]/g, "")} · page " counter(page) " / " counter(pages); font: 9pt system-ui, sans-serif; color: #555; } } }` }) : null,
     h("div", { class: "document" },
       h("div", { class: "ligne" },
         h("h2", {}, `${TYPES_DOC[d.type]} ${d.numero || "(brouillon)"}`),

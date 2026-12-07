@@ -211,10 +211,10 @@ async function ecranCaisse(message) {
         l.remise ? `remise ${l.remise.type === "pct" ? `${l.remise.valeur} %` : fcfa(l.remise.valeur)}` : null, l.series?.length ? `série : ${l.series.join(", ")}` : null].filter(Boolean).join(" · "))))
       : [h("p", { class: "discret-texte" }, "Panier vide. Touchez un article, cherchez-le ou scannez son code.")]));
     const g = montantRemiseGlobale();
-    zoneTotaux.replaceChildren(
+    zoneTotaux.replaceChildren(...[
       g ? h("div", { class: "ligne" }, h("span", {}, "Sous-total"), h("span", {}, fcfa(sousTotal()))) : null,
       g ? h("div", { class: "ligne" }, h("span", {}, `Remise sur la vente${remiseGlobale.type === "pct" ? ` (${remiseGlobale.valeur} %)` : ""}`), h("span", {}, `− ${fcfa(g)}`)) : null,
-      h("div", { class: "ligne caisse-total" }, h("span", {}, "Total"), h("b", {}, fcfa(total()))));
+      h("div", { class: "ligne caisse-total" }, h("span", {}, "Total"), h("b", {}, fcfa(total())))].filter(Boolean));
   };
   const ajouter = (p, q = 1) => {
     const l = panier.get(p.id) || { p, q: 0 };
@@ -573,11 +573,13 @@ async function ecranTicketCaisse(id, session, message) {
     message ? h("div", { class: "succes pas-imprimer", role: "status" }, message) : null,
     h("div", { class: "document ticket" },
       h("h2", {}, session?.identite?.raison_sociale || t.entite),
+      session?.identite?.raison_sociale ? h("p", {}, t.entite) : null,
+      session?.identite?.adresse ? h("p", { class: "discret-texte" }, session.identite.adresse) : null,
       session?.identite?.niu ? h("p", { class: "discret-texte" }, `NIU : ${session.identite.niu}`) : null,
       session?.identite?.rccm ? h("p", { class: "discret-texte" }, `RCCM : ${session.identite.rccm}`) : null,
       h("p", {}, `Ticket ${t.numero}${t.annulee_le ? " (annulé)" : ""}`),
       h("p", { class: "discret-texte" }, [heure(t.cree_le), t.vendeur ? `Vendeur : ${t.vendeur}` : null, t.client ? `Client : ${t.client}` : null].filter(Boolean).join(" · ")),
-      t.lignes.map((l) => [h("div", { class: "ligne" }, h("span", {}, `${l.designation} × ${quantiteFr(l.quantite_unite ?? l.quantite)} ${l.unite || ""}`), h("span", {}, Number(l.montant_ttc).toLocaleString("fr-FR"))),
+      t.lignes.map((l) => [h("div", { class: "ligne" }, h("span", {}, `${l.designation} × ${quantiteFr(l.quantite_unite ?? l.quantite)} ${l.unite || l.unite_base || "pièce"}`), h("span", {}, Number(l.montant_ttc).toLocaleString("fr-FR"))),
         l.remise_montant > 0 ? h("div", { class: "discret-texte" }, `dont remise ${fcfa(l.remise_montant)}`) : null]),
       t.remise_totale > 0 ? h("p", { class: "totaux" }, `Remises : ${fcfa(t.remise_totale)}`) : null,
       t.total_taxes > 0 ? h("p", { class: "totaux" }, `Dont taxes : ${fcfa(t.total_taxes)}`) : null,

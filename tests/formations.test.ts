@@ -365,6 +365,29 @@ describe("droits et isolation des formations", () => {
     return env.connecter(o.slug, email);
   }
 
+  it("le reçu porte l'émetteur et se réimprime en duplicata avec le reste du moment, pour qui voit la formation", async () => {
+    const o = await preparer();
+    const { inscriptionId } = await inscrire(o);
+    const p1 = await encaisser(o.jeton, inscriptionId, 20000);
+    expect(p1.corps.emetteur).toMatchObject({ nom: "Global Training Academy", niu: null });
+    const identite = { raisonSociale: "Global Training Academy Sarl", niu: "M012345678901A" };
+    expect((await env.api("PATCH", `/entites/${o.entites.GTA}/identite`, o.jeton, identite)).statut).toBe(200);
+    const p2 = await encaisser(o.jeton, inscriptionId, 30000);
+    expect(p2.corps.emetteur).toMatchObject({ nom: identite.raisonSociale, niu: identite.niu });
+
+    const d1 = await env.api("GET", `/paiements/${p1.corps.id}/recu`, o.jeton);
+    expect(d1.statut).toBe(200);
+    expect(d1.corps).toMatchObject({
+      numero_recu: p1.corps.numero_recu, montant: 20000, reste_apres: 100000, duplicata: true,
+      apprenant: "Awa Test", programme: "Formation E-commerce", session: "ECOM-DLA-01", emetteur: { nom: identite.raisonSociale },
+    });
+    expect((await env.api("GET", `/paiements/${p2.corps.id}/recu`, o.jeton)).corps.reste_apres).toBe(70000);
+
+    const magasinier = await utilisateur(o, "magasinier", o.entites.GLOMARI);
+    expect((await env.api("GET", `/paiements/${p1.corps.id}/recu`, magasinier)).statut).toBe(403);
+    expect((await env.api("GET", `/paiements/${p1.corps.id}/recu`, (await preparer()).jeton)).statut).toBe(404);
+  });
+
   it("le formateur fait l'appel mais n'encaisse pas, la caisse encaisse mais n'annule pas", async () => {
     const o = await preparer();
     const { inscriptionId } = await inscrire(o);

@@ -86,7 +86,7 @@ function carteCampagne(k, gere) {
     const bc = d.commande_achat;
     const preparer = gere && d.statut === "declenchee" && (!bc || bc.statut === "annulee");
     const annulable = gere && ["ouverte", "declenchee"].includes(d.statut) && !d.premiere_reception_le;
-    detail.replaceChildren(
+    detail.replaceChildren(...[
       h("p", {}, `${d.produit} · ${d.lieu} · fournisseur ${d.fournisseur}`),
       h("p", { class: "discret-texte" }, `Prix ${fcfa(d.prix_ttc)} · acompte ${fcfa(d.acompte_unitaire)} par pièce · seuil ${d.seuil}${d.quantite_max ? ` · maximum ${d.quantite_max}` : ""} · date limite ${dateFr(d.date_limite)} · solde dans les ${d.delai_solde_jours} jours après l'arrivée`),
       h("div", { class: "chiffres" },
@@ -107,7 +107,7 @@ function carteCampagne(k, gere) {
       annulable ? h("details", {}, h("summary", {}, "Annuler la campagne"), formulaire(async (v) => {
         await api("POST", `/precommandes/campagnes/${k.id}/annulation`, { motif: v.m.trim() });
         ecranPrecommandes("Campagne annulée : chaque acompte payé est à rembourser, le trésorier a reçu la liste.");
-      }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation")) : null);
+      }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation")) : null].filter(Boolean));
   };
   return h("details", { class: "apprenant", ontoggle: ouvrir },
     h("summary", {}, h("span", { class: "nom" }, `${k.numero} : ${k.titre}`), " ",

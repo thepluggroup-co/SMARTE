@@ -706,6 +706,7 @@ export function enregistrerAchats(app: FastifyInstance, outils: Outils): void {
   }, async (req, reponse) => {
     const r = await protege(req, async (ctx) => {
       const c = await commande(ctx, req.params.id, "stocks.gerer");
+      if (c.statut === "recue") throw new ErreurApi(409, "commande_deja_recue");
       if (!["approuvee", "recue_partiellement"].includes(c.statut)) throw new ErreurApi(409, "commande_non_approuvee");
       const numero = await prochainNumero(ctx.client, `REC-ACH-${annee()}`);
       const frais = await fraisActifs(ctx, req.params.id);

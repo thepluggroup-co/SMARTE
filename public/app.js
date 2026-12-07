@@ -16,6 +16,7 @@ const MESSAGES = {
   session_complete: "Cette session est complète.",
   session_fermee: "Cette session n'accepte plus d'inscriptions.",
   existe_deja: "Cet élément existe déjà.",
+  deja_inscrit: "Cette personne est déjà inscrite à cette session.",
   reference_obligatoire: "Indiquez la référence de la transaction.",
   taxe_non_autorisee: "Seul un superviseur peut changer la taxe sur une vente.",
   reajustement_en_attente: "Un réajustement attend déjà une décision pour ce produit.",
@@ -112,7 +113,7 @@ const MESSAGES = {
   resultat_non_rattachable: "Ce résultat clé n'est pas de votre branche ou n'est plus en cours.",
   fichier_illisible: "Ce fichier ne peut pas être lu. Enregistrez-le au format Excel (.xlsx) ou CSV, puis réessayez.",
   quantite_superieure_a_lexpedie: "La quantité reçue dépasse ce qui a été expédié.",
-  motif_ecart_obligatoire: "Indiquez le motif de l'écart entre l'expédié et le reçu.",
+  motif_ecart_obligatoire: "Indiquez le motif de l'écart.",
   transfert_non_expedie: "Le transfert doit d'abord être expédié.",
   transfert_deja_traite: "Ce transfert a déjà été traité.",
   deja_decide: "Ce réajustement a déjà été traité.",
@@ -213,6 +214,7 @@ const MESSAGES = {
   remise_deja_faite: "La remise de cette tournée est déjà faite.",
   periode_retour_en_cours: "La période de retour n'est pas terminée.",
   commission_non_validee: "La commission doit d'abord être validée.",
+  commission_deja_payee: "Cette commission est déjà payée.",
   entrepot_obligatoire: "Choisissez l'entrepôt de remise.",
   achat_non_verifie: "Aucun achat vérifié ne correspond à cette demande d'avis.",
   deja_repondu: "Cet avis a déjà été reçu.",
@@ -312,6 +314,7 @@ const MESSAGES = {
   organisation_existante: "Cet identifiant est déjà utilisé.",
   perte_non_demandee: "Aucune demande de passage en perte n'est en attente.",
   pointage_trop_proche: "Vous venez de pointer. Réessayez dans un instant.",
+  porte_essai: "L'accès d'essai a expiré. Rechargez la page pour saisir de nouveau l'identifiant.",
   pourcentage_invalide: "Le pourcentage ne peut pas dépasser 100.",
   rien_a_passer_en_perte: "Il ne reste rien à passer en perte.",
   telephone_invalide: "Ce numéro de téléphone n'est pas valide.",
@@ -345,6 +348,8 @@ const MESSAGES = {
   import_clients_vide: "Le fichier ne contient aucun client.",
   paiement_indisponible: "Le paiement en ligne est indisponible pour le moment. Réessayez plus tard ou choisissez le paiement à la livraison.",
   paiement_impossible: "Cette commande ne peut plus être payée en ligne.",
+  paiement_deja_traite: "Ce paiement a déjà été traité.",
+  maintenance: "Mise à jour en cours. Réessayez dans quelques minutes.",
   avis_refuse: "Avis de paiement refusé.",
   vente_deja_terminee: "Cette vente est déjà terminée.",
   montant_facture_different: "La facture ne correspond pas au montant payé : la vente reste à terminer.",
@@ -420,8 +425,14 @@ async function api(methode, url, corps) {
     },
     body: corps ? JSON.stringify(corps) : undefined,
   });
-  const d = r.status === 204 ? null : await r.json();
+  // Le proxy n'a pas joint le serveur (502, 503 : mise à jour, redémarrage) : la requête n'est pas arrivée, c'est une coupure
+  // et la caisse continue hors connexion. Jamais pour un délai dépassé (504) : la vente a pu être enregistrée.
+  const injoignable = r.status === 502 || r.status === 503;
+  const d = r.status === 204 ? null : await r.json().catch((e) => { throw injoignable ? new TypeError("réponse illisible") : e; });
+  if (injoignable && d?.erreur === "maintenance") throw new TypeError("maintenance");
   if (depart !== navigation) throw Object.assign(new Error(), { code: "obsolete" });
+  // Serveur d'essai : le rechargement ramène à la porte, la session de l'onglet reste ouverte.
+  if (r.status === 401 && d?.erreur === "porte_essai") { location.reload(); throw Object.assign(new Error(), { code: "expire" }); }
   if (r.status === 401 && jeton) { sortir(); throw Object.assign(new Error(), { code: "expire" }); }
   if (!r.ok) throw Object.assign(new Error(), { code: d.erreur, details: d.details });
   return d;
@@ -858,7 +869,7 @@ async function ecranSessions({ periodeChoisie = contexteSessions.periode, messag
           entiteId: gta.id, code: v.code.trim(), nom: v.nom.trim(), planPaiement: plan,
           seuilPresence: Number(v.seuil),
         });
-        ecranSessions();
+        ecranSessions({ message: `Programme ${v.nom.trim()} créé.` });
       }, [
         h("div", { class: "grille" },
           champ("Nom du programme", { name: "nom", required: true }),
@@ -890,7 +901,7 @@ function formProgramme(p) {
       nom: v.nom.trim(), seuilPresence: Number(v.seuil),
       planPaiement: lignesPlan(v.plan, "jours_apres_debut", Number),
     });
-    ecranSessions();
+    ecranSessions({ message: `Programme ${v.nom.trim()} modifié.` });
   }, [
     champ("Nom", { name: "nom", value: p.nom, required: true }),
     champ("Présence minimale pour le certificat (%)", { name: "seuil", type: "number", min: 0, max: 100, value: p.seuil_presence, required: true }),
@@ -962,7 +973,9 @@ async function ecranSession(id, message) {
       telephone: v.telephone.trim() || undefined, email: v.email.trim() || undefined,
     };
     const inscrire = async (tiersId) => {
-      await api("POST", `/sessions/${id}/inscriptions`, { tiersId });
+      await api("POST", `/sessions/${id}/inscriptions`, { tiersId }).catch((e) => {
+        throw e.code === "existe_deja" ? Object.assign(new Error(), { code: "deja_inscrit" }) : e;
+      });
       ecranSession(id, `${corps.nom} est inscrit.`);
     };
     try {
@@ -1069,7 +1082,9 @@ function voirRecu(sessionId, p) {
       h("button", { class: "discret", onclick: () => ecranSession(sessionId) }, "← Retour à la session"),
       h("button", { onclick: () => window.print() }, "Imprimer")),
     h("div", { class: "document" },
-      h("h2", {}, "Reçu de paiement"),
+      h("h2", {}, p.duplicata ? "Reçu de paiement (duplicata)" : "Reçu de paiement"),
+      p.emetteur ? h("p", {}, h("b", {}, p.emetteur.nom), p.emetteur.niu ? ` · NIU ${p.emetteur.niu}` : "", p.emetteur.rccm ? ` · RCCM ${p.emetteur.rccm}` : "", p.emetteur.adresse ? ` · ${p.emetteur.adresse}` : "") : null,
+      p.annule_le ? h("p", { class: "etat rouge" }, `Paiement annulé le ${new Date(p.annule_le).toLocaleDateString("fr-FR", { timeZone: "Africa/Douala" })}`) : null,
       h("p", {}, h("b", {}, p.numero_recu), ` · ${new Date(p.encaisse_le).toLocaleString("fr-FR", { timeZone: "Africa/Douala" })}`),
       h("p", {}, `Reçu de : ${p.apprenant}`),
       h("p", {}, `Formation : ${p.programme} (${p.session})`),
@@ -1092,7 +1107,8 @@ async function ecranHistorique(sessionId, i) {
     h("div", { class: "carte" },
       h("h2", {}, "Reçus"),
       paiements.length ? paiements.map((p) => h("div", { class: "apprenant" },
-        h("div", { class: "ligne" }, h("span", { class: "nom" }, `${p.numero_recu} : ${fcfa(p.montant)}`), p.annule_le ? h("span", { class: "pastille attente" }, "Annulé") : null),
+        h("div", { class: "ligne" }, h("span", { class: "nom" }, `${p.numero_recu} : ${fcfa(p.montant)}`), p.annule_le ? h("span", { class: "pastille attente" }, "Annulé") : null,
+          h("button", { class: "discret", onclick: async () => voirRecu(sessionId, await api("GET", `/paiements/${p.id}/recu`)) }, "Réimprimer")),
         h("div", { class: "discret-texte" }, `${p.moyen}${p.reference ? `, ${p.reference}` : ""} · ${new Date(p.encaisse_le).toLocaleString("fr-FR", { timeZone: "Africa/Douala" })} · ${p.encaisse_par_nom}`),
         p.motif_annulation ? h("div", { class: "discret-texte" }, `Motif : ${p.motif_annulation}`) : null,
         peutAnnuler && !p.annule_le ? formAnnulation(sessionId, p) : null)) : h("p", { class: "discret-texte" }, "Aucun paiement.")));
@@ -1183,6 +1199,14 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+/** Sur le serveur d'essai, chaque écran rappelle que les données sont fictives. Hors connexion, rien ne s'affiche. */
+let serveurEssai = false;
+fetch("/environnement").then((r) => (r.ok ? r.json() : null)).then((e) => {
+  if (!e?.essai) return;
+  serveurEssai = true;
+  document.body.prepend(h("div", { class: "bandeau-essai", role: "note" }, "Essai, données fictives"));
+}).catch(() => {});
 
 /** Sans internet au chargement, seule une caisse déjà ouverte dans cet onglet peut continuer. */
 if (jeton) {

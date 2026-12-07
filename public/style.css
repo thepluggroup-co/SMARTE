@@ -509,3 +509,8 @@ dialog.fenetre h2 { margin: 0 0 8px; }
 .icone-tdb.icone-benefice { background: var(--vert); }
 .chiffre.perte .icone-tdb.icone-benefice { background: var(--rouge); }
 .chiffre.achat { border-top: 4px solid #b7791f; }
+
+/* Serveur d'essai : rappel sur chaque écran, jamais imprimé pour ne pas fausser l'essai des documents. */
+.bandeau-essai { background: var(--jaune); color: #4a3b00; text-align: center; font-weight: 600; font-size: .9rem; padding: 6px 12px; border-bottom: 1px solid #e6d77a; }
+:root[data-theme="dark"] .bandeau-essai { color: #fdf6c3; border-bottom-color: #5a5530; }
+@media print { .bandeau-essai { display: none; } }
