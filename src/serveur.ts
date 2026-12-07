@@ -64,6 +64,7 @@ import { enregistrerComptesClients } from "./comptesclients.js";
 import { enregistrerCare } from "./care.js";
 import { enregistrerFichesVente } from "./fichesvente.js";
 import { enregistrerPilotage } from "./pilotage.js";
+import { enregistrerPorteEssai } from "./porteessai.js";
 import { enregistrerRh } from "./rh.js";
 import { enregistrerTresorerie } from "./tresorerie.js";
 import { enregistrerUniversite } from "./universite.js";
@@ -129,6 +130,10 @@ export interface OptionsServeur {
   /** Demandes de code et tentatives de connexion des comptes clients par minute (30 et 60 par défaut). */
   /** Messages à l'assistant GLOMARI Care par minute (30 par défaut) : chacun coûte un appel à l'IA. */
   debitCanal?: { commandes?: number; paiements?: number; codes?: number; connexions?: number; care?: number };
+  /** Serveur d'essai : bandeau dans l'application et pages non indexées. */
+  essai?: boolean;
+  /** Identifiant commun de la porte d'essai ; sans lui, aucune porte. */
+  porteEssai?: string;
 }
 
 export interface Outils {
@@ -164,6 +169,9 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
     },
   });
   await app.register(rateLimit, { global: false });
+  if (options.essai) app.addHook("onRequest", async (_req, reponse) => { reponse.header("x-robots-tag", "noindex, nofollow"); });
+  // Avant les fichiers et les routes : sans l'identifiant commun, rien d'autre ne répond.
+  if (options.porteEssai) await enregistrerPorteEssai(app, { identifiant: options.porteEssai, cleSecrets: options.cleSecrets });
   // La description de l'API se génère à partir des schémas des routes : elle suit le code.
   await app.register(swagger, { openapi: { info: { title: "Smarte Solutions", version: "1.0.0", description: "API de l'ERP. Authentification par jeton obtenu à la connexion." }, components: { securitySchemes: { jeton: { type: "http", scheme: "bearer" } } }, security: [{ jeton: [] }] } });
   app.get("/api/openapi.json", { schema: { hide: true } }, async () => app.swagger());
@@ -276,6 +284,7 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
   }
 
   app.get("/sante", async () => ({ statut: "ok" }));
+  app.get("/environnement", async () => ({ essai: options.essai === true }));
   // Une organisation suspendue ferme aussi ses pages publiques.
   app.addHook("onRequest", async (req) => {
     if (!/^\/(capture|offre-public|reservation-coaching|evenement-public|boutique|apprendre|portail|avis-public|evaluer)\//.test(req.url)) return;

@@ -1,6 +1,6 @@
 # Recette locale GLOMARI V3
 
-Ce guide combine le démarrage déjà disponible et les scénarios à exécuter à chaque livraison. Les routes V3 et les jeux de test décrits dans les [contrats](contracts/cataloguepublic.md) deviennent disponibles avec leurs lots.
+Ce guide combine le démarrage déjà disponible et les scénarios à exécuter à chaque livraison. Les routes V3 et les jeux de test décrits dans les [contrats](contracts/catalogue-public.md) deviennent disponibles avec leurs lots.
 
 ## 1. Préparer un environnement de recette
 

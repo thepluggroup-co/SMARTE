@@ -35,12 +35,12 @@ export async function exporterCatalogue(c: Client, branche: string, filtre: { fa
     "attributes.json": { definitions: await definitionsCatalogue(c, branche),
       observes: [...new Set(variantes.flatMap((v) => Object.keys(v.attributs ?? {})))].sort() },
     "products.json": produits,
-    "productvariants.json": variantes,
-    "productrelations.json": relations,
-    "productprices.json": sources.filter((p) => p.type === "prix" || p.type === "prix_observe"),
-    "producttrends.json": sources.filter((p) => p.type === "tendance"),
-    "productsources.json": sources,
-    "cataloguevalidation.json": { parents: produits.length, variantes: variantes.length, couverture },
+    "product-variants.json": variantes,
+    "product-relations.json": relations,
+    "product-prices.json": sources.filter((p) => p.type === "prix" || p.type === "prix_observe"),
+    "product-trends.json": sources.filter((p) => p.type === "tendance"),
+    "product-sources.json": sources,
+    "catalogue-validation-report.json": { parents: produits.length, variantes: variantes.length, couverture },
   };
   return { fichiers, tableur: [colonnes, ...lignes] };
 }

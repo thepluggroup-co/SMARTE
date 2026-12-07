@@ -31,8 +31,7 @@ it("affiche les faits datés de la commande et du colis uniquement avec le bon j
   expect((await b.api("POST", `/commandes-web/${commande.rows[0].id}/confirmer`, {})).statut).toBe(200);
   const apres = await suivre();
   expect(apres.corps.etapes.map((e: { statut: string }) => e.statut)).toContain("prepare");
-  // Le numéro entier du client fictif (canaloutils.ts) : « 699 » seul se trouve parfois dans un identifiant tiré au hasard.
-  expect(JSON.stringify(apres.corps.etapes)).not.toMatch(/Bonanjo|Jean Mbarga|699 ?00 ?00 ?01/);
+  expect(JSON.stringify(apres.corps.etapes)).not.toMatch(/Bonanjo|699|Jean Mbarga/);
 });
 
 it("retrouve le suivi d’une réservation après la perte du reçu, uniquement avec le secret de reprise", async () => {

@@ -41,7 +41,7 @@ La boutique est hébergée au même endroit que SMARTE (choix d'Achille du 29 no
 **Constraints**:
 
 - SMARTE seule source de vérité : aucune table de prix, de stock ou de client ; disponibilité jamais servie d'un cache de plus de 30 secondes ;
-- aucun secret dans le navigateur : `SMARTE_CLE_API` et `SMARTE_SECRET_WEBHOOK` lus seulement par le serveur, aucune variable `NEXT_PUBLIC_` secrète, module `server-only` ;
+- aucun secret dans le navigateur : `SMARTE_CLE_API` et `SMARTE_SECRET_WEBHOOK` lus seulement par le serveur, aucune variable `NEXT_PUBLIC_` (l'organisation est passée par les composants serveur), module `server-only` ; réglages de `next.config.ts` fixés à la construction de l'image ;
 - paiement annoncé seulement sur un statut lu dans SMARTE ;
 - seule la boutique de l'organisation configurée (branche GLOMARI), jamais GTA ;
 - débits de SMARTE comptés par adresse IP : glomari-web transmet l'adresse du visiteur reçue de Caddy, et n'est joignable que par Caddy ; débit propre par visiteur dans glomari-web (D20) ;
@@ -185,7 +185,7 @@ docs/Guide de mise en ligne.md  # construction, webhook, contrôles de sécurit�
 | --- | --- | --- | --- | --- |
 | 1 | W1 | US4 | Dépôt, charte, langues, PWA, `lib/smarte`, relais local vers SMARTE, webhooks, intégration continue, test des secrets | S14, S15, S16 ; `verifier:secrets` vide |
 | 2 | W2 | US5 | Pages du site et formulaires | S17 |
-| 3 | W3 | US1 | Accueil, boutique, catégories, recherche, fiche | S1 à S3, S13 |
+| 3 | W3 | US1 | Accueil, boutique, catégories, recherche, fiche | S1 à S3 ; S13 couvert par T015, T028, T045 et T050 |
 | 4 | W4 | US2 | Panier, commande, confirmation | S4 à S6, S9, S11, S12 |
 | 5 | W5 | US3 | Paiement, attente, suivi | S7, S8, S10 |
 | 6 | — | US4 | P1 dans SMARTE : mise en ligne commune (branche dédiée, demande de fusion) | Configuration validée ; S1 à S10 sur le serveur d'essai |

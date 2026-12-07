@@ -9,7 +9,6 @@ const MESSAGES = {
   catalogue_lot_invalide: "Corrigez les erreurs du lot avant de l’appliquer.",
   catalogue_preuves: "Vérifiez les justificatifs et les liens vers les SKU SMARTE avant de publier.",
   catalogue_non_publie: "Ce produit n’est plus proposé à la vente en ligne.",
-  curseur_perime: "Les résultats ont changé. Relancez la recherche depuis la première page.",
   catalogue_parent_conflit: "Des lignes d’un même produit contiennent des informations différentes.",
   identifiants_invalides: "Identifiants incorrects, ou compte temporairement verrouillé.",
   trop_de_tentatives: "Trop de tentatives. Réessayez dans une minute.",
@@ -315,6 +314,7 @@ const MESSAGES = {
   organisation_existante: "Cet identifiant est déjà utilisé.",
   perte_non_demandee: "Aucune demande de passage en perte n'est en attente.",
   pointage_trop_proche: "Vous venez de pointer. Réessayez dans un instant.",
+  porte_essai: "L'accès d'essai a expiré. Rechargez la page pour saisir de nouveau l'identifiant.",
   pourcentage_invalide: "Le pourcentage ne peut pas dépasser 100.",
   rien_a_passer_en_perte: "Il ne reste rien à passer en perte.",
   telephone_invalide: "Ce numéro de téléphone n'est pas valide.",
@@ -348,6 +348,8 @@ const MESSAGES = {
   import_clients_vide: "Le fichier ne contient aucun client.",
   paiement_indisponible: "Le paiement en ligne est indisponible pour le moment. Réessayez plus tard ou choisissez le paiement à la livraison.",
   paiement_impossible: "Cette commande ne peut plus être payée en ligne.",
+  paiement_deja_traite: "Ce paiement a déjà été traité.",
+  maintenance: "Mise à jour en cours. Réessayez dans quelques minutes.",
   avis_refuse: "Avis de paiement refusé.",
   vente_deja_terminee: "Cette vente est déjà terminée.",
   montant_facture_different: "La facture ne correspond pas au montant payé : la vente reste à terminer.",
@@ -423,8 +425,14 @@ async function api(methode, url, corps) {
     },
     body: corps ? JSON.stringify(corps) : undefined,
   });
-  const d = r.status === 204 ? null : await r.json();
+  // Le proxy n'a pas joint le serveur (502, 503 : mise à jour, redémarrage) : la requête n'est pas arrivée, c'est une coupure
+  // et la caisse continue hors connexion. Jamais pour un délai dépassé (504) : la vente a pu être enregistrée.
+  const injoignable = r.status === 502 || r.status === 503;
+  const d = r.status === 204 ? null : await r.json().catch((e) => { throw injoignable ? new TypeError("réponse illisible") : e; });
+  if (injoignable && d?.erreur === "maintenance") throw new TypeError("maintenance");
   if (depart !== navigation) throw Object.assign(new Error(), { code: "obsolete" });
+  // Serveur d'essai : le rechargement ramène à la porte, la session de l'onglet reste ouverte.
+  if (r.status === 401 && d?.erreur === "porte_essai") { location.reload(); throw Object.assign(new Error(), { code: "expire" }); }
   if (r.status === 401 && jeton) { sortir(); throw Object.assign(new Error(), { code: "expire" }); }
   if (!r.ok) throw Object.assign(new Error(), { code: d.erreur, details: d.details });
   return d;
@@ -1191,6 +1199,14 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+/** Sur le serveur d'essai, chaque écran rappelle que les données sont fictives. Hors connexion, rien ne s'affiche. */
+let serveurEssai = false;
+fetch("/environnement").then((r) => (r.ok ? r.json() : null)).then((e) => {
+  if (!e?.essai) return;
+  serveurEssai = true;
+  document.body.prepend(h("div", { class: "bandeau-essai", role: "note" }, "Essai, données fictives"));
+}).catch(() => {});
 
 /** Sans internet au chargement, seule une caisse déjà ouverte dans cet onglet peut continuer. */
 if (jeton) {
