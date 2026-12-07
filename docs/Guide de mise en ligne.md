@@ -7,7 +7,7 @@ Ce guide couvre l’installation de l’ERP SMARTE en préproduction. Pour la re
 - L’accès est réservé aux testeurs par la **porte d’essai** : un identifiant commun, demandé avant même la page de connexion (section « Porte d’essai et comptes de recette »). Rien n’est à installer chez les testeurs, sur aucun téléphone ni réseau.
 - Utiliser des données fictives seulement. Le serveur est déclaré d’essai (`ERP_ENVIRONNEMENT=essai`) : chaque écran affiche « Essai, données fictives » et les moteurs de recherche ne l’indexent pas.
 - Créer des comptes nominatifs de recette pour Direction, Formateur, Magasinier, Caissier et Service client, avec les droits de leur branche.
-- La boutique en ligne de GLOMARI est la vitrine servie par SMARTE (choix du 5 décembre 2026), installée avec elle dès la fusion de la demande n° 22. Il n’y a plus de boutique Bagisto ni glomari-web à déployer.
+- Les boutiques en ligne sont les vitrines servies par SMARTE lui-même (choix du 5 décembre 2026) : `https://<domaine>/marketplaces/glomari.html` et `https://<domaine>/marketplaces/gta.html`. Il n’y a ni boutique Bagisto ni glomari-web à déployer (hébergement de glomari-web retiré le 7 décembre 2026).
 - Relever les résultats des parcours GTA, commande GLOMARI avec retrait, caisse hors connexion, contrôle des droits et impression. Restaurer une sauvegarde dans une base isolée et vérifier la connexion et les enregistrements après restauration. [Scénarios de recette](../specs/008-refonte-interface-smarte/quickstart.md)
 
 ## Serveur d’essai OVHcloud
@@ -59,6 +59,15 @@ curl -f https://<domaine>/sante
 Dans `.env`, pour le serveur d’essai : `ERP_DOMAINE`, `ACME_EMAIL` (avertissements du certificat), `ERP_ENVIRONNEMENT=essai`, `ERP_ESSAI_PORTE` (section suivante), `ERP_PAIEMENT_FACTICE_SECRET` (`openssl rand -hex 32`) et `ERP_MESSAGES_FACTICE=1`. L’application refuse de démarrer avec un prestataire factice sans `ERP_ENVIRONNEMENT=essai`.
 
 L’image n’est jamais tirée d’un registre public : `$C build application` la construit avant tout `up` ou `run`. La deuxième commande de provisionnement crée sous GLOMARI les lieux « GLOMARI Mall Douala », « Entrepôt GLOMARI Mall Douala » et « Agence de Yaoundé » ; relancée, elle ne recrée rien (en local : `npm run provisionner:glomari`). `scripts/donneesessai.ts` crée les données fictives de la copie de démonstration (formation GTA, boutique GLOMARI ouverte, articles en stock, commande en ligne, précommande, achat, facture, ticket), sans aucun compte ; il refuse de tourner hors essai et, relancé, ne recrée rien. Vider ensuite `SGC_ADMIN_MOT_DE_PASSE` dans `.env`. Conserver `ERP_CLE_SECRETS` hors du serveur, en deux lieux : sans elle, les données chiffrées sont perdues. Se connecter, changer le mot de passe et activer la double authentification depuis « Mon compte ».
+
+**Vitrines GLOMARI et GTA** : elles montrent le catalogue de l’organisation donnée par `ERP_ORGANISATION_VITRINES`. Après le provisionnement, lire son identifiant, le reporter dans `.env`, puis relancer l’application :
+
+```sh
+$C exec -T base psql -U erp_proprio -d erp -Atc "select id from organisations where slug = 'sgc'"
+$C up -d application
+```
+
+Vérifier ensuite `https://<domaine>/marketplaces/glomari.html` et `https://<domaine>/marketplaces/gta.html`, derrière la porte d’essai.
 
 ## Porte d’essai et comptes de recette
 
