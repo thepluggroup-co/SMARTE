@@ -63,6 +63,7 @@ services:
       ERP_VIDEO_MAX_MO: ${ERP_VIDEO_MAX_MO:-}
       ERP_GLOMARI_ORGANISATION: ${ERP_GLOMARI_ORGANISATION:-}
       ERP_GLOMARI_JETON: ${ERP_GLOMARI_JETON:-}
+      ERP_ORGANISATION_VITRINES: ${ERP_ORGANISATION_VITRINES:-}
       ERP_MESSAGES_FACTICE: ${ERP_MESSAGES_FACTICE:-}
       # Serveur d'essai seulement : bandeau, pages non indexées, prestataires factices permis, porte d'essai.
       ERP_ENVIRONNEMENT: ${ERP_ENVIRONNEMENT:-}

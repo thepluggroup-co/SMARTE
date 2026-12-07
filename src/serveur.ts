@@ -8,6 +8,12 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import pg from "pg";
 import { dansOrganisation, definirActeur, publierEvenement, type Client } from "./base.js";
 import { MODULES, moduleCompatible, moduleRequis, ROLE_SUPER, type Permission } from "./catalogue.js";
+import { enregistrerCatalogueIntelligence } from "./catalogueintelligence.js";
+import { enregistrerCataloguePublic } from "./cataloguepublic.js";
+import { enregistrerContenusCatalogue } from "./cataloguecollections.js";
+import { enregistrerConseilCatalogue } from "./catalogueconseil.js";
+import { enregistrerExperience } from "./experienceevenements.js";
+import { enregistrerFichesIndexables } from "./catalogueseo.js";
 import {
   aPermission, aPermissionGlobale, aPermissionSurEntite, entitesAccessibles,
 } from "./permissions.js";
@@ -47,7 +53,7 @@ import { enregistrerRecouvrement } from "./recouvrement.js";
 import { enregistrerSocle } from "./socle.js";
 import { enregistrerFournisseurs } from "./fournisseurs.js";
 import { enregistrerMall } from "./mall.js";
-import { enregistrerCanalEnLigne, expirerCommandesWeb } from "./canalenligne.js";
+import { CANAL_GLOMARI, enregistrerCanalEnLigne, expirerCommandesWeb } from "./canalenligne.js";
 import { enregistrerPaiementEnLigne, type PrestatairePaiement } from "./paiementenligne.js";
 import { enregistrerPrecommandes, expirerPrecommandes } from "./precommandes.js";
 import { enregistrerAcomptes } from "./acomptes.js";
@@ -118,6 +124,8 @@ export interface OptionsServeur {
   prestataireMessages?: PrestataireMessages;
   /** Accès limité aux devis et aux transmissions de commandes d’une boutique GLOMARI. */
   glomari?: { organisationId: string; jeton: string };
+  /** Organisation par défaut des vitrines. */
+  vitrines?: { organisation?: string; recette?: boolean };
   /** Commandes et lancements de paiement par minute et par adresse IP sur la Marketplace (20 et 10 par défaut). */
   /** Demandes de code et tentatives de connexion des comptes clients par minute (30 et 60 par défaut). */
   /** Messages à l'assistant GLOMARI Care par minute (30 par défaut) : chacun coûte un appel à l'IA. */
@@ -168,6 +176,34 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
   await app.register(swagger, { openapi: { info: { title: "Smarte Solutions", version: "1.0.0", description: "API de l'ERP. Authentification par jeton obtenu à la connexion." }, components: { securitySchemes: { jeton: { type: "http", scheme: "bearer" } } }, security: [{ jeton: [] }] } });
   app.get("/api/openapi.json", { schema: { hide: true } }, async () => app.swagger());
   await app.register(fastifyStatic, { root: join(import.meta.dirname, "..", "public") });
+
+  const organisationVitrine = options.vitrines?.organisation || options.glomari?.organisationId;
+  const resoudreOrganisationVitrine = async (valeur: string): Promise<string | undefined> => {
+    if (UUID.test(valeur)) {
+      const { rows: [org] } = await pool.query("select id from registre_organisations where id = $1 and statut = 'active'", [valeur]);
+      return org?.id;
+    }
+    const { rows: [org] } = await pool.query("select organisation_active_par_slug($1) as id", [valeur.toLowerCase()]);
+    return org?.id ?? undefined;
+  };
+  enregistrerFichesIndexables(app, pool, options.urlPublique, organisationVitrine, resoudreOrganisationVitrine);
+  app.get<{ Querystring: { o?: string; organisation?: string } }>("/marketplaces/contexte", {
+    config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    schema: { querystring: { type: "object", properties: {
+      o: { type: "string", format: "uuid" }, organisation: { type: "string", pattern: "^[a-zA-Z0-9-]{1,100}$" },
+    } } },
+  }, async (req, reponse) => {
+    const valeur = req.query.o || req.query.organisation || organisationVitrine;
+    const id = valeur && await resoudreOrganisationVitrine(valeur);
+    if (!id) throw new ErreurApi(404, "introuvable");
+    const { rows: [commerce] } = await dansOrganisation(pool, id, (c) => c.query(
+      `select exists (select 1 from catalogue_adoptions a where a.branche_id = e.id) as adopte
+       from config_canal k join entites e on e.id = k.entite_id where k.actif and ${CANAL_GLOMARI}`,
+    ));
+    reponse.header("Cache-Control", "no-store");
+    const paiementsGlomari = commerce ? [...new Set(options.prestatairesPaiement?.flatMap((prestataire) => prestataire.moyens))] : [];
+    return { organisationId: id, canalGlomari: Boolean(commerce), paiementsGlomari, ...(commerce?.adopte ? { catalogueV3: true } : {}) };
+  });
 
   app.setErrorHandler((erreur: any, req, reponse) => {
     if (erreur instanceof ErreurApi) {
@@ -864,12 +900,17 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
   enregistrerOkr(app, pool, { protege, exigerSurEntite, exiger }, taches);
   enregistrerEntrepots(app, pool, { protege, exigerSurEntite, exiger }, taches);
   enregistrerArticles(app, { protege, exigerSurEntite, exiger });
+  enregistrerCatalogueIntelligence(app, { protege, exigerSurEntite, exiger });
+  enregistrerCataloguePublic(app, pool, options.dossierMedias);
+  enregistrerContenusCatalogue(app, pool, { protege, exigerSurEntite, exiger });
+  enregistrerConseilCatalogue(app, pool);
+  enregistrerExperience(app, pool, { protege, exigerSurEntite, exiger }, options.vitrines?.recette === true);
   enregistrerRetours(app, { protege, exigerSurEntite, exiger });
   enregistrerRapports(app, { protege, exigerSurEntite, exiger });
   enregistrerCommerce(app, pool, { protege, exigerSurEntite, exiger }, options.urlPublique);
   enregistrerMall(app, pool, { protege, exigerSurEntite, exiger }, options.urlPublique);
-  enregistrerCanalEnLigne(app, pool, { protege, exigerSurEntite, exiger }, taches, options.urlPublique, options.debitCanal?.commandes ?? 20,
-    options.glomari && { ...options.glomari, cleSecrets: options.cleSecrets });
+  enregistrerCanalEnLigne(app, pool, { protege, exigerSurEntite, exiger }, taches, options.urlPublique, options.cleSecrets, options.debitCanal?.commandes ?? 20,
+    options.glomari && { ...options.glomari, cleSecrets: options.cleSecrets }, options.dossierMedias);
   enregistrerPaiementEnLigne(app, pool, { protege, exigerSurEntite, exiger }, {
     prestataires: options.prestatairesPaiement ?? [], urlPublique: options.urlPublique, paiementsParMinute: options.debitCanal?.paiements ?? 10,
   });

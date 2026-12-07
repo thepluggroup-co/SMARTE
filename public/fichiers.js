@@ -16,7 +16,7 @@ function fichierCsv(nom, lignes) {
   const cel = (v) => {
     if (typeof v === "number") return String(v).replace(".", ",");
     const t = String(v ?? "");
-    const x = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+    const x = /^(\s*[=+\-@]|[\t\r])/.test(t) ? `'${t}` : t;
     return `"${x.replace(/"/g, '""')}"`;
   };
   telechargerFichier(["﻿", lignes.map((l) => l.map(cel).join(";")).join("\r\n")], `${nom}.csv`, "text/csv;charset=utf-8");

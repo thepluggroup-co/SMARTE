@@ -124,12 +124,16 @@ describe("connexion", () => {
 
   it("la déconnexion et l'expiration invalident la session", async () => {
     const a = await env.nouvelleOrganisation();
+    const autre = await env.nouvelleOrganisation();
     expect((await env.api("POST", "/deconnexion", a.jeton)).statut).toBe(204);
     expect((await env.api("GET", "/moi", a.jeton)).statut).toBe(401);
 
     const jeton = await env.connecter(a.slug, a.email);
-    await enAdmin(a.organisationId, (c) => c.query("update sessions set expire_le = now() - interval '1 minute'"));
+    await enAdmin(a.organisationId, (c) => c.query(
+      "update sessions set expire_le = now() - interval '1 minute' where organisation_id = org_courante()",
+    ));
     expect((await env.api("GET", "/moi", jeton)).statut).toBe(401);
+    expect((await env.api("GET", "/moi", autre.jeton)).statut).toBe(200);
   });
 
   it("une organisation suspendue ne peut plus accéder", async () => {
@@ -440,7 +444,9 @@ describe("journal d'audit", () => {
 
   it("une opération annulée ne laisse aucune trace ni aucun événement", async () => {
     const a = await env.nouvelleOrganisation();
-    const compter = () => enAdmin(a.organisationId, (c) => c.query("select count(*)::int as n from journal_audit"));
+    const compter = () => enAdmin(a.organisationId, (c) => c.query(
+      "select count(*)::int as n from journal_audit where organisation_id = org_courante()",
+    ));
     const avant = await compter();
     await expect(dansOrganisation(env.poolApp, a.organisationId, async (c) => {
       await c.query("insert into tiers (organisation_id, type, nom) values ($1, 'personne', 'Annulé')", [a.organisationId]);

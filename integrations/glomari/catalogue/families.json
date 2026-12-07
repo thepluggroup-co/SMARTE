@@ -1,0 +1,776 @@
+[
+  {
+    "code": "ELM-REFRIGERATEURS",
+    "nom": "Réfrigérateurs",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-CONGELATEURS",
+    "nom": "Congélateurs",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-CLIMATISEURS",
+    "nom": "Climatiseurs",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-VENTILATEURS-ET-RAFRAICHISSEURS-D-AIR",
+    "nom": "Ventilateurs et rafraîchisseurs d'air",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-MACHINES-A-LAVER",
+    "nom": "Machines à laver",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-SECHE-LINGE",
+    "nom": "Sèche-linge",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-TELEVISEURS-ET-SMART-TV",
+    "nom": "Téléviseurs et Smart TV",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-ASPIRATEURS-ET-EQUIPEMENTS-DE-NETTOYAGE",
+    "nom": "Aspirateurs et équipements de nettoyage",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-FOURS-ET-MICRO-ONDES",
+    "nom": "Fours et micro-ondes",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-CUISINIERES-ET-PLAQUES-DE-CUISSON",
+    "nom": "Cuisinières et plaques de cuisson",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-FONTAINES-ET-DISTRIBUTEURS-D-EAU",
+    "nom": "Fontaines et distributeurs d'eau",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-CHAUFFE-EAU",
+    "nom": "Chauffe-eau",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-FERS-A-REPASSER-ET-DEFROISSEURS",
+    "nom": "Fers à repasser et défroisseurs",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-AUDIO-DOMESTIQUE",
+    "nom": "Audio domestique",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "ELM-PETIT-ELECTROMENAGER-ET-ACCESSOIRES",
+    "nom": "Petit électroménager et accessoires",
+    "parent": "ELM",
+    "rang": 2
+  },
+  {
+    "code": "DEC-LUMINAIRES",
+    "nom": "Luminaires",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-LAMPES-DECORATIVES",
+    "nom": "Lampes décoratives",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-ECLAIRAGE-LED-INTELLIGENT",
+    "nom": "Éclairage LED intelligent",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-MIROIRS",
+    "nom": "Miroirs",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-TABLEAUX-ET-OEUVRES-DECORATIVES",
+    "nom": "Tableaux et œuvres décoratives",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-DECORATION-MURALE",
+    "nom": "Décoration murale",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-TAPIS",
+    "nom": "Tapis",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-RIDEAUX-ET-VOILAGES",
+    "nom": "Rideaux et voilages",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-COUSSINS",
+    "nom": "Coussins",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-LINGE-DECORATIF",
+    "nom": "Linge décoratif",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-VASES-ET-OBJETS-DECORATIFS",
+    "nom": "Vases et objets décoratifs",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-PLANTES-ARTIFICIELLES",
+    "nom": "Plantes artificielles",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-HORLOGES",
+    "nom": "Horloges",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-ACCESSOIRES-DE-RANGEMENT",
+    "nom": "Accessoires de rangement",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "DEC-DECORATION-EVENEMENTIELLE-ET-SAISONNIERE",
+    "nom": "Décoration événementielle et saisonnière",
+    "parent": "DEC",
+    "rang": 2
+  },
+  {
+    "code": "AMB-SALONS-ET-CANAPES",
+    "nom": "Salons et canapés",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-FAUTEUILS",
+    "nom": "Fauteuils",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-TABLES-BASSES",
+    "nom": "Tables basses",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-TABLES-A-MANGER",
+    "nom": "Tables à manger",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-CHAISES",
+    "nom": "Chaises",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-LITS-ET-SOMMIERS",
+    "nom": "Lits et sommiers",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-MATELAS",
+    "nom": "Matelas",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-ARMOIRES-ET-DRESSINGS",
+    "nom": "Armoires et dressings",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-BUREAUX-PROFESSIONNELS",
+    "nom": "Bureaux professionnels",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-CHAISES-DE-BUREAU-ERGONOMIQUES",
+    "nom": "Chaises de bureau ergonomiques",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-BIBLIOTHEQUES-ET-RANGEMENTS",
+    "nom": "Bibliothèques et rangements",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "AMB-MOBILIER-MULTIFONCTIONNEL-ET-EXTERIEUR",
+    "nom": "Mobilier multifonctionnel et extérieur",
+    "parent": "AMB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-T-SHIRTS-ET-POLOS",
+    "nom": "T-shirts et polos",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-CHEMISES",
+    "nom": "Chemises",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-PANTALONS",
+    "nom": "Pantalons",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-JEANS",
+    "nom": "Jeans",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-ROBES",
+    "nom": "Robes",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-JUPES",
+    "nom": "Jupes",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-ENSEMBLES-VESTIMENTAIRES",
+    "nom": "Ensembles vestimentaires",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-VETEMENTS-POUR-ENFANTS",
+    "nom": "Vêtements pour enfants",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-VETEMENTS-PROFESSIONNELS",
+    "nom": "Vêtements professionnels",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-VETEMENTS-DE-SPORT",
+    "nom": "Vêtements de sport",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-MODE-AFRICAINE-CONTEMPORAINE",
+    "nom": "Mode africaine contemporaine",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-SOUS-VETEMENTS",
+    "nom": "Sous-vêtements",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-CHAUSSURES",
+    "nom": "Chaussures",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-SANDALES-ET-CHAUSSONS",
+    "nom": "Sandales et chaussons",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-SACS",
+    "nom": "Sacs",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-MONTRES",
+    "nom": "Montres",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-BIJOUX-FANTAISIE",
+    "nom": "Bijoux fantaisie",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "HAB-CEINTURES-LUNETTES-ET-ACCESSOIRES",
+    "nom": "Ceintures, lunettes et accessoires",
+    "parent": "HAB",
+    "rang": 2
+  },
+  {
+    "code": "INF-ORDINATEURS-PORTABLES",
+    "nom": "Ordinateurs portables",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-ORDINATEURS-DE-BUREAU",
+    "nom": "Ordinateurs de bureau",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-MINI-PC",
+    "nom": "Mini-PC",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-ECRANS",
+    "nom": "Écrans",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-IMPRIMANTES",
+    "nom": "Imprimantes",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-SCANNERS",
+    "nom": "Scanners",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-CLAVIERS",
+    "nom": "Claviers",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-SOURIS",
+    "nom": "Souris",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-STOCKAGE-INTERNE-ET-EXTERNE",
+    "nom": "Stockage interne et externe",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-COMPOSANTS",
+    "nom": "Composants",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-GAMING",
+    "nom": "Gaming",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-ACCESSOIRES",
+    "nom": "Accessoires",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-RESEAUX-ET-CONNECTIVITE",
+    "nom": "Réseaux et connectivité",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-ONDULEURS-ET-PROTECTION-ELECTRIQUE",
+    "nom": "Onduleurs et protection électrique",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "INF-EQUIPEMENTS-PROFESSIONNELS-ET-VISIOCONFERENCE",
+    "nom": "Équipements professionnels et visioconférence",
+    "parent": "INF",
+    "rang": 2
+  },
+  {
+    "code": "CUI-BATTERIES-DE-CUISINE",
+    "nom": "Batteries de cuisine",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-MARMITES-ET-CASSEROLES",
+    "nom": "Marmites et casseroles",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-POELES",
+    "nom": "Poêles",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-USTENSILES",
+    "nom": "Ustensiles",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-COUTEAUX-ET-ACCESSOIRES-CULINAIRES-COURANTS",
+    "nom": "Couteaux et accessoires culinaires courants",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-VAISSELLE",
+    "nom": "Vaisselle",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-COUVERTS",
+    "nom": "Couverts",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-PATISSERIE",
+    "nom": "Pâtisserie",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-CONSERVATION",
+    "nom": "Conservation",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-BOITES-ALIMENTAIRES",
+    "nom": "Boîtes alimentaires",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-MIXEURS-ET-BLENDERS",
+    "nom": "Mixeurs et blenders",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-ROBOTS-CULINAIRES",
+    "nom": "Robots culinaires",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-AIR-FRYERS",
+    "nom": "Air fryers",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-ACCESSOIRES-DE-BARBECUE",
+    "nom": "Accessoires de barbecue",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "CUI-EQUIPEMENTS-DE-CUISINE-ET-DE-SERVICE-PROFESSIONNELS",
+    "nom": "Équipements de cuisine et de service professionnels",
+    "parent": "CUI",
+    "rang": 2
+  },
+  {
+    "code": "TEL-SMARTPHONES",
+    "nom": "Smartphones",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-TELEPHONES-CLASSIQUES",
+    "nom": "Téléphones classiques",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-TABLETTES",
+    "nom": "Tablettes",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-MONTRES-CONNECTEES",
+    "nom": "Montres connectées",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-ECOUTEURS-SANS-FIL",
+    "nom": "Écouteurs sans fil",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-CASQUES-AUDIO",
+    "nom": "Casques audio",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-CHARGEURS",
+    "nom": "Chargeurs",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-CABLES-ET-ADAPTATEURS",
+    "nom": "Câbles et adaptateurs",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-BATTERIES-EXTERNES",
+    "nom": "Batteries externes",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-COQUES-ET-PROTECTIONS",
+    "nom": "Coques et protections",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-SUPPORTS-ET-ACCESSOIRES-DE-MOBILITE",
+    "nom": "Supports et accessoires de mobilité",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "TEL-ACCESSOIRES-PHOTO-ET-CREATION-DE-CONTENU-MOBILE",
+    "nom": "Accessoires photo et création de contenu mobile",
+    "parent": "TEL",
+    "rang": 2
+  },
+  {
+    "code": "ALI-RIZ-ET-CEREALES",
+    "nom": "Riz et céréales",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-FARINES",
+    "nom": "Farines",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PATES-ALIMENTAIRES",
+    "nom": "Pâtes alimentaires",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-HUILES",
+    "nom": "Huiles",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-EPICES",
+    "nom": "Épices",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-CONDIMENTS",
+    "nom": "Condiments",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-CONSERVES",
+    "nom": "Conserves",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PRODUITS-SECS",
+    "nom": "Produits secs",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PRODUITS-LOCAUX-TRANSFORMES",
+    "nom": "Produits locaux transformés",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-BISCUITS-ET-SNACKS",
+    "nom": "Biscuits et snacks",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PETIT-DEJEUNER",
+    "nom": "Petit-déjeuner",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-BOISSONS-NON-ALCOOLISEES",
+    "nom": "Boissons non alcoolisées",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PRODUITS-LAITIERS",
+    "nom": "Produits laitiers",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PRODUITS-BIOLOGIQUES",
+    "nom": "Produits biologiques",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "ALI-PANIERS-ET-CONDITIONNEMENTS-ALIMENTAIRES",
+    "nom": "Paniers et conditionnements alimentaires",
+    "parent": "ALI",
+    "rang": 2
+  },
+  {
+    "code": "AUT-SOLAIRE-DOMESTIQUE",
+    "nom": "Solaire domestique",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-ECLAIRAGE-RECHARGEABLE",
+    "nom": "Éclairage rechargeable",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-OUTILLAGE-ET-BRICOLAGE",
+    "nom": "Outillage et bricolage",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-AUTOMOBILE",
+    "nom": "Automobile",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-SPORT-ET-FITNESS",
+    "nom": "Sport et fitness",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-PUERICULTURE",
+    "nom": "Puériculture",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-HYGIENE-PERSONNELLE",
+    "nom": "Hygiène personnelle",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-ENTRETIEN-DOMESTIQUE",
+    "nom": "Entretien domestique",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-FOURNITURES-SCOLAIRES",
+    "nom": "Fournitures scolaires",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-FOURNITURES-DE-BUREAU",
+    "nom": "Fournitures de bureau",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-JARDINAGE",
+    "nom": "Jardinage",
+    "parent": "AUT",
+    "rang": 2
+  },
+  {
+    "code": "AUT-SECURITE-DOMESTIQUE-ET-EQUIPEMENTS-PRATIQUES",
+    "nom": "Sécurité domestique et équipements pratiques",
+    "parent": "AUT",
+    "rang": 2
+  }
+]

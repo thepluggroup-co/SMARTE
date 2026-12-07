@@ -1,0 +1,14 @@
+{
+  "definitions": [],
+  "observes": [
+    "Composition",
+    "Contenance",
+    "Couleur",
+    "Diamètre",
+    "Format photo",
+    "Revêtement",
+    "Résolution",
+    "Stockage",
+    "Taille"
+  ]
+}

@@ -1,0 +1,387 @@
+@media screen {
+  :root body.smarte-v5 {
+    --v5-a: #ffad39;
+    --v5-b: #ad80ff;
+    --v5-panel: #211044;
+    --v5-sidebar: #190a39ed;
+    --v5-fond: radial-gradient(ellipse at 85% 0%, #4812a0 0%, transparent 55%), #100726;
+    --v5-hero-fond: radial-gradient(ellipse at 80% 40%, #7929fa99, transparent 60%), linear-gradient(115deg, #23056a, #18083e);
+    --v5-hero-motif: repeating-linear-gradient(145deg, transparent 0 38px, #b56aff22 39px 40px, transparent 41px 80px);
+    --v5-texte: #f5efff;
+    --v5-eyebrow: var(--v5-b);
+    --v5-hausse: var(--v5-a);
+    --v5-champ: #180c30;
+    --v5-ok: #92e6b8;
+    --v5-attention: #ffcf87;
+    --v5-erreur: #ffb0b6;
+    --v5-carte: linear-gradient(145deg, #ffffff0b, transparent 70%), var(--v5-panel);
+    --v5-filet: color-mix(in srgb, var(--v5-b) 20%, transparent);
+    --v5-ombre: 0 12px 35px #0002, inset 0 1px #ffffff12;
+    --v5-relief: radial-gradient(circle at var(--reflet-x, 50%) var(--reflet-y, 50%), color-mix(in srgb, var(--v5-b) 18%, transparent), transparent 62%);
+    --v5-actif: linear-gradient(120deg, color-mix(in srgb, var(--v5-b) 32%, transparent), transparent);
+    --v5-espace: clamp(14px, 1.5vw, 22px);
+    --surface-tdb: var(--v5-panel);
+    --bord: #a88be44a;
+    --gris: #c8bbdd;
+    --fond: #160d28;
+    --selection-espace: #352151;
+    --texte-selection: var(--v5-texte);
+    color-scheme: dark;
+    color: var(--v5-texte);
+    background: var(--v5-fond);
+    font: calc(var(--taille-texte, 16px) - 2px) system-ui;
+    transition: background .3s;
+  }
+
+  :root[data-espace="formation"] body.smarte-v5 {
+    --v5-a: #39dba0;
+    --v5-b: #68b5ff;
+    --v5-panel: #102d43;
+    --v5-sidebar: #092b3ded;
+    --v5-fond: radial-gradient(ellipse at 85% 0%, #075c64 0%, transparent 55%), #071b30;
+    --v5-hero-fond: radial-gradient(ellipse at 80% 40%, #0a916e88, transparent 60%), linear-gradient(115deg, #073d79, #082b35);
+    --v5-hero-motif: radial-gradient(circle at 75% 50%, transparent 0 35px, #5ceac422 36px 37px, transparent 38px 65px, #5ceac422 66px 67px, transparent 68px 100px, #5ceac422 101px 102px, transparent 103px);
+    --v5-champ: #0b2134;
+    --bord: #68b5ff52;
+    --gris: #bfd4e7;
+    --fond: #102237;
+    --selection-espace: #193755;
+  }
+
+  :root[data-theme="light"] body.smarte-v5 {
+    --v5-a: #a94d00;
+    --v5-b: #6731c7;
+    --v5-panel: #fff;
+    --v5-sidebar: #f5edffef;
+    --v5-fond: radial-gradient(ellipse at 85% 0%, #e6d5ff, transparent 60%), #f7f3ff;
+    --v5-texte: #25133f;
+    --v5-eyebrow: #58318a;
+    --v5-hausse: #76501e;
+    --v5-champ: #f9f5ff;
+    --v5-ok: #1b643c;
+    --v5-attention: #795100;
+    --v5-erreur: #a12742;
+    --v5-filet: #31244e26;
+    --bord: #d9cbe9;
+    --gris: #625574;
+    --fond: #f4eefb;
+    --selection-espace: #eee3f9;
+    color-scheme: light;
+  }
+
+  :root[data-theme="light"][data-espace="formation"] body.smarte-v5 {
+    --v5-a: #087348;
+    --v5-b: #1455b8;
+    --v5-sidebar: #eaf9f6ef;
+    --v5-fond: radial-gradient(ellipse at 85% 0%, #c9f4e8, transparent 60%), #eef7ff;
+    --v5-texte: #102e45;
+    --v5-eyebrow: #1455b8;
+    --v5-hausse: #137147;
+    --v5-champ: #f4faff;
+    --v5-filet: #2547642b;
+    --bord: #c4d8e8;
+    --gris: #475c72;
+    --fond: #edf5fc;
+    --selection-espace: #e0eefc;
+  }
+
+  :root body.smarte-v5.v5-compact { --v5-espace: 12px; }
+  .v5-brand { font-size: 23px; font-weight: 850; letter-spacing: 2px; }
+  .v5-brand b { color: var(--v5-b); }
+
+  .smarte-v5 :is(button.v5-button, select.v5-select) {
+    font: inherit;
+    line-height: normal;
+    color: inherit;
+    background: transparent;
+    border: 1px solid #9384ad45;
+    border-radius: 10px;
+    padding: 10px;
+    cursor: pointer;
+    box-shadow: none;
+    translate: none;
+  }
+  .smarte-v5 button.v5-button:hover { background: #9474cf30; border-color: var(--v5-b); }
+  .smarte-v5 button.v5-button:active { transform: scale(.97); }
+  .smarte-v5 :is(a, button, input, select, textarea, summary, .defilant):focus-visible {
+    outline: 2px solid var(--v5-b);
+    outline-offset: 3px;
+  }
+  .v5-preferences { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .smarte-v5 .v5-preferences button[aria-pressed="true"] { background: var(--v5-actif); border-color: var(--v5-b); }
+
+  /* Les écrans métier et les pages publiques utilisent les mêmes composants. */
+  .smarte-v5 :is(.v5-module, .connexion-smarte, .page-autonome main, dialog:is(.fenetre, .fiche-laterale)) { line-height: 1.5; }
+  .smarte-v5 .v5-module > :is(h1, .ligne, .actions, .chiffres, .carte, .defilant) { margin-block-end: var(--v5-espace); }
+  .smarte-v5 .v5-module :is(h2, h3),
+  .page-autonome.smarte-v5 main :is(h1, h2, h3),
+  .smarte-v5 :is(.connexion-formulaire, dialog:is(.fenetre, .fiche-laterale)) h2 {
+    color: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .smarte-v5 .v5-module > .ligne:has(> .v5-module-titre) { align-items: center; }
+  .smarte-v5 .v5-module :is(.v5-module-titre, .ligne > .v5-module-titre) {
+    flex: 1 1 100%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-width: 0;
+    padding: clamp(18px, 2.25vw, 30px) var(--v5-espace);
+    border: 1px solid #b49aef40;
+    border-radius: 22px;
+    background: var(--v5-hero-motif), var(--v5-hero-fond);
+    box-shadow: 0 16px 32px #0003;
+    color: #fff;
+    font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+    line-height: 1.12;
+    font-weight: 700;
+    letter-spacing: -.015em;
+    overflow-wrap: anywhere;
+  }
+  .v5-module-titre::after, .connexion-identite::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(ellipse at 75% 85%, var(--v5-b), transparent 55%);
+    opacity: .16;
+    pointer-events: none;
+    animation: v5-ambient 9s ease-in-out infinite alternate;
+  }
+  .smarte-v5 .v5-module.v5-screen-enter, .smarte-v5 .connexion-smarte, .page-autonome.smarte-v5 main { animation: v5-enter .28s ease-out; }
+
+  .smarte-v5 :is(.v5-module, .page-autonome main, dialog:is(.fenetre, .fiche-laterale)) :is(.carte, .chiffre),
+  .smarte-v5 .connexion-smarte .connexion-formulaire,
+  .page-autonome.smarte-v5 main:not(.centre) {
+    min-width: 0;
+    padding: var(--v5-espace);
+    border-radius: 22px;
+    border: 1px solid var(--v5-filet);
+    color: var(--v5-texte);
+    background: var(--v5-carte);
+    box-shadow: var(--v5-ombre);
+  }
+  .smarte-v5 :is(.v5-module, .page-autonome main) .chiffre {
+    background: var(--v5-relief), var(--v5-carte);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .smarte-v5 :is(.v5-module, .page-autonome main) .chiffre:hover { border-color: var(--v5-b); }
+  .smarte-v5 :is(.v5-module, .page-autonome main) .chiffre b { color: inherit; font-size: clamp(1.1rem, 2.4vw, 1.5rem); overflow-wrap: anywhere; }
+  .smarte-v5 .v5-module .chiffre.avec-icone { padding-inline-end: 58px; }
+  .smarte-v5 .v5-module .chiffres { gap: var(--v5-espace); grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale)) :is(label, .discret-texte, .chiffre span) {
+    color: var(--gris);
+    font-size: .95em;
+  }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale)) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 40px;
+    border: 1px solid var(--bord);
+    border-radius: 10px;
+    color: var(--v5-texte);
+    background: var(--v5-champ);
+    transition: border-color .2s;
+  }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale)) :is(input, select, textarea):focus { border-color: var(--v5-b); }
+  .smarte-v5 :is(input[type="radio"], input[type="checkbox"], progress) { accent-color: var(--v5-b); }
+  .smarte-v5 :is(.v5-module, .page-autonome main, dialog:is(.fenetre, .fiche-laterale)) input::placeholder { color: var(--gris); opacity: .88; }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale)) :is(a:not(.lien-bouton), summary, button.lien) { color: var(--v5-b); }
+
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale))
+    :is(button:not(.v5-button, .lien), .lien-bouton, .session) {
+    --action-fond: var(--v5-actif), var(--v5-panel);
+    min-width: 0;
+    min-height: 40px;
+    border: 1px solid var(--bord);
+    border-radius: 10px;
+    color: var(--v5-texte);
+    background: var(--v5-relief), var(--action-fond);
+    box-shadow: inset 0 1px #ffffff12;
+    translate: none;
+    transition: transform .18s ease-out, border-color .18s, box-shadow .18s;
+  }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale))
+    :is(button.discret, button.session, button.caisse-vignette, .session:not(button)) { --action-fond: var(--v5-carte); }
+  .smarte-v5 :is(.v5-module, .page-autonome main, dialog:is(.fenetre, .fiche-laterale)) button.danger {
+    --action-fond: color-mix(in srgb, var(--v5-erreur) 10%, var(--v5-panel));
+    border-color: color-mix(in srgb, var(--v5-erreur) 40%, transparent);
+    color: var(--v5-erreur);
+  }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale))
+    :is(button:not(.v5-button, .lien, :disabled), .lien-bouton):is(:hover, :focus-visible) { border-color: var(--v5-b); box-shadow: 0 4px 12px #0002; }
+  .smarte-v5 :is(.v5-module, .page-autonome main, .connexion-smarte, dialog:is(.fenetre, .fiche-laterale))
+    :is(button:not(.lien, :disabled, .v5-button), .lien-bouton):active { transform: scale(.97); }
+  .smarte-v5 :is(.v5-module, .page-autonome main) :is(.lien-bouton, .bouton-lien) { display: inline-flex; align-items: center; }
+  .smarte-v5 .v5-module button.caisse-vignette { display: flex; transform: perspective(700px) rotateX(var(--inclinaison-x, 0deg)) rotateY(var(--inclinaison-y, 0deg)); }
+  .v5-module .caisse-initiale { background: var(--v5-actif), var(--v5-panel); color: var(--v5-texte); border: 1px solid var(--bord); }
+  .smarte-v5 .v5-module :is(.onglets, [role="tablist"], .actions:has(> button[aria-current])) { gap: 6px; }
+  .smarte-v5 .v5-module button:enabled:is([aria-current="page"], [aria-selected="true"]) {
+    --action-fond: var(--v5-actif), var(--v5-panel);
+    border-color: var(--v5-b);
+  }
+
+  .smarte-v5 :is(.v5-module, .page-autonome main) .defilant { max-width: 100%; border: 1px solid var(--v5-filet); border-radius: 12px; }
+  .smarte-v5 :is(.v5-module, .page-autonome main) :is(th, td) { padding: 11px 9px; }
+  .smarte-v5 :is(.v5-module, .page-autonome main) th { color: var(--gris); background: var(--v5-champ); font-size: .9em; }
+  .smarte-v5 :is(.v5-module, .page-autonome main) tr.ligne-total td { color: var(--v5-texte); background: var(--selection-espace); }
+  .smarte-v5 :is(.v5-module, .page-autonome main) .defilant tbody tr:hover { background: color-mix(in srgb, var(--v5-b) 8%, transparent); }
+  .smarte-v5 :is(.v5-module, .page-autonome main) .barre-progres > div { border-radius: inherit; background: linear-gradient(90deg, var(--v5-b), var(--v5-a)); animation: v5-grow .6s ease-out; transform-origin: left; }
+
+  .smarte-v5 :is(.pastille, .etat, .erreur, .succes, .alerte-caisse) { --v5-statut: var(--gris); }
+  .smarte-v5 :is(.pastille.ok, .etat.vert, .succes, .montant-plus) { --v5-statut: var(--v5-ok); }
+  .smarte-v5 :is(.pastille.attente, .pastille.prio-important, .alerte-caisse) { --v5-statut: var(--v5-attention); }
+  .smarte-v5 :is(.pastille.retard, .pastille.prio-urgent, .etat.rouge, .erreur, .montant-moins, .texte-rouge) { --v5-statut: var(--v5-erreur); }
+  .smarte-v5 :is(.pastille, .erreur, .succes, .alerte-caisse) {
+    color: var(--v5-statut);
+    border: 1px solid color-mix(in srgb, var(--v5-statut) 28%, transparent);
+    background: color-mix(in srgb, var(--v5-statut) 11%, var(--v5-panel));
+  }
+  .smarte-v5 :is(.etat, .montant-plus, .montant-moins, .texte-rouge) { color: var(--v5-statut); }
+  .smarte-v5 :is(.erreur, .succes, .alerte-caisse) { border-radius: 12px; }
+  .smarte-v5 .statut-navigation:not(:empty) { border-radius: 12px; box-shadow: var(--v5-ombre); }
+
+  .smarte-v5 dialog:is(.fenetre, .fiche-laterale) {
+    color: var(--v5-texte);
+    background: var(--v5-carte);
+    border: 1px solid var(--v5-b);
+    border-image: none;
+    padding: max(16px, var(--v5-espace));
+    box-shadow: 0 20px 50px #0006;
+  }
+  .smarte-v5 dialog.fenetre { border-radius: 20px; max-height: 85dvh; }
+  .smarte-v5 dialog.fenetre[open] { animation: v5-enter .28s ease-out; }
+  .smarte-v5 dialog.fiche-laterale { border-radius: 22px 0 0 22px; }
+  .smarte-v5 dialog.fiche-laterale[open] { animation: ouverture-fiche .25s ease-out; }
+  .smarte-v5 dialog:is(.fenetre, .fiche-laterale)::backdrop { background: #0009; }
+
+  .smarte-v5 .connexion-identite {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(18px, 4vw, 38px);
+    border: 1px solid #b49aef40;
+    border-radius: 24px;
+    background: var(--v5-hero-motif), var(--v5-hero-fond);
+    box-shadow: 0 24px 60px #0004;
+  }
+  .smarte-v5 .connexion-identite h1 { letter-spacing: .06em; }
+  .smarte-v5 .connexion-smarte .connexion-formulaire { padding: clamp(18px, 4vw, 32px); }
+  .connexion-smarte .visuel-smart { animation: v5-float 5s ease-in-out infinite; }
+  .connexion-smarte .v5-preferences { margin-top: 18px; }
+
+  .page-autonome.smarte-v5 { border: 0; }
+  .v5-bandeau-public {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    padding: 12px clamp(12px, 4vw, 40px);
+    background: var(--v5-sidebar);
+    border-bottom: 1px solid var(--v5-filet);
+    backdrop-filter: blur(16px);
+  }
+  .v5-bandeau-public :is(.v5-brand, small) { display: block; }
+  .v5-bandeau-public small { color: var(--gris); font-size: 10px; letter-spacing: .05em; }
+  .page-autonome.smarte-v5 main:not(.centre) { margin-block: clamp(16px, 3vw, 32px); }
+  .page-autonome.smarte-v5 main.centre { width: 100%; min-height: calc(100dvh - 76px); }
+  .page-autonome.smarte-v5 main.centre .carte { max-width: 560px; }
+  .page-autonome.smarte-v5 main#zone:has(> form) { max-width: min(740px, calc(100% - 24px)); }
+  .page-autonome.smarte-v5 main img { max-width: 100%; object-fit: contain; }
+
+  .smarte-v5 :is(.document, .document .carte, .planche, .etiquette) {
+    --v5-texte: #221831;
+    --v5-panel: #fff;
+    --v5-carte: #fff;
+    --v5-b: #58318a;
+    --gris: #535965;
+    --bord: #ded8e5;
+    --v5-champ: #f4f1fa;
+    color-scheme: light;
+    background: #fff;
+    color: var(--v5-texte);
+  }
+
+  @media (min-width: 1200px) { .v5-module .caisse-panier { top: 78px; } }
+  @media (max-width: 1199px) { .v5-module .caisse-panier { position: static; } }
+  @media (max-width: 900px) {
+    .smarte-v5 :is(.v5-module, .page-autonome main, dialog:is(.fenetre, .fiche-laterale)) :is(button:not(.lien), .lien-bouton, input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { min-height: 44px; }
+  }
+  @media (max-width: 600px) {
+    .smarte-v5 .v5-module > .chiffres { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .smarte-v5 .v5-module .chiffre.avec-icone { padding-inline-end: var(--v5-espace); padding-top: 48px; }
+    .smarte-v5 .v5-module .icone-tdb { right: auto; left: var(--v5-espace); width: 28px; height: 28px; }
+    .smarte-v5 dialog.fiche-laterale { border-radius: 0; }
+    .v5-bandeau-public .v5-button { min-height: 40px; }
+  }
+  .smarte-v5.v5-compact :is(.v5-module, .page-autonome main) :is(th, td) { padding-block: 7px; }
+  .smarte-v5.v5-motion-off, .v5-motion-off *, .v5-motion-off *::before, .v5-motion-off *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .v5-motion-off :is(.scene-smart, button:active, .caisse-vignette) { transform: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .smarte-v5, .smarte-v5 *, .smarte-v5 *::before, .smarte-v5 *::after { animation: none !important; transition: none !important; }
+    .smarte-v5 :is(button:active, .caisse-vignette) { transform: none !important; }
+  }
+}
+
+@keyframes v5-ambient { to { transform: scale(1.3) translateX(-8%); } }
+@keyframes v5-float { 50% { translate: 0 -12px; } }
+@keyframes v5-grow { from { transform: scaleX(0); } }
+@keyframes v5-enter { from { opacity: .2; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+@media screen and (forced-colors: none) {
+  :root:has(body.smarte-v5) {
+    --v5-scroll-track: #170c2d;
+    --v5-scroll-thumb: #8058bd;
+    --v5-scroll-highlight: #bd95ff;
+    scrollbar-color: var(--v5-scroll-thumb) var(--v5-scroll-track);
+  }
+  :root[data-espace="formation"]:has(body.smarte-v5) {
+    --v5-scroll-track: #092437;
+    --v5-scroll-thumb: #337bb0;
+    --v5-scroll-highlight: #75c5ef;
+  }
+  :root[data-theme="light"]:has(body.smarte-v5) {
+    --v5-scroll-track: #eae0f8;
+    --v5-scroll-thumb: #7952a8;
+    --v5-scroll-highlight: #5d299d;
+  }
+  :root[data-theme="light"][data-espace="formation"]:has(body.smarte-v5) {
+    --v5-scroll-track: #dbeaf3;
+    --v5-scroll-thumb: #3c719e;
+    --v5-scroll-highlight: #215c91;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    :root:has(body.smarte-v5) { scrollbar-color: auto; }
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar { width: 12px; height: 12px; }
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar-track,
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar-corner { background: var(--v5-scroll-track); }
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar-thumb {
+      min-width: 26px;
+      min-height: 26px;
+      border: 2px solid var(--v5-scroll-track);
+      border-radius: 999px;
+      background: linear-gradient(var(--v5-scroll-highlight), var(--v5-scroll-thumb)) padding-box;
+    }
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar-thumb:horizontal {
+      background-image: linear-gradient(90deg, var(--v5-scroll-highlight), var(--v5-scroll-thumb));
+    }
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar-thumb:hover,
+    :is(:root:has(body.smarte-v5), .smarte-v5, .smarte-v5 *)::-webkit-scrollbar-thumb:active {
+      background: var(--v5-scroll-highlight) padding-box;
+    }
+  }
+}
+
+@media print {
+  .smarte-v5 :is(.document, .document .carte, .planche) { color: #000; background: #fff; color-scheme: light; }
+}

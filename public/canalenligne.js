@@ -94,7 +94,7 @@ function carteCommandeWeb(c, gere, actualiser) {
           },
         }, "Terminer la vente")) : null,
         gere && d.statut === "reservee" ? h("div", { class: "actions" },
-          d.reference_glomari && d.mode_livraison === "retrait_magasin" && d.moyen_paiement === "a_la_livraison"
+          (d.reference_glomari || d.depuis_vitrine) && d.mode_livraison === "retrait_magasin" && d.moyen_paiement === "a_la_livraison"
             ? (droits.includes("facturation.encaisser") ? h("details", {}, h("summary", {}, "Encaisser et remettre"),
               formulaire(async (v) => {
                 const r = await api("POST", "/commandes-web/" + c.id + "/remettre", { montant: Number(v.montant) });
@@ -165,6 +165,7 @@ async function ecranBoutiqueEnLigne(message) {
   const organisation = (jeton || "").split(".")[0];
   vue(h("h1", {}, "Boutique en ligne"), message ? h("div", { class: "succes", role: "status" }, message) : null,
     h("p", { class: "discret-texte" }, `Identifiant de l'organisation à donner à la Marketplace : ${organisation}`),
+    h("p", {}, h("a", { href: `/marketplaces/glomari.html?o=${encodeURIComponent(organisation)}`, target: "_blank", rel: "noopener" }, "Vitrine publique GLOMARI")),
     branches.map((b, i) => {
       const k = reglages[i];
       const possibles = entites.filter((e) => e.parent_id === b.id && ["point_de_vente", "entrepot"].includes(e.type) && e.actif && !k.lieux.some((l) => l.entite_id === e.id));
