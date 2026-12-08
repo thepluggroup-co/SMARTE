@@ -86,6 +86,7 @@ function carteCampagne(k, gere) {
     const bc = d.commande_achat;
     const preparer = gere && d.statut === "declenchee" && (!bc || bc.statut === "annulee");
     const annulable = gere && ["ouverte", "declenchee"].includes(d.statut) && !d.premiere_reception_le;
+    const modifiable = gere && ["ouverte", "declenchee"].includes(d.statut);
     detail.replaceChildren(...[
       h("p", {}, `${d.produit} · ${d.lieu} · fournisseur ${d.fournisseur}`),
       h("p", { class: "discret-texte" }, `Prix ${fcfa(d.prix_ttc)} · acompte ${fcfa(d.acompte_unitaire)} par pièce · seuil ${d.seuil}${d.quantite_max ? ` · maximum ${d.quantite_max}` : ""} · date limite ${dateFr(d.date_limite)} · solde dans les ${d.delai_solde_jours} jours après l'arrivée`),
@@ -102,6 +103,7 @@ function carteCampagne(k, gere) {
       preparer ? h("div", { class: "actions" }, h("button", {
         onclick: async () => { const r = await api("POST", `/precommandes/campagnes/${k.id}/bon-de-commande`); ecranPrecommandes(`Bon de commande ${r.commande_achat.numero} préparé : il attend son approbation dans les achats.`); },
       }, "Préparer le bon de commande")) : null,
+      modifiable ? formulaireModificationCampagne(d) : null,
       h("h3", {}, "Inscriptions"),
       d.inscriptions.length ? h("div", {}, d.inscriptions.map((i) => carteInscription(i, gere && d.statut === "ouverte"))) : h("p", { class: "discret-texte" }, "Aucune inscription."),
       annulable ? h("details", {}, h("summary", {}, "Annuler la campagne"), formulaire(async (v) => {
@@ -114,6 +116,55 @@ function carteCampagne(k, gere) {
       h("span", { class: pastilleCampagne(k) }, STATUTS_CAMPAGNE[k.statut]),
       h("span", { class: "discret-texte" }, ` ${k.quantite_validee} / ${k.seuil} pièces · jusqu'au ${dateFr(k.date_limite)}`)),
     detail);
+}
+
+/** Seuls les champs changés partent : dès le premier acompte, le serveur refuse tout autre champ que les quatre laissés libres. */
+function formulaireModificationCampagne(k) {
+  const paye = k.inscriptions.some((i) => i.validee_le);
+  const avant = {
+    titre: k.titre, texte: k.texte ?? "", dateLimite: k.date_limite, quantiteMax: k.quantite_max ?? null,
+    prixTtc: Number(k.prix_ttc), acompteType: k.acompte_type, acompteValeur: Number(k.acompte_valeur), seuil: k.seuil,
+    delaiSoldeJours: k.delai_solde_jours, prixAchatPrevu: k.prix_achat_prevu == null ? null : Number(k.prix_achat_prevu),
+  };
+  const nombre = (v) => v === "" || v === undefined ? null : Number(v);
+  return h("details", {}, h("summary", {}, "Modifier la campagne"),
+    paye ? h("p", { class: "discret-texte" }, "Un acompte est déjà payé : le prix, l'acompte et le seuil restent ceux que les inscrits ont acceptés. La date limite peut seulement être reportée, la quantité maximale seulement augmentée.") : null,
+    formulaire(async (v, f, zone) => {
+      const apres = {
+        titre: v.titre.trim(), texte: v.texte.trim(), dateLimite: v.dateLimite, quantiteMax: nombre(v.quantiteMax),
+        ...(paye ? {} : {
+          prixTtc: Number(v.prixTtc), acompteType: v.acompteType, acompteValeur: Number(v.acompteValeur), seuil: Number(v.seuil),
+          delaiSoldeJours: Number(v.delaiSoldeJours), prixAchatPrevu: nombre(v.prixAchatPrevu),
+        }),
+      };
+      const corps = Object.fromEntries(Object.entries(apres).filter(([cle, valeur]) => valeur !== avant[cle]));
+      if (!Object.keys(corps).length) {
+        zone.replaceChildren(h("div", { class: "erreur", role: "alert" }, "Aucun changement à enregistrer."));
+        return;
+      }
+      try {
+        await api("PATCH", `/precommandes/campagnes/${k.id}`, corps);
+      } catch (e) {
+        if (e.code !== "prix_annonce_impossible") throw e;
+        zone.replaceChildren(h("div", { class: "erreur", role: "alert" }, `${texteErreur(e)} Prix possibles : ${e.details.proches.map(fcfa).join(" ou ")}.`));
+        return;
+      }
+      ecranPrecommandes(`Campagne ${k.numero} modifiée : la Marketplace affiche déjà la nouvelle version.`);
+    }, [
+      h("div", { class: "grille" },
+        champ("Titre affiché", { name: "titre", required: true, maxlength: 200, value: k.titre }),
+        champ("Date limite", { name: "dateLimite", type: "date", required: true, value: k.date_limite, min: paye ? k.date_limite : null }),
+        champ("Quantité maximale (facultative)", { name: "quantiteMax", type: "number", min: paye && k.quantite_max ? k.quantite_max : 1, value: k.quantite_max ?? "" }),
+        ...(paye ? [] : [
+          champ("Prix annoncé, toutes taxes comprises (FCFA)", { name: "prixTtc", type: "number", min: 1, required: true, value: Number(k.prix_ttc) }),
+          choix("acompteType", "Acompte", [["pourcentage", "En pourcentage du prix"], ["montant", "En FCFA par pièce"]], k.acompte_type),
+          champ("Valeur de l'acompte", { name: "acompteValeur", type: "number", min: 1, required: true, value: Number(k.acompte_valeur) }),
+          champ("Seuil (pièces)", { name: "seuil", type: "number", min: 1, required: true, value: k.seuil }),
+          champ("Délai du solde (jours)", { name: "delaiSoldeJours", type: "number", min: 1, max: 60, required: true, value: k.delai_solde_jours }),
+          champ("Prix d'achat prévu par pièce (facultatif)", { name: "prixAchatPrevu", type: "number", min: 0, value: k.prix_achat_prevu ?? "" }),
+        ])),
+      h("label", {}, "Présentation", h("textarea", { name: "texte", maxlength: 2000, rows: 3 }, k.texte ?? "")),
+    ], "Enregistrer les modifications"));
 }
 
 function carteInscription(i, retirable) {

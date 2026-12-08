@@ -710,3 +710,33 @@ body[data-marketplace] .card-halo[data-univers="ALI"] { --carte-accent: #e6a04a;
 /* Les filtres du catalogue V3 restent dans l'écran : sans cela, les longs noms de familles élargissaient la page
    d'un téléphone et le navigateur la réduisait (cartes plus petites, touchers décalés). */
 #filtres select { min-width: 0; max-width: 100%; }
+
+/* Précommandes d'arrivage : mises en avant à l'orange de GLOMARI (--v5-a sur le fond, --v5-a-plein en aplat). */
+#precommandes[hidden], #lien-precommandes[hidden] { display: none; }
+.campagnes {
+  padding: clamp(18px, 3vw, 30px);
+  border: 2px solid var(--v5-a-plein, var(--accent));
+  border-radius: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--v5-a-plein, var(--accent)) 16%, var(--surface)), var(--surface) 65%);
+}
+.campagnes .eyebrow { color: var(--v5-a, var(--accent)); }
+.campagnes-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; margin-top: 18px; }
+.campagne { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.campagne-photo { display: block; width: 100%; height: auto; aspect-ratio: 1.56; object-fit: cover; background: var(--fill); }
+dialog .campagne-photo { margin-bottom: 14px; border-radius: 12px; }
+.campagne-sans-photo {
+  display: grid; place-items: center; aspect-ratio: 2.6; color: var(--v5-a, var(--accent)); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--v5-a-plein, var(--accent)) 28%, var(--surface)), color-mix(in srgb, var(--v5-a-plein, var(--accent)) 6%, var(--surface)));
+}
+.campagne-corps { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; }
+.campagne-badge {
+  display: inline-block; align-self: flex-start; margin: 0; padding: 3px 11px; border-radius: 999px;
+  background: var(--v5-a-plein, var(--accent)); color: var(--v5-a-texte, var(--surface)); font-size: .82rem; font-weight: 750;
+}
+.campagne-prix { margin: 0; font-size: 1.15rem; font-weight: 750; }
+.campagne-etat { margin: 0; color: var(--muted); font-size: .92rem; }
+.campagne-jauge { height: 9px; margin: 4px 0; overflow: hidden; border-radius: 999px; background: var(--fill); }
+.campagne-jauge span { display: block; height: 100%; border-radius: inherit; background: var(--v5-a-plein, var(--accent)); }
+.campagne .actions { margin-top: auto; }
+:is(.campagnes, .precommande) .button-primary, .button-campagne { background: var(--v5-a-plein, var(--accent)); color: var(--v5-a-texte, var(--surface)); }
+:is(.campagnes, .precommande) .button-primary:hover, .button-campagne:hover { background: var(--text); color: var(--surface); }

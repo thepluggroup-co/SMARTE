@@ -437,6 +437,10 @@ async function ouvrirLienGlomari() {
     ouvrirSuivi(reference, jeton);
     return;
   }
+  if (/^PRE-\d{4}-\d{6}$/.test(reference ?? "") && /^[\w-]{43}$/.test(jeton ?? "")) {
+    ouvrirSuiviPrecommande(reference, jeton);
+    return;
+  }
   const produit = params.get("produit");
   if (produit) {
     let offre = catalogue.find(({ id }) => id === produit);
@@ -450,21 +454,26 @@ async function ouvrirLienGlomari() {
 
 function ouvrirEspaceGlomari() {
   const dernier = sessionCommerce("derniere-commande");
+  const precommande = sessionCommerce("derniere-precommande");
   const reprise = lireTentative() ? bouton("Reprendre ma commande", "button button-secondary", () => ouvrirCommande(true)) : null;
-  const suivi = dernier ? lien("Suivre ma dernière commande", dernier, "button button-secondary") : null;
-  suivi?.addEventListener("click", (event) => {
-    if (suivi.href === location.href) {
-      event.preventDefault();
-      ouvrirLienGlomari();
-    }
-  });
+  const suivre = (texte, adresse) => {
+    const ancre = lien(texte, adresse, "button button-secondary");
+    ancre.addEventListener("click", (event) => {
+      if (ancre.href === location.href) {
+        event.preventDefault();
+        ouvrirLienGlomari();
+      }
+    });
+    return ancre;
+  };
   afficher("Mon espace",
-    element("p", {}, dernier || reprise ? "Retrouvez votre dernière commande sur cet appareil." : "Ouvrez votre panier ou utilisez le lien reçu après votre commande."),
+    element("p", {}, dernier || precommande || reprise ? "Retrouvez votre dernière commande sur cet appareil." : "Ouvrez votre panier ou utilisez le lien reçu après votre commande."),
     element("div", { class: "actions" },
       bouton("Voir mon panier", "button button-primary", () => ouvrirSelection()),
       bouton("Voir mes points", "button button-secondary", ouvrirRewards),
       ...(reprise ? [reprise] : []),
-      ...(suivi ? [suivi] : [])));
+      ...(dernier ? [suivre("Suivre ma dernière commande", dernier)] : []),
+      ...(precommande ? [suivre("Suivre ma précommande", precommande)] : [])));
 }
 
 window.addEventListener("hashchange", () => {

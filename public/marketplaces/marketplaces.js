@@ -631,6 +631,7 @@ async function demarrer() {
   if (!formation) {
     boutonSelection.hidden = false;
     trouver(".account").hidden = false;
+    if (!apercu) chargerCampagnes();
     if (!apercu && catalogueV3() && params.get("pack")) ouvrirPack(params.get("pack"));
     else if (!apercu && catalogueV3() && params.has("studio")) {
       ouvrirStudio(compositionPartageeStudio(params));
