@@ -344,8 +344,8 @@ async function ecranCaisse(message) {
   };
 
   // ---------- Paiement : plusieurs moyens dans une seule fenêtre ----------
-  const corpsVente = (paiements, credit, echeance) => ({
-    entiteId: session.entite_id, cleAppareil: crypto.randomUUID(), tiersId: client?.id, vendeurId: vendeur.value || undefined,
+  const corpsVente = (paiements, credit, echeance, cle) => ({
+    entiteId: session.entite_id, cleAppareil: cle, tiersId: client?.id, vendeurId: vendeur.value || undefined,
     lignes: [...panier.values()].map((l) => ({
       produitId: l.p.id, quantite: l.q, ...(l.unite ? { unite: l.unite } : {}),
       ...(l.remise?.type === "pct" ? { remisePct: l.remise.valeur } : l.remise?.type === "montant" ? { remiseMontant: Math.min(l.remise.valeur, brutLigne(l)) } : {}),
@@ -362,6 +362,9 @@ async function ecranCaisse(message) {
   const ouvrirPaiement = () => {
     if (!panier.size) return zoneScan.replaceChildren(h("div", { class: "erreur", role: "alert" }, "Le panier est vide."));
     const ttc = total();
+    // Une seule clé par encaissement : si la réponse se perd et que le caissier valide de nouveau, le serveur rend la vente
+    // déjà reçue au lieu de l'enregistrer deux fois.
+    const cleVente = crypto.randomUUID();
     const zoneLignes = h("div"), zoneBilan = h("div", { class: "caisse-bilan" });
     const moyens = MOYENS.filter(([m]) => m !== "virement");
     const peutCredit = session.credit && !horsLigne;
@@ -394,14 +397,17 @@ async function ecranCaisse(message) {
       const aCredit = peutCredit && credit.checked && recu < ttc;
       if (recu < ttc && !aCredit) throw Object.assign(new Error(), { code: "paiement_insuffisant" });
       if (aCredit && !client) throw Object.assign(new Error(), { code: "credit_sans_client" });
-      const corps = corpsVente(envoi, aCredit, echeance.value);
+      const corps = corpsVente(envoi, aCredit, echeance.value, cleVente);
       let ticket;
       try {
-        ticket = { ...(await api("POST", "/caisse/ventes", corps)), client: client?.nom };
+        const recue = await api("POST", "/caisse/ventes", corps);
+        // Vente déjà reçue lors d'un premier envoi dont la réponse s'est perdue : le ticket est celui de cette vente.
+        ticket = recue.deja_recue ? await api("GET", `/caisse/ventes/${recue.id}`) : { ...recue, client: client?.nom };
       } catch (e) {
         if (!(e instanceof TypeError)) throw e;
-        // Sans connexion : la vente attend sur l'appareil. Jamais de crédit dans ce cas.
-        if (aCredit) throw Object.assign(new Error(), { code: "credit_hors_connexion" });
+        // Sans connexion, ou réponse perdue : un crédit ne se met jamais en attente sur l'appareil. Le caissier valide de nouveau,
+        // avec la même clé : la vente ne peut pas être comptée deux fois.
+        if (aCredit) throw Object.assign(new Error(), { code: "credit_sans_reponse" });
         const enAttente = { ...corps, horsLigne: true, vendueLe: new Date().toISOString() };
         enAttente.lignes = enAttente.lignes.map(({ numerosSerie, ...l }) => l);
         if (!ecrireFile([...fileVentes(), { corps: enAttente, total: ttc }])) throw Object.assign(new Error(), { code: "stockage_impossible" });
