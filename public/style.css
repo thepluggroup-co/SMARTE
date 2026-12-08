@@ -514,3 +514,6 @@ dialog.fenetre h2 { margin: 0 0 8px; }
 .bandeau-essai { background: var(--jaune); color: #4a3b00; text-align: center; font-weight: 600; font-size: .9rem; padding: 6px 12px; border-bottom: 1px solid #e6d77a; }
 :root[data-theme="dark"] .bandeau-essai { color: #fdf6c3; border-bottom-color: #5a5530; }
 @media print { .bandeau-essai { display: none; } }
+
+/* Un écran qui s'ouvre se voit tout de suite, même sur une connexion lente. */
+main[aria-busy="true"] { opacity: .55; cursor: progress; }

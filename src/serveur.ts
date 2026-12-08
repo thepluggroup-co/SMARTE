@@ -169,6 +169,10 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
     },
   });
   await app.register(rateLimit, { global: false });
+  // Un intermédiaire (tunnel, proxy) peut déclarer un formulaire sur une demande sans contenu : la lire plutôt que la refuser (415).
+  app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 65536 }, (_req, corps, fait) => {
+    fait(null, Object.fromEntries(new URLSearchParams(corps as string)));
+  });
   if (options.essai) app.addHook("onRequest", async (_req, reponse) => { reponse.header("x-robots-tag", "noindex, nofollow"); });
   // Avant les fichiers et les routes : sans l'identifiant commun, rien d'autre ne répond.
   if (options.porteEssai) await enregistrerPorteEssai(app, { identifiant: options.porteEssai, cleSecrets: options.cleSecrets });

@@ -130,22 +130,17 @@ export async function enregistrerPorteEssai(app: FastifyInstance, options: { ide
   app.get<{ Querystring: { retour?: string } }>("/porte-essai", { schema: { hide: true } }, async (req, reponse) =>
     reponse.header("cache-control", "no-store").type("text/html; charset=utf-8").send(page(retourSur(req.query.retour))));
 
-  await app.register(async (porte) => {
-    // Le formulaire envoie ce format ; lu ici seulement, sans changer le reste du serveur.
-    porte.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 4096 }, (_req, corps, fait) => {
-      fait(null, Object.fromEntries(new URLSearchParams(corps as string)));
-    });
-    porte.post("/porte-essai", { schema: { hide: true } }, async (req, reponse) => {
-      const corps = (req.body ?? {}) as Record<string, unknown>;
-      const retour = retourSur(corps.retour);
-      reponse.header("cache-control", "no-store").type("text/html; charset=utf-8");
-      if (!essaiPermis(req.ip)) return reponse.status(429).send(page(retour, "Trop d'essais. Réessayez dans une minute."));
-      const saisi = typeof corps.identifiant === "string" ? corps.identifiant : "";
-      if (!egal(sceller(saisi), attendu)) return reponse.status(401).send(page(retour, "Identifiant incorrect."));
-      const expiration = Math.floor(Date.now() / 1000) + DUREE_SECONDES;
-      return reponse
-        .header("set-cookie", `${COOKIE}=${expiration}.${signer(expiration)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DUREE_SECONDES}`)
-        .redirect(retour, 303);
-    });
+  // Le formulaire de la porte arrive au format « formulaire », que creerServeur sait lire.
+  app.post("/porte-essai", { schema: { hide: true } }, async (req, reponse) => {
+    const corps = (req.body ?? {}) as Record<string, unknown>;
+    const retour = retourSur(corps.retour);
+    reponse.header("cache-control", "no-store").type("text/html; charset=utf-8");
+    if (!essaiPermis(req.ip)) return reponse.status(429).send(page(retour, "Trop d'essais. Réessayez dans une minute."));
+    const saisi = typeof corps.identifiant === "string" ? corps.identifiant : "";
+    if (!egal(sceller(saisi), attendu)) return reponse.status(401).send(page(retour, "Identifiant incorrect."));
+    const expiration = Math.floor(Date.now() / 1000) + DUREE_SECONDES;
+    return reponse
+      .header("set-cookie", `${COOKIE}=${expiration}.${signer(expiration)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DUREE_SECONDES}`)
+      .redirect(retour, 303);
   });
 }

@@ -142,6 +142,7 @@ const MESSAGES = {
   remise_invalide: "La remise dépasse le montant de la ligne ou de la vente.",
   vendeur_invalide: "Ce vendeur ne travaille pas dans ce lieu de vente.",
   credit_hors_connexion: "La vente à crédit n'est pas possible sans connexion.",
+  requete_invalide: "Le serveur n'a pas pu lire cette demande. Rechargez la page et réessayez ; si cela continue, prévenez l'administrateur.",
   credit_sans_reponse: "La connexion a été coupée : la vente à crédit n'est pas confirmée. Quand la connexion revient, cliquez de nouveau sur « Valider la vente » : elle ne sera jamais comptée deux fois.",
   credit_sans_client: "Choisissez d'abord le client : une vente à crédit se fait à un client identifié.",
   credit_non_autorise: "Vous n'avez pas le droit de vendre à crédit. Demandez-le au super administrateur.",
