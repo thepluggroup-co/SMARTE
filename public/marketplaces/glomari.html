@@ -24,6 +24,7 @@
   <script src="marketplaces.js" defer></script>
   <script src="cartes.js" defer></script>
   <script src="commande.js" defer></script>
+  <script src="campagnes.js" defer></script>
 </head>
 <body class="smarte-v5" data-marketplace="glomari">
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -34,6 +35,7 @@
       <button class="icon menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Ouvrir le menu"><span aria-hidden="true">☰</span></button>
       <nav id="navigation" class="navigation" aria-label="Navigation principale">
         <a href="#accueil">Accueil</a>
+        <a href="#precommandes" id="lien-precommandes" hidden>Précommandes</a>
         <a href="#catalogue">Boutique</a>
         <a href="#business">Business</a>
       </nav>
@@ -69,6 +71,12 @@
       <li><strong>Retrait ou livraison</strong><span>Options selon le lieu et l’article</span></li>
       <li><strong>Tarifs en FCFA (XAF)</strong><span data-mode-texte data-apercu="Prix indicatifs pour cet aperçu">Prix TTC du catalogue GLOMARI</span></li>
     </ul>
+    <section class="section campagnes" id="precommandes" aria-labelledby="titre-precommandes" hidden>
+      <div class="section-heading">
+        <div><p class="eyebrow">Précommandes en cours</p><h2 id="titre-precommandes" tabindex="-1">Réservez avant l’arrivage</h2><p>Un acompte réserve votre place. Si la campagne n’atteint pas son objectif ou est annulée, l’acompte vous est remboursé en entier.</p></div>
+      </div>
+      <div id="campagnes" class="campagnes-grille"></div>
+    </section>
     <section class="section" id="catalogue" aria-labelledby="titre-catalogue">
       <div class="section-heading">
         <div><p class="eyebrow">La boutique</p><h2 id="titre-catalogue" tabindex="-1">Trouvez votre prochain équipement</h2><p data-mode-texte data-apercu="Catalogue de démonstration · Visuels et tarifs indicatifs">Catalogue et prix publiés dans SMARTE</p></div>

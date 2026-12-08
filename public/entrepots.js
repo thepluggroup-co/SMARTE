@@ -117,6 +117,25 @@ async function ecranStocks(message, filtres = filtresEcran("stocks", {})) {
       { gras: true, cellules: ["Total", "", `${e.lignes.length} ligne(s)`, "", "", "", "", "", total("quantite"), total("pieces"), valeurTotale ?? "", "", "", total("avarie"), total("perime"), ""] }],
     note: "Valeur au coût moyen actuel. Document de gestion : il ne remplace pas l'inventaire validé ni l'avis d'un expert-comptable agréé.",
   });
+  // Une colonne par caractéristique ; une colonne vide pour toutes les lignes (marque, colis, valeur sans le droit de la voir…) n'est pas affichée.
+  const presente = (cle) => e.lignes.some((l) => l[cle]);
+  const colonnesArticles = [
+    ["Code", (l) => h("td", {}, l.code)],
+    ["Article", (l) => h("td", {}, h("button", { class: "lien", onclick: () => ecranMouvements(l), "aria-label": `Entrées et sorties : ${l.nom}` }, l.nom))],
+    ["Lieu", (l) => h("td", {}, l.entite)],
+    ["Catégorie", (l) => h("td", {}, l.categorie || "sans catégorie")],
+    presente("sous_categorie") ? ["Sous-catégorie", (l) => h("td", {}, l.sous_categorie || "")] : null,
+    presente("marque") ? ["Marque", (l) => h("td", {}, l.marque || "")] : null,
+    ["Unité", (l) => h("td", {}, l.unite)],
+    ["Quantité", (l) => h("td", { class: "nombre" }, quantiteFr(l.quantite))],
+    e.lignes.some((l) => l.pieces !== l.quantite) ? ["Pièces", (l) => h("td", { class: "nombre" }, quantiteFr(l.pieces))] : null,
+    e.lignes.some((l) => l.valeur !== null) ? ["Valeur", (l) => h("td", { class: "nombre" }, valeurStock(l.valeur))] : null,
+    ["Entrées", (l) => h("td", { class: "nombre" }, quantiteFr(l.entrees))],
+    ["Sorties", (l) => h("td", { class: "nombre" }, quantiteFr(l.sorties))],
+    presente("type_colis") ? ["Type de colis", (l) => h("td", {}, l.type_colis || "")] : null,
+    presente("expiration") ? ["Expiration", (l) => h("td", {}, l.expiration ? dateFr(l.expiration) : "")] : null,
+    ["État", (l) => h("td", {}, etatsArticle(l))],
+  ].filter(Boolean);
   vue(
     enteteStock("etat", message),
     h("div", { class: "carte pas-imprimer" }, formulaire(async (v) => ecranStocks(null, v), [h("div", { class: "grille" },
@@ -133,21 +152,17 @@ async function ecranStocks(message, filtres = filtresEcran("stocks", {})) {
       h("div", { class: "chiffre" }, h("b", {}, quantiteFr(total("avarie"))), h("span", {}, "Avariés")),
       h("div", { class: "chiffre" }, h("b", { class: total("perime") ? "texte-rouge" : "" }, quantiteFr(total("perime"))), h("span", {}, "Expirés"))),
     total("perime") ? h("div", { class: "bandeau-urgent", role: "alert" }, "Des articles ont dépassé leur date d'expiration : retirez-les de la vente.") : null,
+    h("div", { class: "carte" }, h("div", { class: "ligne" }, h("h2", {}, `Articles en stock (${e.lignes.length})`), e.lignes.length ? boutonsExport(exporter) : null),
+      e.lignes.length ? [h("p", { class: "discret-texte" }, "Touchez le nom d'un article pour voir ses entrées et ses sorties."),
+        tableau(colonnesArticles.map(([titre]) => titre), e.lignes.map((l) => h("tr", {}, colonnesArticles.map(([, cellule]) => cellule(l)))))]
+        : h("p", { class: "discret-texte" }, "Aucun article pour ces filtres.")),
     h("div", { class: "carte" }, h("h2", {}, "Par entrepôt ou magasin"), e.entrepots.length ? tableau(["Lieu", "Articles", "Quantité", "Pièces", "Valeur", "Avariés", "Expirés"],
       e.entrepots.map((x) => h("tr", {}, h("td", {}, h("button", { class: "lien", onclick: () => ecranStocks(null, { ...filtres, entiteId: x.entite_id }) }, x.entite)), h("td", { class: "nombre" }, String(x.articles)), h("td", { class: "nombre" }, quantiteFr(x.quantite)),
         h("td", { class: "nombre" }, quantiteFr(x.pieces)), h("td", { class: "nombre" }, valeurStock(x.valeur)), h("td", { class: "nombre" }, quantiteFr(x.avarie)), h("td", { class: `nombre${x.perime ? " texte-rouge" : ""}` }, quantiteFr(x.perime))))) : h("p", { class: "discret-texte" }, "Aucun stock pour ces filtres.")),
     e.categories.length ? h("div", { class: "carte" }, h("h2", {}, "Par catégorie"), tableau(["Catégorie", "Sous-catégorie", "Articles", "Pièces", "Valeur"],
       e.categories.map((x) => h("tr", {}, h("td", {}, x.categorie), h("td", {}, x.sous_categorie || ""), h("td", { class: "nombre" }, String(x.articles)), h("td", { class: "nombre" }, quantiteFr(x.pieces)), h("td", { class: "nombre" }, valeurStock(x.valeur)))))) : null,
     e.colis.length ? h("details", { class: "carte" }, h("summary", {}, "Par type de colis"), tableau(["Lieu", "Type de colis", "Articles", "Quantité", "Pièces"],
-      e.colis.map((x) => h("tr", {}, h("td", {}, x.entite), h("td", {}, x.type_colis), h("td", { class: "nombre" }, String(x.articles)), h("td", { class: "nombre" }, quantiteFr(x.quantite)), h("td", { class: "nombre" }, quantiteFr(x.pieces)))))) : null,
-    h("div", { class: "carte" }, h("div", { class: "ligne" }, h("h2", {}, `Articles en stock (${e.lignes.length})`), e.lignes.length ? boutonsExport(exporter) : null),
-      h("p", { class: "discret-texte" }, "Touchez un article pour voir ses entrées et ses sorties."),
-      e.lignes.length ? e.lignes.map((l) => h("button", { class: `session${l.expiration_etat === "perime" ? " bord-urgent" : ""}`, onclick: () => ecranMouvements(l) },
-        h("div", { class: "ligne" }, h("span", { class: "nom" }, `${l.code} : ${l.nom}`), h("span", {}, etatsArticle(l))),
-        h("div", { class: "discret-texte" }, [l.entite, [l.categorie, l.sous_categorie].filter(Boolean).join(" › ") || "sans catégorie", l.marque, `${quantiteFr(l.quantite)} ${l.unite}`,
-          l.pieces !== l.quantite ? `${quantiteFr(l.pieces)} pièces` : null, l.type_colis ? `colis : ${l.type_colis}` : null, l.valeur === null ? null : `valeur ${fcfa(l.valeur)}`,
-          `entrées ${quantiteFr(l.entrees)}, sorties ${quantiteFr(l.sorties)}`].filter(Boolean).join(" · "))))
-        : h("p", { class: "discret-texte" }, "Aucun article pour ces filtres.")));
+      e.colis.map((x) => h("tr", {}, h("td", {}, x.entite), h("td", {}, x.type_colis), h("td", { class: "nombre" }, String(x.articles)), h("td", { class: "nombre" }, quantiteFr(x.quantite)), h("td", { class: "nombre" }, quantiteFr(x.pieces)))))) : null);
 }
 
 /** Couverture : combien de jours de ventes représente le stock de chaque catégorie, avec le plafond de deux mois (règle R11). */
