@@ -142,6 +142,7 @@ const MESSAGES = {
   remise_invalide: "La remise dépasse le montant de la ligne ou de la vente.",
   vendeur_invalide: "Ce vendeur ne travaille pas dans ce lieu de vente.",
   credit_hors_connexion: "La vente à crédit n'est pas possible sans connexion.",
+  credit_sans_reponse: "La connexion a été coupée : la vente à crédit n'est pas confirmée. Quand la connexion revient, cliquez de nouveau sur « Valider la vente » : elle ne sera jamais comptée deux fois.",
   credit_sans_client: "Choisissez d'abord le client : une vente à crédit se fait à un client identifié.",
   credit_non_autorise: "Vous n'avez pas le droit de vendre à crédit. Demandez-le au super administrateur.",
   credit_deja_regle: "Ce crédit a déjà reçu un règlement : la vente ne s'annule plus ici.",
@@ -428,9 +429,9 @@ async function api(methode, url, corps) {
     },
     body: corps ? JSON.stringify(corps) : undefined,
   });
-  // Le proxy n'a pas joint le serveur (502, 503 : mise à jour, redémarrage) : la requête n'est pas arrivée, c'est une coupure
-  // et la caisse continue hors connexion. Jamais pour un délai dépassé (504) : la vente a pu être enregistrée.
-  const injoignable = r.status === 502 || r.status === 503;
+  // Réponse illisible d'un intermédiaire (proxy en mise à jour, page d'erreur d'un tunnel ou d'un CDN, délai dépassé) : traitée comme
+  // une coupure. La requête a pu arriver : la caisse renvoie alors la même clé de vente, que le serveur ne compte qu'une fois.
+  const injoignable = r.status >= 500;
   const d = r.status === 204 ? null : await r.json().catch((e) => { throw injoignable ? new TypeError("réponse illisible") : e; });
   if (injoignable && d?.erreur === "maintenance") throw new TypeError("maintenance");
   if (depart !== navigation) throw Object.assign(new Error(), { code: "obsolete" });
