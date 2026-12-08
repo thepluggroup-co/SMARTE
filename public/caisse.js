@@ -520,6 +520,20 @@ function imprimerTicket() {
   window.print();
 }
 
+/** Retour à la caisse : sur une connexion lente, le chargement se voit tout de suite au lieu d'un bouton qui semble muet. */
+function retourCaisse(e) {
+  const bouton = e.currentTarget, libelle = bouton.textContent;
+  bouton.disabled = true;
+  bouton.textContent = "Ouverture de la caisse…";
+  racine.querySelector("main")?.setAttribute("aria-busy", "true");
+  return ecranCaisse().catch((erreur) => {
+    bouton.disabled = false;
+    bouton.textContent = libelle;
+    racine.querySelector("main")?.removeAttribute("aria-busy");
+    throw erreur;
+  });
+}
+
 function voirTicket(t, session) {
   const lieu = typeof session === "string" ? session : session?.entite;
   const id = typeof session === "string" ? null : session?.identite;
@@ -527,7 +541,7 @@ function voirTicket(t, session) {
     [["80", "Papier 80 mm"], ["58", "Papier 58 mm"]].map(([v, l]) => h("option", { value: v, selected: lireLocal(localStorage, "smarte.ticket", "80") === v }, l)));
   const paye = (t.paiements || []).filter((p) => p.montant > 0);
   vue(
-    h("div", { class: "actions pas-imprimer" }, h("button", { onclick: () => ecranCaisse() }, "Nouvelle vente"), largeur,
+    h("div", { class: "actions pas-imprimer" }, h("button", { onclick: retourCaisse }, "Nouvelle vente"), largeur,
       h("button", { class: "discret", onclick: imprimerTicket }, "Imprimer")),
     t.provisoire ? h("div", { id: "bandeau-caisse", class: "pas-imprimer" }) : null,
     h("div", { class: "document ticket" },
@@ -575,7 +589,7 @@ async function ecranTicketCaisse(id, session, message) {
     if (zoneRemb.children.length === 1) zoneRemb.querySelector("[name=montant]").value = total || "";
   };
   vue(
-    h("div", { class: "actions pas-imprimer" }, h("button", { onclick: () => ecranCaisse() }, "← Caisse"), h("button", { class: "discret", onclick: imprimerTicket }, "Imprimer le ticket")),
+    h("div", { class: "actions pas-imprimer" }, h("button", { onclick: retourCaisse }, "← Caisse"), h("button", { class: "discret", onclick: imprimerTicket }, "Imprimer le ticket")),
     message ? h("div", { class: "succes pas-imprimer", role: "status" }, message) : null,
     h("div", { class: "document ticket" },
       h("h2", {}, session?.identite?.raison_sociale || t.entite),
