@@ -169,9 +169,15 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
     },
   });
   await app.register(rateLimit, { global: false });
-  // Un intermédiaire (tunnel, proxy) peut déclarer un formulaire sur une demande sans contenu : la lire plutôt que la refuser (415).
+  // Le formulaire de la porte d'essai, et un intermédiaire qui déclarerait un formulaire sur une demande sans contenu.
   app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 65536 }, (_req, corps, fait) => {
     fait(null, Object.fromEntries(new URLSearchParams(corps as string)));
+  });
+  // Un tunnel peut transmettre une demande vide « par morceaux » et sans type : Fastify y verrait un contenu inconnu (415).
+  // Vide, elle passe ; un vrai contenu d'un type que le serveur ne lit pas reste refusé.
+  app.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 1024 }, (_req, corps, fait) => {
+    if ((corps as Buffer).length === 0) return fait(null, undefined);
+    fait(Object.assign(new Error("type de contenu non pris en charge"), { statusCode: 415 }), undefined);
   });
   if (options.essai) app.addHook("onRequest", async (_req, reponse) => { reponse.header("x-robots-tag", "noindex, nofollow"); });
   // Avant les fichiers et les routes : sans l'identifiant commun, rien d'autre ne répond.
