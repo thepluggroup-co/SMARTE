@@ -100,7 +100,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
   - section « Préproduction privée » réécrite autour de la porte d'essai, sans Bagisto ni glomari-web ; préciser que sur iPhone l'identifiant se saisit une fois de plus dans l'application installée ;
   - « Installation » : `$C build application`, `ACME_EMAIL`, `ERP_ENVIRONNEMENT=essai`, `ERP_ESSAI_PORTE`, lancement de `scripts/donneesessai.ts` (commande de [configuration.md](./contracts/configuration.md)), puis `SGC_ADMIN_MOT_DE_PASSE` vidé ;
   - création des comptes de recette par le super administrateur, mot de passe saisi par chacun.
-- [ ] T017 [US1] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md`, pousser la branche et ouvrir la demande de fusion en brouillon (phases 1 à 3, partie dépôt) ; contrôle GitHub au vert, relecture du responsable technique, puis fusion classique.
+- [X] T017 [US1] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md`, pousser la branche et ouvrir la demande de fusion en brouillon (phases 1 à 3, partie dépôt) ; contrôle GitHub au vert, relecture du responsable technique, puis fusion classique. Fait : demande n° 23, fusionnée le 6 décembre 2026.
 
 ### Sur le serveur (phase 3)
 
@@ -138,7 +138,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
   - stockage objet OVHcloud dans une autre région et configuration de `rclone` saisie sur le serveur ;
   - `cron` à 2 h 30 et service de battement ;
   - restauration avec `scripts/restauration.sh`, instance sur `erp_restauration` liée à `127.0.0.1` et tunnel SSH, clé privée effacée ensuite.
-- [ ] T027 [US2] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phases 4 et 5, partie dépôt), contrôle au vert, relecture, fusion ; mise à jour du serveur selon `docs/Guide de mise en ligne.md`.
+- [ ] T027 [US2] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phases 4 et 5, partie dépôt), contrôle au vert, relecture, fusion ; mise à jour du serveur selon `docs/Guide de mise en ligne.md`. Partie dépôt fusionnée le 6 décembre 2026 (n° 24 et 25, reportées sur `main` par la n° 28) ; reste la mise à jour du serveur.
 
 ### Sur le serveur (phase 4)
 
@@ -195,7 +195,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
   - erreur de la route d'avis renvoyée telle quelle ; sinon relecture du statut et réponse du contrat.
 - [X] T035 [US4] Dans `public/canalenligne.js`, écran « Paiements en ligne » : sur une ligne `lance` du prestataire `factice`, boutons « Confirmer (essai) » et « Refuser (essai) », affichés seulement si `/environnement` dit `essai` ; rafraîchir la liste après l'action. Dans `public/app.js`, ajouter à `MESSAGES` `paiement_deja_traite` (texte de [routes.md](./contracts/routes.md)) après vérification des codes existants.
 - [X] T036 [US4] Mettre à jour `public/sw.js` (version du cache suivante libre) et, dans `docs/Guide de mise en ligne.md`, section « Paiement en ligne », décrire l'outil d'essai (qui, où, uniquement avec le prestataire factice).
-- [ ] T037 [US4] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phases 6 et 7, partie dépôt), contrôle au vert, relecture, fusion ; mise à jour du serveur selon `docs/Guide de mise en ligne.md`.
+- [ ] T037 [US4] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phases 6 et 7, partie dépôt), contrôle au vert, relecture, fusion ; mise à jour du serveur selon `docs/Guide de mise en ligne.md`. Partie dépôt fusionnée le 6 décembre 2026 (n° 25, reportée sur `main` par la n° 28) ; reste la mise à jour du serveur.
 
 ### Sur le serveur (phase 6)
 
@@ -236,7 +236,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 - [X] T043 [P] [US6] Créer `public/maintenance.html` : page autonome en français, sans ressource externe ni script, styles en ligne aux couleurs de SMARTE, lisible à 360 px : « Mise à jour en cours. SMARTE revient dans quelques minutes. »
 - [X] T044 [US6] Dans `Caddyfile`, ajouter `handle_errors 502 503` qui sert `maintenance.html` avec le statut `503` ; dans `docker-compose.production.yml`, monter `./public/maintenance.html` en lecture seule dans le conteneur `web` (research.md R12).
 - [X] T045 [US6] Dans `docs/Guide de mise en ligne.md`, réécrire « Mise à jour » : sauvegarde manuelle, `docker tag smarte/application:courante smarte/application:precedente`, `git pull`, `$C build application`, `$C run --rm migration`, `$C up -d application` ; puis le retour arrière : étiquette `precedente` remise, restauration de la sauvegarde d'avant dans `erp`, relance.
-- [ ] T046 [US6] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phase 8, partie dépôt), contrôle au vert (le `Caddyfile` est validé), relecture, fusion.
+- [X] T046 [US6] Cocher les tâches faites dans `specs/012-essai-serveur/tasks.md` ; demande de fusion (phase 8, partie dépôt), contrôle au vert (le `Caddyfile` est validé), relecture, fusion. Fait : demande n° 26, reportée sur `main` par la n° 28 le 6 décembre 2026.
 
 ### Sur le serveur (phase 8)
 
@@ -248,7 +248,7 @@ description: "Liste des tâches de l'essai privé de SMARTE sur un serveur"
 
 ## Phase 9 : finitions
 
-- [ ] T048 [P] Après la fusion de la demande n° 22 : ajouter à la vitrine (`public/marketplaces/`) le même bandeau d'essai, lu par `GET /environnement`, et mettre à jour `public/sw.js` ; petite demande de fusion.
+- [X] T048 [P] Après la fusion de la demande n° 22 : ajouter à la vitrine (`public/marketplaces/`) le même bandeau d'essai, lu par `GET /environnement`, et mettre à jour `public/sw.js` ; petite demande de fusion. Fait le 9 décembre 2026 : bandeau dans `public/marketplaces/marketplaces.js` ; `public/sw.js` inchangé, car il ne garde pas les fichiers des vitrines.
 - [X] T049 [P] Relire `docs/Guide de mise en ligne.md` de bout en bout : plus aucune mention de Bagisto ni de glomari-web ; dans « À vérifier avant des données réelles », ajouter la vérification par le juriste de l'hébergement en France (research.md R15) et les prestataires factices retirés avec `ERP_ENVIRONNEMENT` vidé.
 - [X] T050 [P] Mettre à jour `CLAUDE.md` (section « État », « À faire ensuite », point 1) et `docs/Couverture du cahier des charges.md` (section 24 : sauvegardes chiffrées, hébergement d'essai).
 - [ ] T051 Dérouler [quickstart.md](./quickstart.md), E10, et consigner la disponibilité de 7 h à 21 h et le temps d'affichage en 4G.

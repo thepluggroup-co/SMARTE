@@ -595,7 +595,16 @@ async function chargerOffresPubliees() {
   return tableau;
 }
 
+/** Sur le serveur d'essai, la vitrine rappelle que les offres et commandes sont fictives, comme l'ERP. */
+function signalerEssai() {
+  if (location.protocol === "file:") return;
+  fetch("/environnement").then((r) => (r.ok ? r.json() : null)).then((e) => {
+    if (e?.essai) trouver(".groupbar")?.before(element("div", { class: "bandeau-essai", role: "note" }, "Essai, données fictives"));
+  }).catch(() => {});
+}
+
 async function demarrer() {
+  signalerEssai();
   configurerLiens();
   if (apercu) {
     for (const texte of document.querySelectorAll("[data-mode-texte]")) texte.textContent = texte.dataset.apercu;

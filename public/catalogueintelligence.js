@@ -90,11 +90,17 @@ function panneauQualiteCatalogue(initiale, univers) {
     ...univers.map(({ code, nom }) => h("option", { value: code }, nom)));
   const afficher = (qualite) => resultat.replaceChildren(
     h("p", {}, `${qualite.chargees} dossier(s) chargé(s) · ${qualite.aQualifier} à qualifier · ${qualite.publiees} publié(s) · ${qualite.pretes} prêt(s) à vendre`),
+    h("p", {}, `Prix : ${qualite.prix.valides} validé(s) · ${qualite.prix.observes} observé(s) · ${qualite.prix.estimes} estimé(s) · ${qualite.prix.sansPrix} sans prix`),
+    h("p", {}, `Fournisseurs : ${qualite.sourcing.avecFournisseur} dossier(s) avec preuve · ${qualite.sourcing.sansFournisseur} sans preuve`),
     h("details", {}, h("summary", {}, `${qualite.lacunes.length} famille(s) à enrichir`),
       h("ul", {}, ...qualite.lacunes.map((f) => h("li", {}, f.nom)))),
+    h("details", {}, h("summary", {}, `${qualite.ventilation.length} famille(s) chargée(s)`),
+      h("ul", {}, ...qualite.ventilation.map((f) =>
+        h("li", {}, `${f.nom} · ${f.chargees} chargé(s) · ${f.aQualifier} à qualifier · ${f.publiees} publié(s) · ${f.pretes} prêt(s)`)))),
     h("details", {}, h("summary", {}, "Diagnostic des dossiers"),
       ...qualite.dossiers.map((f) => h("div", { class: "apprenant" }, h("h3", {}, f.nom),
-        h("p", {}, `Qualité ${f.scoreQualite}/100 · Préparation ${f.scorePreparation}/100`),
+        h("p", {}, `Qualité ${f.scoreQualite}/100 · Préparation ${f.scorePreparation}/100 · ${f.preparation.enLigne ? "Prêt en ligne" : "Pas prêt en ligne"}`),
+        f.preparation.lieux.length ? h("p", {}, f.preparation.lieux.map((l) => `${l.nom} : ${l.disponible ? "en stock" : "sans stock"}`).join(" · ")) : null,
         h("ul", {}, ...f.recommandations.map((a) => h("li", {}, a)))))));
   filtre.addEventListener("change", async () => {
     filtre.disabled = true;

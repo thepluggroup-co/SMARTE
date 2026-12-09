@@ -11,7 +11,7 @@
 | FR-005 | Vérifiée sur le lot pilote. Aperçu, diagnostics, rejeu, annulation conditionnelle, exports JSON/CSV/XLSX et relecture du classeur de recette. |
 | FR-006 | Partielle. Parité TTC, XAF, promotions et paliers testés. Les observations commerciales représentatives et le modèle financier demeurent à valider. |
 | FR-007 | Vérifiée sur les données de recette pour la pondération, les preuves et la confiance. Les données de demande et d’approvisionnement commerciales restent à renseigner. |
-| FR-008 | Partielle. Tableau des lacunes, scores explicables, ventilation de la qualification et indicateurs de préparation disponibles. La couverture détaillée par lieu et canal reste à enrichir. |
+| FR-008 | Partielle. Tableau des lacunes, scores explicables, ventilation par famille, préparation par lieu servi et en ligne, prix observés par nature et couverture des preuves fournisseur (9 décembre 2026). Les données commerciales qui alimentent ces indicateurs restent à fournir. |
 | FR-013 | Vérifiée en recette. Identifiants, devis et réservations issus de SMARTE, nouvelle vérification du stock au verrou et protection des données internes. |
 | FR-022 | Partielle. Dossiers de livraison, commandes reproductibles, retour d’import et coexistence des lectures documentés. La recette de bascule complète et les validations externes restent ouvertes. |
 

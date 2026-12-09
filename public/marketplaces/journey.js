@@ -6,6 +6,7 @@ const titresJourney = {
   expedie: "Colis expédié", en_transit: "Colis en transit", arrive: "Colis arrivé au lieu de remise",
   en_livraison: "Colis en cours de livraison", livre: "Remise effectuée", echec: "Remise reportée",
   retour: "Retour du colis", annulee: "Commande annulée", expiree: "Réservation expirée", a_rembourser: "Remboursement à traiter",
+  rembourse: "Remboursement effectué",
 };
 
 function chronologieJourney(etapes) {
