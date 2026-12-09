@@ -5,124 +5,137 @@ const STATUTS_WEB = { reservee: "Réservée", payee: "Payée, vente à terminer"
 const PAIEMENTS_WEB = { lance: "Lancé", reussi: "Réussi", echoue: "Échoué", a_rembourser: "À rembourser", rembourse: "Remboursé" };
 const MOYENS_WEB = { orange_money: "Orange Money", mtn_momo: "MTN MoMo", a_la_livraison: "À la livraison" };
 const MODES_WEB = { domicile: "Domicile", agence_voyage: "Agence de voyage", point_relais: "Point relais", retrait_magasin: "Retrait au magasin" };
-const enAttenteWeb = (c) => c.statut === "reservee" && !c.colis_id;
-const pastilleWeb = (c) => ["annulee", "expiree", "a_rembourser"].includes(c.statut) ? "pastille retard" : enAttenteWeb(c) || c.statut === "payee" ? "pastille attente" : "pastille ok";
 const dateHeureFr = (d) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
-let filtresCommandesWeb = { statut: "", lieu: "" };
+let filtresCommandesWeb = { etape: "", lieu: "" };
 
-async function ecranCommandesEnLigne(message, filtre = filtresCommandesWeb.statut, lieu = filtresCommandesWeb.lieu, retour) {
+/** Ce qui distingue la commande dans son étape, en deux ou trois mots. */
+function precisionCommandeWeb(c) {
+  if (c.statut === "payee") return "Vente à terminer";
+  if (c.statut === "a_rembourser") return "À rembourser";
+  if (c.etape === "a_traiter" && !c.colis_id) return c.mode_livraison === "retrait_magasin" ? "À remettre au magasin" : "À confirmer";
+  if (c.etape === "a_traiter") return c.colis_statut === "retour" ? "Colis revenu" : "Livrée, à facturer";
+  if (c.etape === "attente_client") return `Paiement attendu jusqu'au ${dateHeureFr(c.expire_le)}`;
+  if (c.etape === "close") return STATUTS_WEB[c.statut];
+  return LIBELLES_ETAPE_WEB[c.etape];
+}
+
+/**
+ * Commandes en ligne, lues de gauche à droite : le titre et les écrans voisins en haut, les étapes du circuit
+ * (cliquables, avec leur nombre) au milieu, la liste en dessous. Chaque commande s'ouvre sur son suivi.
+ */
+async function ecranCommandesEnLigne(message, filtre = filtresCommandesWeb.etape, lieu = filtresCommandesWeb.lieu, retour) {
+  if (filtre === "a_preparer") filtre = "a_traiter";
+  // Un filtre gardé d'une ancienne version (par statut) ne correspond plus à une étape : toutes les commandes.
+  if (!ETAPES_WEB.some(([code]) => code === filtre)) filtre = "";
   const q = new URLSearchParams();
-  if (filtre === "a_preparer") q.set("aPreparer", "true");
-  else if (filtre) q.set("statut", filtre);
+  if (filtre) q.set("etape", filtre);
   if (lieu) q.set("lieu", lieu);
-  const [commandes, lieux] = await Promise.all([
+  const [commandes, lieux, compteurs] = await Promise.all([
     api("GET", `/commandes-web${q.size ? `?${q}` : ""}`),
     api("GET", "/commandes-web/lieux"),
+    api("GET", `/commandes-web/etapes${lieu ? `?lieu=${lieu}` : ""}`),
   ]);
-  filtresCommandesWeb = { statut: filtre, lieu };
+  filtresCommandesWeb = { etape: filtre, lieu };
   garderContexteNavigation();
   const gere = droits.includes("facturation.gerer");
-  const filtrer = (statut, magasin) => {
+  const filtrer = (etape, magasin) => {
     navigation += 1;
-    return ecranCommandesEnLigne(null, statut, magasin);
+    return ecranCommandesEnLigne(null, etape, magasin);
   };
+  const total = Object.values(compteurs).reduce((a, b) => a + b, 0);
   const titre = h("h1", { tabindex: "-1" }, "Commandes en ligne");
   vue(titre, message ? h("div", { class: "succes", role: "status" }, message) : null,
     h("div", { class: "actions" },
-      h("label", {}, "Statut ", h("select", { onchange: (e) => filtrer(e.target.value, lieu) }, h("option", { value: "" }, "Tous"),
-        h("option", { value: "a_preparer", selected: filtre === "a_preparer" }, "À préparer"),
-        Object.entries(STATUTS_WEB).map(([code, libelle]) => h("option", { value: code, selected: code === filtre }, libelle)))),
-      h("label", {}, "Magasin ", h("select", { onchange: (e) => filtrer(filtre, e.target.value) },
-        h("option", { value: "" }, "Tous les magasins"),
-        lieux.map((x) => h("option", { value: x.id, selected: x.id === lieu }, x.nom)))),
       droits.includes("tresorerie.voir") || droits.includes("facturation.voir") ? h("button", { class: "discret", onclick: () => ecranPaiementsEnLigne() }, "Paiements en ligne") : null,
       h("button", { class: "discret", onclick: () => ecranPrecommandes() }, "Précommandes"),
       droits.includes("facturation.administrer") ? h("button", { class: "discret", onclick: () => ecranBoutiqueEnLigne() }, "Réglages de la boutique") : null),
-    h("div", { class: "carte" }, commandes.length ? commandes.map((c) => carteCommandeWeb(c, gere, async (avis) => {
+    h("div", { class: "v5-etapes pas-imprimer" },
+      h("div", { class: "v5-etapes-liste", role: "group", "aria-label": "Étapes du circuit" },
+        [["", "Toutes", total], ...ETAPES_WEB.map(([code, nom]) => [code, nom, compteurs[code] ?? 0])].map(([code, nom, n]) =>
+          h("button", { type: "button", class: `v5-etape${code === "a_traiter" && n ? " urgente" : ""}`, "aria-pressed": String(code === filtre), onclick: () => filtrer(code, lieu) },
+            h("b", {}, String(n)), h("span", {}, nom)))),
+      lieux.length > 1 ? h("label", {}, "Magasin ", h("select", { onchange: (e) => filtrer(filtre, e.target.value) },
+        h("option", { value: "" }, "Tous les magasins"),
+        lieux.map((x) => h("option", { value: x.id, selected: x.id === lieu }, x.nom)))) : null),
+    h("div", { class: "carte liste-commandes-web" }, commandes.length ? commandes.map((c) => carteCommandeWeb(c, gere, async (avis) => {
       await ecranCommandesEnLigne(avis, filtre, lieu, { id: c.id, scroll: window.scrollY });
-    })) : h("p", { class: "discret-texte" }, "Aucune commande.")));
+    })) : h("p", { class: "discret-texte" }, filtre ? "Aucune commande à cette étape." : "Aucune commande.")));
   if (retour) {
     window.scrollTo(0, retour.scroll);
     (document.getElementById(`commande-web-${retour.id}`) || titre).focus({ preventScroll: true });
   }
 }
 
-function carteCommandeWeb(c, gere, actualiser) {
-  const ouvrir = async (e) => {
-    const declencheur = e.currentTarget;
-    const detail = h("div", {}, h("p", { role: "status" }, "Chargement de la commande…"));
-    const dialogue = h("dialog", { class: "fiche-laterale", "aria-label": `Commande ${c.reference}` },
-      h("div", { class: "ligne" }, h("h2", {}, `Commande ${c.reference}`),
-        h("button", { type: "button", class: "discret", autofocus: true, onclick: () => fermer() }, "Fermer")), detail);
-    const fermer = (enregistree = false) => {
-      if (!enregistree && !confirmerNavigation(dialogue)) return;
-      dialogue.close();
-      dialogue.remove();
-      if (declencheur.isConnected) declencheur.focus({ preventScroll: true });
-    };
-    dialogue.addEventListener("cancel", (ev) => {
-      ev.preventDefault();
-      fermer();
+/** Le bouton qui fait la prochaine étape, d'après le suivi calculé par le serveur. Le serveur revérifie chaque droit. */
+function actionCommandeWeb(action, d, c, relire) {
+  const gere = droits.includes("facturation.gerer");
+  const bouton = (libelle, faire) => h("button", { type: "button", onclick: faire }, libelle);
+  if (action === "confirmer" && gere) {
+    return bouton("Confirmer la commande", async () => {
+      const r = await api("POST", `/commandes-web/${c.id}/confirmer`);
+      await relire(`Commande confirmée : colis ${r.colis.numero} créé, à encaisser à la livraison.`);
     });
-    declencheur.closest("main").append(dialogue);
-    dialogue.showModal();
-    try {
-      const d = await api("GET", `/commandes-web/${c.id}`);
-      if (!dialogue.open) return;
-      const relire = async (avis) => {
-        fermer(true);
-        await actualiser(avis);
-      };
-      const livraison = [MODES_WEB[d.mode_livraison], d.zone, d.point_relais, d.adresse].filter(Boolean).join(" · ");
-      detail.replaceChildren(...[
-        h("p", {}, `${d.client} · ${d.telephone}`),
-        h("p", { class: "discret-texte" }, [d.lieu, livraison, MOYENS_WEB[d.moyen_paiement]].filter(Boolean).join(" · ")),
+  }
+  if (action === "terminer" && gere) {
+    return bouton("Terminer la vente", async () => {
+      const r = await api("POST", `/commandes-web/${c.id}/terminer`);
+      await relire(`Vente terminée : facture ${r.facture}.`);
+    });
+  }
+  if (action === "retrait" && gere) {
+    return bouton("Remise au client", async () => {
+      await api("POST", `/commandes-web/${c.id}/retrait`);
+      await relire("Commande remise au client : elle est livrée.");
+    });
+  }
+  if (action === "remettre" && gere && droits.includes("facturation.encaisser")) {
+    return h("details", {}, h("summary", {}, "Encaisser et remettre"), formulaire(async (v) => {
+      const r = await api("POST", `/commandes-web/${c.id}/remettre`, { montant: Number(v.montant) });
+      await relire(`Commande remise au client. Facture ${r.facture}.`);
+    }, [champ("Montant encaissé en FCFA", { name: "montant", type: "number", min: 1, step: 1, required: true, value: d.total_ttc })], "Confirmer le retrait"));
+  }
+  if (action === "livraisons" && droits.includes("transport.voir")) return bouton("Ouvrir les livraisons", () => ouvrirModuleV5("Livraisons"));
+  if (action === "paiements" && (droits.includes("tresorerie.voir") || droits.includes("facturation.voir"))) return bouton("Paiements en ligne", () => ecranPaiementsEnLigne());
+  return null;
+}
+
+function carteCommandeWeb(c, gere, actualiser) {
+  const ouvrir = (e) => ouvrirFicheSuivi(e.currentTarget, `Commande ${c.reference}`, async (corps, fermer) => {
+    const [d, s] = await Promise.all([api("GET", `/commandes-web/${c.id}`), api("GET", `/commandes-web/${c.id}/suivi`)]);
+    if (!corps.isConnected) return;
+    const relire = async (avis) => {
+      fermer(true);
+      await actualiser(avis);
+    };
+    const livraison = [MODES_WEB[d.mode_livraison], d.zone, d.point_relais, d.adresse].filter(Boolean).join(" · ");
+    const annulable = gere && (d.statut === "reservee" || (d.statut === "expediee" && !d.facture)) && (!d.colis || ["prepare", "echec", "retour"].includes(d.colis.statut));
+    corps.replaceChildren(...[
+      h("div", { class: "suivi-tete" },
+        h("div", {}, h("b", {}, d.client), h("div", { class: "discret-texte" }, [d.telephone, d.lieu].filter(Boolean).join(" · "))),
+        h("div", { class: "suivi-montant" }, h("span", { class: pastilleEtapeWeb(s.etape) }, precisionCommandeWeb({ ...c, ...d, etape: s.etape, colis_statut: d.colis?.statut })),
+          h("b", {}, fcfa(d.total_ttc)))),
+      progressionCommandeWeb(d, s.etape),
+      prochaineSuivi(s.prochaine.texte, actionCommandeWeb(s.prochaine.action, d, c, relire)),
+      h("details", { class: "suivi-detail" }, h("summary", {}, `Articles et livraison · ${d.lignes.length} article(s) · paiement ${d.moyen_paiement === "a_la_livraison" ? "à la livraison" : MOYENS_WEB[d.moyen_paiement]}`),
         h("ul", {}, d.lignes.map((l) => h("li", {}, `${l.nom} × ${quantiteFr(l.quantite)} : ${fcfa(l.total_ttc)}`))),
         d.frais_livraison ? h("p", {}, `Livraison : ${fcfa(d.frais_livraison)}`) : null,
+        h("p", { class: "discret-texte" }, livraison),
         d.note ? h("p", {}, d.note) : null,
-        d.motif ? h("p", { class: "discret-texte" }, `Motif : ${d.motif}`) : null,
-        d.colis ? h("p", {}, `Colis ${d.colis.numero} (${d.colis.statut}), à encaisser : ${fcfa(d.colis.a_encaisser)}`) : null,
-        d.reference_glomari ? h("p", { class: "discret-texte" }, "Référence GLOMARI " + d.reference_glomari) : null,
-        d.facture ? h("p", {}, `Facture ${d.facture}`) : null,
-        (d.paiements || []).length ? h("ul", { class: "discret-texte" }, d.paiements.map((x) => h("li", {},
-          `${MOYENS_WEB[x.moyen]} ${x.reference_prestataire} : ${fcfa(x.montant)}, ${PAIEMENTS_WEB[x.statut]}${x.traite_le ? ` le ${dateHeureFr(x.traite_le)}` : ""}`))) : null,
-        gere && d.statut === "payee" ? h("div", { class: "actions" }, h("button", {
-          onclick: async () => {
-            const r = await api("POST", `/commandes-web/${c.id}/terminer`);
-            await relire(`Vente terminée : facture ${r.facture}.`);
-          },
-        }, "Terminer la vente")) : null,
-        gere && d.statut === "reservee" ? h("div", { class: "actions" },
-          (d.reference_glomari || d.depuis_vitrine) && d.mode_livraison === "retrait_magasin" && d.moyen_paiement === "a_la_livraison"
-            ? (droits.includes("facturation.encaisser") ? h("details", {}, h("summary", {}, "Encaisser et remettre"),
-              formulaire(async (v) => {
-                const r = await api("POST", "/commandes-web/" + c.id + "/remettre", { montant: Number(v.montant) });
-                await relire("Commande remise. Facture " + r.facture + ".");
-              }, [champ("Montant encaissé en FCFA", { name: "montant", type: "number", min: 1, step: 1, required: true, value: d.total_ttc })],
-              "Confirmer le retrait")) : null)
-            : d.moyen_paiement === "a_la_livraison" && !d.colis ? h("button", {
-            onclick: async () => {
-              const r = await api("POST", `/commandes-web/${c.id}/confirmer`);
-              await relire(`Commande confirmée : colis ${r.colis.numero} créé, à encaisser à la livraison.`);
-            },
-          }, "Confirmer") : null,
-          h("details", {}, h("summary", {}, "Annuler"), formulaire(async (v) => {
-            await api("POST", `/commandes-web/${c.id}/annuler`, { motif: v.m.trim() });
-            await relire("Commande annulée : le stock est remis en vente.");
-          }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation"))) : null].filter(Boolean));
-    } catch (erreur) {
-      if (dialogue.open && erreur.code !== "obsolete" && erreur.code !== "expire") {
-        detail.replaceChildren(h("p", { class: "erreur", role: "alert" }, texteErreur(erreur)));
-      }
-    }
-  };
+        d.reference_glomari ? h("p", { class: "discret-texte" }, `Référence GLOMARI ${d.reference_glomari}`) : null),
+      h("h3", {}, "Suivi"),
+      friseSuivi(s.etapes),
+      annulable ? h("details", { class: "suivi-annuler" }, h("summary", {}, "Annuler la commande"), formulaire(async (v) => {
+        await api("POST", `/commandes-web/${c.id}/annuler`, { motif: v.m.trim() });
+        await relire("Commande annulée : le stock est remis en vente.");
+      }, [champ("Motif", { name: "m", required: true, minlength: 3, maxlength: 500 })], "Confirmer l'annulation")) : null].filter(Boolean));
+  });
   return h("div", { class: "apprenant ligne commande-web" },
-    h("div", {}, h("span", { class: "nom" }, `${c.reference} : ${c.nom_client} · ${fcfa(c.total_ttc)}`), " ",
-      h("span", { class: pastilleWeb(c) }, c.colis_id && c.statut === "reservee" ? "Confirmée" : STATUTS_WEB[c.statut]),
-      c.lieu ? h("div", { class: "discret-texte" }, c.lieu) : null,
-      enAttenteWeb(c) ? h("span", { class: "discret-texte" }, ` jusqu'au ${dateHeureFr(c.expire_le)}`) : null),
-    h("button", { id: `commande-web-${c.id}`, class: "discret", "aria-label": `Ouvrir la commande ${c.reference}`, onclick: ouvrir }, "Ouvrir"));
+    h("div", { class: "commande-web-qui" }, h("span", { class: "nom" }, c.reference),
+      h("div", { class: "discret-texte" }, [c.nom_client, c.lieu].filter(Boolean).join(" · "))),
+    h("span", { class: pastilleEtapeWeb(c.etape) }, precisionCommandeWeb(c)),
+    h("b", { class: "commande-web-montant" }, fcfa(c.total_ttc)),
+    h("button", { id: `commande-web-${c.id}`, class: "discret", "aria-label": `Suivre la commande ${c.reference}`, onclick: ouvrir }, "Suivre"));
 }
 
 /** Rapprochement : ce que l'opérateur a versé ce jour-là, par moyen, avec facture et portefeuille. */

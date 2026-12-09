@@ -167,6 +167,22 @@ function formulaireModificationCampagne(k) {
     ], "Enregistrer les modifications"));
 }
 
+/** Suivi d'une inscription : acompte, achats, arrivage, solde et livraison, écrits par chaque module. */
+function suivreInscription(e, i) {
+  return ouvrirFicheSuivi(e.currentTarget, `Précommande ${i.reference}`, async (corps) => {
+    const s = await api("GET", `/precommandes/inscriptions/${i.id}/suivi`);
+    if (!corps.isConnected) return;
+    corps.replaceChildren(
+      h("div", { class: "suivi-tete" },
+        h("div", {}, h("b", {}, i.nom_client), h("div", { class: "discret-texte" }, `${i.telephone} · ${i.quantite} pièce(s) · acompte ${fcfa(i.acompte)}`)),
+        h("div", { class: "suivi-montant" }, h("span", { class: ["soldee"].includes(s.statut) ? "pastille ok" : "pastille attente" }, STATUTS_INSCRIPTION[s.statut]))),
+      progressionPrecommande(s),
+      prochaineSuivi(s.prochaine.texte),
+      h("h3", {}, "Suivi"),
+      friseSuivi(s.etapes));
+  });
+}
+
 function carteInscription(i, retirable) {
   return h("div", { class: "ligne" },
     h("span", { class: "nom" }, `${i.rang ? `${i.rang}. ` : ""}${i.reference} : ${i.nom_client} · ${i.telephone} · ${i.quantite} pièce(s)`),
@@ -176,6 +192,7 @@ function carteInscription(i, retirable) {
       `acompte ${fcfa(i.acompte)}`, i.statut === "servie" && i.solde_avant ? `solde avant le ${dateHeureFr(i.solde_avant)}` : null,
       i.commande_solde ? `commande ${i.commande_solde} (${STATUTS_WEB[i.commande_solde_statut] || i.commande_solde_statut})` : null, i.facture ? `facture ${i.facture}` : null,
     ].filter(Boolean).join(" · ")),
+    h("button", { type: "button", class: "discret", "aria-label": `Suivre la précommande ${i.reference}`, onclick: (e) => suivreInscription(e, i) }, "Suivre"),
     retirable && ["en_attente", "expiree", "validee"].includes(i.statut) ? h("details", {}, h("summary", {}, "Annuler l'inscription"), formulaire(async (v) => {
       const r = await api("POST", `/precommandes/inscriptions/${i.id}/annulation`, { motif: v.m.trim() });
       ecranPrecommandes(r.statut === "a_rembourser" ? "Inscription annulée : l'acompte est à rembourser, le trésorier a reçu une tâche." : "Inscription annulée.");

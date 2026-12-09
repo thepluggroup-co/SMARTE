@@ -243,6 +243,27 @@ function dialogueCompteV5(espace) {
   return dialogue;
 }
 
+/**
+ * Lecture en Z : le titre de l'écran à gauche et ses boutons d'accès (écrans voisins, réglages) à droite, sur une seule ligne.
+ * Seuls les boutons simples montent ; les filtres et les onglets restent à leur place.
+ */
+function enteteEcranV5(main) {
+  const titre = main.querySelector(":scope > h1");
+  if (!titre) return;
+  let suivant = titre.nextElementSibling;
+  for (let i = 0; suivant && i < 3 && !suivant.matches(".actions"); i += 1) {
+    if (!suivant.matches(".succes, .erreur, p.discret-texte")) return;
+    suivant = suivant.nextElementSibling;
+  }
+  if (!suivant?.matches(".actions") || suivant.querySelector("[aria-current], [aria-pressed], [role='tab']")) return;
+  const boutons = [...suivant.children].filter((x) => x.matches("button, a.lien-bouton, a.bouton-lien"));
+  if (!boutons.length) return;
+  const ligne = h("div", { class: "v5-entete-ecran" });
+  titre.before(ligne);
+  ligne.append(titre, h("div", { class: "actions v5-actions-ecran" }, boutons));
+  if (!suivant.children.length) suivant.remove();
+}
+
 function cadreV5(espace, contenu, defilement) {
   menuReduitV5 ??= lireLocal(localStorage, "smarte.rail", false);
   document.body.classList.toggle("v5-rail", menuReduitV5);
@@ -269,6 +290,7 @@ function cadreV5(espace, contenu, defilement) {
   if (!tableau) {
     main.classList.add("v5-module");
     main.querySelector(":scope > h1, :scope > .ligne > h1")?.classList.add("v5-module-titre");
+    enteteEcranV5(main);
     if (focusNavigation || racine.querySelector(".v5-top-title h3")?.textContent !== titre) main.classList.add("v5-screen-enter");
   }
   const entete = h("header", { class: "v5-header pas-imprimer" },

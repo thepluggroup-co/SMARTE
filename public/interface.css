@@ -130,24 +130,17 @@
   }
   .smarte-v5 .v5-module > .ligne:has(> .v5-module-titre) { align-items: center; }
   .smarte-v5 .v5-module :is(.v5-module-titre, .ligne > .v5-module-titre) {
-    flex: 1 1 100%;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
+    flex: 1 1 auto;
     min-width: 0;
-    padding: clamp(18px, 2.25vw, 30px) var(--v5-espace);
-    border: 1px solid #b49aef40;
-    border-radius: 22px;
-    background: var(--v5-hero-motif), var(--v5-hero-fond);
-    box-shadow: 0 16px 32px #0003;
-    color: #fff;
-    font-size: clamp(1.45rem, 2.8vw, 2.1rem);
-    line-height: 1.12;
-    font-weight: 700;
-    letter-spacing: -.015em;
+    margin: 0 0 var(--v5-espace);
+    color: inherit;
+    font-size: clamp(1.3rem, 2vw, 1.65rem);
+    line-height: 1.15;
+    font-weight: 750;
+    letter-spacing: -.01em;
     overflow-wrap: anywhere;
   }
-  .v5-module-titre::after, .connexion-identite::after {
+  .connexion-identite::after {
     content: "";
     position: absolute;
     z-index: -1;
@@ -391,4 +384,149 @@
 
 @media print {
   .smarte-v5 :is(.document, .document .carte, .planche) { color: #000; background: #fff; color-scheme: light; }
+}
+
+/* Lecture en Z : en haut, le titre à gauche et les accès à droite ; au milieu, les étapes de gauche à droite ;
+   en bas, le détail à gauche et l'action à droite. */
+@media screen {
+  /* Le titre de l'écran est dans la page : l'en-tête ne garde que le fil d'Ariane. */
+  .smarte-v5 .v5-workspace:has(> main h1) .v5-top-title h3 { display: none; }
+  .smarte-v5 .v5-workspace > .v5-module { margin-top: 8px; }
+  .smarte-v5 .v5-module > .v5-entete-ecran {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-block-end: var(--v5-espace);
+    padding-block-end: 12px;
+    border-bottom: 1px solid var(--v5-filet);
+  }
+  .smarte-v5 .v5-module :is(.v5-entete-ecran, .ligne) > .v5-module-titre { margin: 0; }
+  .smarte-v5 .v5-entete-ecran > .actions { margin: 0; justify-content: flex-end; }
+
+  /* Étapes du circuit : un bouton par étape, avec son nombre, dans l'ordre où la commande les traverse. */
+  .smarte-v5 .v5-etapes { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 16px; margin-block-end: var(--v5-espace); }
+  .smarte-v5 .v5-etapes-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+  .smarte-v5 .v5-module button.v5-etape {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--v5-filet);
+    border-radius: 999px;
+    background: var(--v5-panel);
+    color: inherit;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .smarte-v5 .v5-module button.v5-etape b { font-size: 1.05em; }
+  .smarte-v5 .v5-module button.v5-etape.urgente b { color: var(--v5-a); }
+  .smarte-v5 .v5-module button.v5-etape[aria-pressed="true"] { background: var(--v5-a-plein); border-color: var(--v5-a-plein); color: var(--v5-a-texte); }
+  .smarte-v5 .v5-module button.v5-etape[aria-pressed="true"] b { color: inherit; }
+
+  /* Une commande par ligne : qui, où en est-elle, combien, et le bouton pour la suivre. */
+  .smarte-v5 .liste-commandes-web .commande-web {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(90px, auto) auto;
+    align-items: center;
+    gap: 6px 16px;
+  }
+  .smarte-v5 .commande-web .commande-web-montant { text-align: right; white-space: nowrap; }
+
+  /* Fiche de suivi. */
+  .smarte-v5 .suivi-fiche { display: grid; gap: 14px; }
+  .smarte-v5 .suivi-fiche > * { margin: 0; }
+  .smarte-v5 .suivi-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .smarte-v5 .suivi-montant { display: grid; justify-items: end; gap: 6px; margin-left: auto; text-align: right; }
+  .smarte-v5 .suivi-montant b { font-size: 1.25rem; }
+  .smarte-v5 .suivi-progression { display: flex; margin: 0; padding: 0; list-style: none; counter-reset: pas; }
+  .smarte-v5 .suivi-progression li {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-top: 26px;
+    color: var(--gris);
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .smarte-v5 .suivi-progression li::before {
+    counter-increment: pas;
+    content: counter(pas);
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    translate: -50% 0;
+    border: 2px solid var(--v5-filet);
+    border-radius: 50%;
+    background: var(--v5-panel);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .smarte-v5 .suivi-progression li + li::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--v5-filet);
+  }
+  .smarte-v5 .suivi-progression li.fait { color: inherit; }
+  .smarte-v5 .suivi-progression li.fait::before { content: "✓"; border-color: var(--v5-ok); background: var(--v5-ok); color: #0b2b19; }
+  .smarte-v5 .suivi-progression li.fait::after { background: var(--v5-ok); }
+  .smarte-v5 .suivi-progression li.encours { color: inherit; font-weight: 700; }
+  .smarte-v5 .suivi-progression li.encours::before { border-color: var(--v5-a); color: var(--v5-a); }
+  .smarte-v5 .suivi-progression.interrompu { opacity: .55; }
+  .smarte-v5 .suivi-prochaine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--v5-a) 55%, transparent);
+    border-radius: 14px;
+    background: var(--v5-actif), var(--v5-panel);
+  }
+  .smarte-v5 .suivi-prochaine > div:first-child { flex: 1 1 220px; }
+  .smarte-v5 .suivi-prochaine small { color: var(--v5-eyebrow); font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+  .smarte-v5 .suivi-prochaine p { margin: 4px 0 0; }
+  .smarte-v5 .suivi-prochaine .actions { margin: 0; }
+  .smarte-v5 .suivi-frise { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .smarte-v5 .suivi-frise li {
+    display: grid;
+    grid-template-columns: 82px 96px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--v5-filet);
+  }
+  .smarte-v5 .suivi-frise time { color: var(--gris); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .smarte-v5 .suivi-frise .suivi-module {
+    justify-self: start;
+    padding: 1px 8px;
+    border: 1px solid var(--v5-filet);
+    border-radius: 99px;
+    color: var(--v5-b);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .smarte-v5 .suivi-frise small { display: block; color: var(--gris); }
+  @media (max-width: 600px) {
+    .smarte-v5 .liste-commandes-web .commande-web { grid-template-columns: minmax(0, 1fr) auto; }
+    .smarte-v5 .commande-web > .commande-web-montant { grid-column: 2; grid-row: 1; }
+    .smarte-v5 .commande-web > .pastille { grid-column: 1; grid-row: 2; justify-self: start; white-space: normal; }
+    .smarte-v5 .commande-web > button { grid-column: 2; grid-row: 2; }
+    .smarte-v5 .suivi-frise li { grid-template-columns: 70px minmax(0, 1fr); }
+    .smarte-v5 .suivi-frise .suivi-module { grid-column: 2; grid-row: 1; }
+    .smarte-v5 .suivi-frise li > div { grid-column: 1 / -1; }
+    .smarte-v5 .suivi-progression li { font-size: 10px; }
+  }
 }

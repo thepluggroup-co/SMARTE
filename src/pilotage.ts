@@ -395,6 +395,8 @@ export function enregistrerPilotage(app: FastifyInstance, pool: pg.Pool, outils:
         if (!["prepare", "expedie", "en_transit", "arrive", "echec"].includes(c.statut)) throw new ErreurApi(409, "etape_impossible");
         await ctx.client.query("update colis set tournee_id = $2, statut = 'en_livraison' where id = $1", [c.id, x.id]);
         await etape(ctx, c.id, "en_livraison", `Tournée de ${b.livreur}`);
+        // Comme une étape saisie à la main : le client reçoit son code et la commande en ligne passe « expédiée ».
+        await publierEvenement(ctx.client, "colis.etape", { id: c.id, statut: "en_livraison" });
       }
       return x;
     });
