@@ -30,9 +30,11 @@ export async function peuplerDonneesFictives(api: Appel, appelPublic: Appel, { o
     const inscription = await api("POST", `/sessions/${session.id}/inscriptions`, { tiersId: apprenant.id });
     await api("POST", `/inscriptions/${inscription.id}/paiements`, { montant: 25000, moyen: "especes" });
   }
-  const cours = await api("POST", "/cours", { entiteId: gta, titre: "Premiers pas en e-commerce" });
+  const cours = await api("POST", "/cours", { entiteId: gta, titre: "Premiers pas en e-commerce",
+    description: "Préparer un premier catalogue en ligne et organiser le suivi des produits à vendre." });
   await api("POST", `/cours/${cours.id}/lecons`, { titre: "Préparer son catalogue", contenu: "Lister ses produits, leurs prix et les quantités disponibles." });
   await api("PATCH", `/cours/${cours.id}`, { publie: true });
+  await api("PUT", `/cours/${cours.id}/boutique`, { enBoutique: true, prix: 65000 });
 
   await api("PATCH", `/entites/${glomari}/identite`, { raisonSociale: "GLOMARI Démonstration", niu: "DEMO3100" });
   for (const [type, nom] of [["especes", "Caisse Démo"], ["orange_money", "Orange Démo"], ["mtn_momo", "MTN Démo"]] as const) {

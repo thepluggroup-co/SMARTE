@@ -33,5 +33,8 @@ describe("données fictives de la démonstration et du serveur d'essai", () => {
     expect(await sql("select count(*)::int as n from commandes_web")).toEqual({ n: 1 });
     expect(await sql("select count(*)::int as n from campagnes_arrivage")).toEqual({ n: 1 });
     expect(await sql("select count(*)::int as n from documents_vente where type = 'facture'")).toEqual({ n: 1 });
+    // La vitrine GTA montre le cours : publié et proposé en boutique.
+    const vitrine = await requete("GET", `/boutique/${o.organisationId}?branche=GTA`);
+    expect(vitrine).toEqual([expect.objectContaining({ titre: "Premiers pas en e-commerce", prix: 65000 })]);
   });
 });
