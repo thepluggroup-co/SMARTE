@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from "fastify";
 import pg from "pg";
-import { dansOrganisation, publierEvenement, type Client } from "./base.js";
+import { dansOrganisation, publierEvenement, reactionsEvenements, type Client } from "./base.js";
 import { leverReservations } from "./canalenligne.js";
 import { creerBrouillon, emettre } from "./facturation.js";
 import { prochainNumero } from "./formations.js";
@@ -76,6 +76,13 @@ const REMISE: Record<string, string> = { domicile: "livraison", agence_voyage: "
 const MOTIFS: Record<string, string> = { expiree: "commande expirée", annulee: "commande annulée", deja_payee: "commande déjà payée" };
 const paramId = { type: "object", required: ["id"], properties: { id: { type: "string", format: "uuid" } } } as const;
 const jourDouala = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+const EN_ROUTE = ["expedie", "en_transit", "arrive", "en_livraison"];
+
+/** Posée à l'enregistrement des routes (elle a besoin des outils de droits), appelée à chaque étape d'un colis. */
+let suivreColis: ((c: Client, type: string, charge: Record<string, unknown>) => Promise<void>) | undefined;
+reactionsEvenements.push(async (c, type, charge) => {
+  if ((type === "colis.etape" || type === "colis.livre") && suivreColis) await suivreColis(c, type, charge);
+});
 
 type Issue = "traite" | "deja_traite" | "montant_different" | "inconnu" | "echec";
 
@@ -86,11 +93,8 @@ export function enregistrerPaiementEnLigne(
   const { protege, exigerSurEntite } = outils;
   const introuvable = (e: { code?: string }) => { if (e.code === "22P02") throw new ErreurApi(404, "introuvable"); throw e; };
 
-  /**
-   * Lève la réservation, facture au franc près sur la branche (le stock sort du lieu), règle, crée le colis.
-   * Solde d'une précommande : la réservation est celle de l'inscription, et l'acompte déjà encaissé s'impute sur la facture.
-   */
-  const terminerVente = async (ctx: Contexte, w: Record<string, any>, referenceOperateur: string, moyen: string) => {
+  /** Lève la réservation et facture au franc près sur la branche : le stock sort du lieu. */
+  const facturerCommande = async (ctx: Contexte, w: Record<string, any>) => {
     const c = ctx.client;
     if (w.inscription_id) {
       const { rows: [i] } = await c.query("select statut from inscriptions_precommande where id = $1 for update", [w.inscription_id]);
@@ -112,8 +116,18 @@ export function enregistrerPaiementEnLigne(
       modeRemise: REMISE[w.mode_livraison], adresseLivraison: adresse, fraisLivraison: Number(w.frais_livraison), tauxFrais: 0,
     }, lignes.map((l) => ({ produitId: l.produit_id, quantite: l.quantite, prixUnitaire: Number(l.prix_unitaire_ht), tauxTaxe: l.taux, brutHt: Number(l.total_ht) })));
     const facture = await emettre(ctx, exigerSurEntite, factureId, w.lieu_id);
-    // Le client a payé le total de la commande : la facture doit lui être égale au franc près.
+    // Le client paie le total de la commande : la facture doit lui être égale au franc près.
     if (Number(facture.total_ttc) !== Number(w.total_ttc)) throw new ErreurApi(409, "montant_facture_different", { facture: facture.total_ttc, commande: w.total_ttc });
+    return { facture, factureId, adresse };
+  };
+
+  /**
+   * Facture la commande, règle, crée le colis.
+   * Solde d'une précommande : la réservation est celle de l'inscription, et l'acompte déjà encaissé s'impute sur la facture.
+   */
+  const terminerVente = async (ctx: Contexte, w: Record<string, any>, referenceOperateur: string, moyen: string) => {
+    const c = ctx.client;
+    const { facture, factureId, adresse } = await facturerCommande(ctx, w);
     const serie = `REG-${new Date(Date.now() + 3600000).getUTCFullYear()}`;
     const acompte = Number(w.acompte ?? 0);
     if (acompte > 0) {
@@ -139,6 +153,53 @@ export function enregistrerPaiementEnLigne(
     await publierEvenement(c, "commande_web.facturee", { id: w.id, reference: w.reference, facture: facture.numero });
     if (w.inscription_id) await solderInscription(c, w.inscription_id, facture.numero);
     return facture;
+  };
+
+  /**
+   * Payée à la livraison : le colis remis contre le code du client, la vente se termine seule, au nom du responsable de la boutique.
+   * La facture est portée par le colis : à la remise de la tournée, l'argent encaissé la règle (circuit des tournées).
+   */
+  const facturerLivraison = async (ctx: Contexte, w: Record<string, any>) => {
+    const { facture, factureId } = await facturerCommande(ctx, w);
+    await ctx.client.query("update colis set document_id = $2 where id = $1", [w.colis_id, factureId]);
+    await ctx.client.query("update commandes_web set statut = 'livree', facture_id = $2 where id = $1", [w.id, factureId]);
+    await ctx.client.query("select journal_evenement('canal.vente_livraison', $1)", [JSON.stringify({ commande: w.id, facture: factureId, responsable: ctx.utilisateurId })]);
+    await publierEvenement(ctx.client, "commande_web.livree", { id: w.id, reference: w.reference, facture: facture.numero });
+    return facture;
+  };
+
+  // La commande suit son colis. Si la facture de livraison échoue, la livraison reste acquise : une tâche part au responsable.
+  suivreColis = async (c, type, charge) => {
+    const { rows: [w] } = await c.query(
+      `select w.*, k.responsable_id, org_courante() as org, nullif(current_setting('app.utilisateur_id', true), '')::uuid as acteur
+       from commandes_web w join config_canal k on k.entite_id = w.entite_id where w.colis_id = $1 for update of w`, [charge.id],
+    );
+    if (!w) return;
+    if (type === "colis.etape" && EN_ROUTE.includes(String(charge.statut)) && (w.statut === "facturee" || w.statut === "reservee")) {
+      await c.query("update commandes_web set statut = 'expediee' where id = $1", [w.id]);
+      await publierEvenement(c, "commande_web.expediee", { id: w.id, reference: w.reference });
+    }
+    if (type !== "colis.livre") return;
+    if (w.facture_id) {
+      if (w.statut === "facturee" || w.statut === "expediee") {
+        await c.query("update commandes_web set statut = 'livree' where id = $1", [w.id]);
+        await publierEvenement(c, "commande_web.livree", { id: w.id, reference: w.reference });
+      }
+      return;
+    }
+    if (w.moyen_paiement !== "a_la_livraison" || !["reservee", "expediee"].includes(w.statut)) return;
+    await c.query("savepoint livraison");
+    try {
+      if (!w.responsable_id) throw new ErreurApi(409, "responsable_boutique_absent");
+      await facturerLivraison({ client: c, utilisateurId: w.responsable_id, organisationId: w.org }, w);
+      await c.query("release savepoint livraison");
+    } catch (e) {
+      await c.query("rollback to savepoint livraison");
+      await c.query("update commandes_web set statut = 'expediee' where id = $1", [w.id]);
+      const cause = e instanceof ErreurApi ? e.code : "erreur_interne";
+      await confierAuxTitulaires(c, w.org, w.entite_id, "facturation.administrer", w.responsable_id ?? w.acteur,
+        `Terminer la vente de la commande livrée ${w.reference} : ${cause}`, w.tiers_id);
+    }
   };
 
   /** L'argent est réellement chez l'opérateur : il est encaissé, puis remboursé à la main par le trésorier. */
@@ -348,14 +409,29 @@ export function enregistrerPaiementEnLigne(
         throw new ErreurApi(409, "remise_impossible");
       }
       if (req.body.montant !== w.total_ttc) throw new ErreurApi(409, "montant_different", { attendu: w.total_ttc });
-      if (w.statut === "facturee" && w.facture_id) {
+      if ((w.statut === "facturee" || w.statut === "livree") && w.facture_id) {
         const { rows: [f] } = await ctx.client.query("select numero from documents_vente where id = $1", [w.facture_id]);
-        return { statut: w.statut, facture: f.numero };
+        return { statut: "livree", facture: f.numero };
       }
       if (w.statut !== "reservee" || !w.en_cours) throw new ErreurApi(409, "remise_impossible");
       const facture = await terminerVente(ctx, w, "RETRAIT-" + w.reference, "especes");
-      await ctx.client.query("update commandes_web set traite_par = $2, traite_le = now() where id = $1", [w.id, ctx.utilisateurId]);
-      return { statut: "facturee", facture: facture.numero };
+      // Encaissée et remise au comptoir : la commande est livrée.
+      await ctx.client.query("update commandes_web set statut = 'livree', traite_par = $2, traite_le = now() where id = $1", [w.id, ctx.utilisateurId]);
+      await publierEvenement(ctx.client, "commande_web.livree", { id: w.id, reference: w.reference, facture: facture.numero });
+      return { statut: "livree", facture: facture.numero };
+    }),
+  );
+
+  /** Payée en ligne et retirée au magasin : le vendeur remet la commande, elle est livrée. */
+  app.post<{ Params: { id: string } }>("/commandes-web/:id/retrait", { schema: { params: paramId } }, async (req) =>
+    protege(req, async (ctx) => {
+      const { rows: [w] } = await ctx.client.query("select * from commandes_web where id = $1 for update", [req.params.id]);
+      if (!w) throw new ErreurApi(404, "introuvable");
+      await exigerSurEntite(ctx, "facturation.gerer", w.entite_id);
+      if (w.mode_livraison !== "retrait_magasin" || w.statut !== "facturee" || w.colis_id) throw new ErreurApi(409, "retrait_impossible");
+      await ctx.client.query("update commandes_web set statut = 'livree', traite_par = $2, traite_le = now() where id = $1", [w.id, ctx.utilisateurId]);
+      await publierEvenement(ctx.client, "commande_web.livree", { id: w.id, reference: w.reference });
+      return { statut: "livree" };
     }),
   );
 
@@ -367,6 +443,16 @@ export function enregistrerPaiementEnLigne(
       );
       if (!w) throw new ErreurApi(404, "introuvable");
       await exigerSurEntite(ctx, "facturation.gerer", w.entite_id);
+      if (w.moyen_paiement === "a_la_livraison" && w.colis_id && !w.facture_id) {
+        const { rows: [k] } = await ctx.client.query(
+          "select k.statut, t.remise_le from colis k left join tournees t on t.id = k.tournee_id where k.id = $1", [w.colis_id],
+        );
+        if (w.statut !== "expediee" || k.statut !== "livre" || !w.responsable_id) throw new ErreurApi(409, "vente_deja_terminee");
+        // L'argent de la tournée est déjà entré sans facture : le règlement se fait alors à la main en facturation.
+        if (k.remise_le) throw new ErreurApi(409, "remise_deja_faite");
+        const facture = await facturerLivraison({ client: ctx.client, utilisateurId: w.responsable_id, organisationId: ctx.organisationId }, w);
+        return { statut: "livree", facture: facture.numero };
+      }
       const { rows: [p] } = await ctx.client.query(
         "select reference_prestataire, moyen from paiements_en_ligne where commande_id = $1 and statut = 'reussi' order by traite_le limit 1", [w.id],
       );

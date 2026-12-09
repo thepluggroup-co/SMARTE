@@ -343,6 +343,7 @@ const MESSAGES = {
   commande_non_modifiable: "Cette commande est déjà traitée.",
   confirmation_impossible: "Seule une commande payée à la livraison se confirme ici ; les autres attendent le paiement en ligne.",
   remise_impossible: "Seule une commande de la boutique GLOMARI encore réservée, en retrait au magasin et payée au retrait, se remet ici.",
+  retrait_impossible: "Seule une commande payée en ligne, à retirer au magasin et pas encore remise, se remet ici.",
   montant_different: "Le montant encaissé doit être égal au total de la commande.",
   prix_modifie: "Le prix a changé depuis le panier : vérifiez le nouveau total.",
   reference_glomari_en_conflit: "Cette référence de la boutique GLOMARI a déjà servi pour une autre commande.",

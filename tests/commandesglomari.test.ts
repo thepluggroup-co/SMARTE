@@ -91,7 +91,8 @@ describe("Transmission des commandes GLOMARI", () => {
     expect(remises[1]!.corps).toEqual(remises[0]!.corps);
     expect(await b.dispo(produitId)).toBe(1);
     expect((await b.sql("select * from mouvements_stock where produit_id = $1 and type = 'vente'", [produitId])).rowCount).toBe(1);
-    expect((await suivre(env, b.org, recu)).corps.statut).toBe("facturee");
+    // Encaissée et remise au comptoir : la commande est livrée.
+    expect((await suivre(env, b.org, recu)).corps.statut).toBe("livree");
   });
 
   it("enregistre depuis la vitrine, garde le même suivi sur rejeu et permet d’encaisser au retrait", async () => {
@@ -117,7 +118,7 @@ describe("Transmission des commandes GLOMARI", () => {
     expect((await b.api("GET", `/commandes-web/${commande.id}`)).corps.depuis_vitrine).toBe(true);
     expect((await b.api("POST", `/commandes-web/${commande.id}/confirmer`)).corps.erreur).toBe("remise_en_magasin_requise");
     expect((await b.api("POST", `/commandes-web/${commande.id}/remettre`, { montant: 1200 })).statut).toBe(200);
-    expect((await suivre(env, b.org, recu)).corps.statut).toBe("facturee");
+    expect((await suivre(env, b.org, recu)).corps.statut).toBe("livree");
     expect((await envoyer({ ...retrait, nomClient: "Autre client" })).json().erreur).toBe("reference_glomari_en_conflit");
   });
 });

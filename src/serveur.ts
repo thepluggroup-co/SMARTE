@@ -56,6 +56,7 @@ import { enregistrerMall } from "./mall.js";
 import { CANAL_GLOMARI, enregistrerCanalEnLigne, expirerCommandesWeb } from "./canalenligne.js";
 import { enregistrerPaiementEnLigne, type PrestatairePaiement } from "./paiementenligne.js";
 import { enregistrerPrecommandes, expirerPrecommandes } from "./precommandes.js";
+import { enregistrerSuiviCommandes } from "./suivicommandes.js";
 import { enregistrerAcomptes } from "./acomptes.js";
 import { enregistrerDepotVente } from "./depotvente.js";
 import { enregistrerCouverture } from "./couverture.js";
@@ -925,6 +926,7 @@ export async function creerServeur(pool: pg.Pool, options: OptionsServeur): Prom
     prestataires: options.prestatairesPaiement ?? [], urlPublique: options.urlPublique, paiementsParMinute: options.debitCanal?.paiements ?? 10,
   });
   enregistrerPrecommandes(app, pool, { protege, exigerSurEntite, exiger }, taches, { commandesParMinute: options.debitCanal?.commandes ?? 20 });
+  enregistrerSuiviCommandes(app, { protege, exigerSurEntite, exiger });
   enregistrerAcomptes(app, { protege, exigerSurEntite, exiger });
   enregistrerDepotVente(app, { protege, exigerSurEntite, exiger });
   enregistrerCouverture(app, pool, { protege, exigerSurEntite, exiger }, taches);

@@ -11,6 +11,7 @@ import { creerColis } from "./pilotage.js";
 import { chiffrer, dechiffrer, hacherJeton, normaliserTelephone } from "./securite.js";
 import { ErreurApi, type Contexte, type Outils, type TachePlanifiee } from "./serveur.js";
 import { quantiteDisponible } from "./stocks.js";
+import { ETAPES_COMMANDE, etapeCommande } from "./suivicommandes.js";
 
 /**
  * Canal en ligne de GLOMARI : routes publiques appelées par la Marketplace (/marketplace/:org/...),
@@ -680,9 +681,9 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
     }),
   );
 
-  app.get<{ Querystring: { statut?: string; lieu?: string; aPreparer?: boolean; reference?: string } }>("/commandes-web", {
+  app.get<{ Querystring: { statut?: string; etape?: string; lieu?: string; aPreparer?: boolean; reference?: string } }>("/commandes-web", {
     schema: { querystring: { type: "object", properties: {
-      statut: { type: "string", enum: STATUTS }, lieu: uuid, aPreparer: { type: "boolean" },
+      statut: { type: "string", enum: STATUTS }, etape: { type: "string", enum: [...ETAPES_COMMANDE] }, lieu: uuid, aPreparer: { type: "boolean" },
       reference: { type: "string", minLength: 1, maxLength: 36 },
     } } },
   }, async (req) =>
@@ -692,17 +693,19 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       const branches = (await entitesAccessibles(ctx.client, ctx.utilisateurId, "facturation.voir")).map((e) => e.id);
       return (await ctx.client.query(
         `select w.id, w.reference, w.reference_glomari, w.statut, coalesce(l.nom_public, e.nom) as lieu, w.nom_client, w.telephone, w.mode_livraison, w.moyen_paiement,
-           w.total_ttc, w.expire_le, w.colis_id, w.cree_le
+           w.total_ttc, w.expire_le, w.colis_id, w.cree_le, x.statut as colis_statut, ${etapeCommande("x")} as etape
          from commandes_web w
          left join entites e on e.id = w.lieu_id
          left join config_canal k on k.entite_id = w.entite_id
          left join lieux_canal l on l.config_id = k.id and l.entite_id = w.lieu_id
+         left join colis x on x.id = w.colis_id
          where w.entite_id = any($1::uuid[]) and ($2::text is null or w.statut = $2)
            and ($3::uuid is null or w.lieu_id = $3)
            and (not $4::boolean or (w.statut = 'reservee' and w.colis_id is null))
            and ($5::text is null or w.reference = $5 or w.reference_glomari::text = lower($5))
+           and ($6::text is null or ${etapeCommande("x")} = $6)
          order by (w.statut = 'reservee' and w.colis_id is null) desc, w.cree_le desc limit 300`,
-        [branches, req.query.statut ?? null, req.query.lieu ?? null, req.query.aPreparer ?? false, req.query.reference ?? null],
+        [branches, req.query.statut ?? null, req.query.lieu ?? null, req.query.aPreparer ?? false, req.query.reference ?? null, req.query.etape ?? null],
       )).rows;
     }),
   );
@@ -778,12 +781,14 @@ export function enregistrerCanalEnLigne(app: FastifyInstance, pool: pg.Pool, out
       const motif = req.body.motif.trim();
       if (motif.length < 3) throw new ErreurApi(400, "donnees_invalides");
       const { rows: [w] } = await ctx.client.query(
-        "select w.id, w.entite_id, w.reference, w.statut, w.colis_id, k.statut as colis_statut from commandes_web w left join colis k on k.id = w.colis_id where w.id = $1 for update of w",
+        "select w.id, w.entite_id, w.reference, w.statut, w.colis_id, w.facture_id, k.statut as colis_statut from commandes_web w left join colis k on k.id = w.colis_id where w.id = $1 for update of w",
         [req.params.id],
       );
       if (!w) throw new ErreurApi(404, "introuvable");
       await exigerSurEntite(ctx, "facturation.gerer", w.entite_id);
-      if (w.statut !== "reservee" || (w.colis_id && !COLIS_ANNULABLE.includes(w.colis_statut))) throw new ErreurApi(409, "commande_non_modifiable");
+      // Payée à la livraison, partie avec son colis : elle s'annule encore si le colis revient, tant qu'aucune facture n'est émise.
+      const ouverte = w.statut === "reservee" || (w.statut === "expediee" && !w.facture_id);
+      if (!ouverte || (w.colis_id && !COLIS_ANNULABLE.includes(w.colis_statut))) throw new ErreurApi(409, "commande_non_modifiable");
       await leverReservations(ctx.client, w.id);
       await ctx.client.query("update commandes_web set statut = 'annulee', motif = $2, traite_par = $3, traite_le = now() where id = $1", [w.id, motif, ctx.utilisateurId]);
       await publierEvenement(ctx.client, "commande_web.annulee", { id: w.id, reference: w.reference, motif });
