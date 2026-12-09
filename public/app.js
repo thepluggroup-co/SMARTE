@@ -488,7 +488,7 @@ function lireContexteNavigation(moi) {
     if (contexte.filtres?.[espace]) filtresParEspace.set(espace, contexte.filtres[espace]);
   }
   contexteSessions = contexte.sessions || {};
-  filtresCommandesWeb = contexte.commandes || { statut: "", lieu: "" };
+  filtresCommandesWeb = contexte.commandes || { etape: "", lieu: "" };
   contexteTicketsParEspace.clear();
   for (const [espace] of ESPACES) {
     if (contexte.tickets?.[espace]) contexteTicketsParEspace.set(espace, contexte.tickets[espace]);
@@ -709,7 +709,7 @@ function sortir() {
   contexteTicketsParEspace.clear();
   permissionsParEspace = undefined;
   contexteSessions = {};
-  filtresCommandesWeb = { statut: "", lieu: "" };
+  filtresCommandesWeb = { etape: "", lieu: "" };
   focusNavigation = false;
   delete document.documentElement.dataset.espace;
   document.body.classList.remove("v5-rail", "v5-mobile-open");

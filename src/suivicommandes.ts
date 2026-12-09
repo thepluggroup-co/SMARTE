@@ -85,6 +85,7 @@ async function etapesCommande(c: Client, w: Record<string, any>): Promise<Etape[
     k?.remise_le ? etape(k.remise_le, "Finances", "Argent de la tournée remis en caisse", k.livreur ? `par ${k.livreur}` : null) : null,
     ...envois.map((m) => etape(m.envoye_le, "Messages", `${m.canal === "whatsapp" ? "WhatsApp" : "SMS"} envoyé au client`, MESSAGES[m.type] ?? m.type)),
     ...avis.map((a) => etape(a.cree_le, "Avis", `Avis reçu : ${a.note}/5`, a.nom)),
+    w.statut === "livree" && !w.colis_id ? etape(w.traite_le, "Ventes", "Commande remise au client au magasin") : null,
     w.statut === "annulee" ? etape(w.traite_le, "Ventes", "Commande annulée, stock remis en vente", w.motif) : null,
     w.statut === "expiree" ? etape(w.traite_le ?? w.expire_le, "Ventes", "Réservation expirée, stock remis en vente") : null,
   ]);

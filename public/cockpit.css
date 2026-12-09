@@ -465,6 +465,36 @@
 @keyframes v5-shine { 0%, 65% { background-position: 180% 0; } 100% { background-position: -100% 0; } }
 @keyframes v5-draw { to { stroke-dashoffset: 0; } }
 
+/* Tableau de bord en Z : en-tête (titre à gauche, période et action principale à droite), chiffres,
+   puis « À traiter maintenant » à gauche et la tendance à droite, puis le détail. */
+@media screen {
+  .v5-tdb-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 4px 0 18px; }
+  .v5-tdb-titre { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .v5-tdb-titre small { display: block; color: var(--v5-eyebrow); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+  .smarte-v5 .v5-dashboard .v5-tdb-titre h1 { font-size: clamp(1.4rem, 2.4vw, 2rem); line-height: 1.1; }
+  .v5-tdb-entete .v5-logo-stage { flex: none; width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 6px 18px #0005; animation: none; }
+  :root[data-espace="formation"] .v5-tdb-entete .v5-logo-stage { padding: 6px; box-shadow: 0 6px 18px #0005; }
+  .v5-tdb-entete .v5-logo-stage::after { animation: none; }
+  .v5-tdb-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+  .smarte-v5 .v5-dashboard button.v5-principale { padding: 11px 18px; border-color: var(--v5-a-plein); background: var(--v5-a-plein); color: var(--v5-a-texte); font-weight: 700; }
+  .smarte-v5 .v5-dashboard button.v5-principale:hover { background: var(--v5-a-plein); filter: brightness(1.08); }
+  .v5-charts.v5-charts-z { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); }
+  .v5-colonne { display: grid; gap: 15px; align-content: start; }
+  .v5-a-traiter ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
+  .v5-a-traiter li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #9384ad26; }
+  .v5-a-traiter li:last-child { border-bottom: 0; }
+  .v5-a-traiter .v5-compte { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--v5-a) 22%, transparent); color: var(--v5-a); font-size: 15px; }
+  .v5-a-traiter li small { display: block; opacity: .7; font-size: 11px; }
+  .smarte-v5 .v5-a-traiter button.v5-button { padding: 7px 10px; white-space: nowrap; border-color: color-mix(in srgb, var(--v5-a) 70%, transparent); color: var(--v5-a); }
+  .smarte-v5 .v5-a-traiter button.v5-button:is(:hover, :focus-visible) { background: var(--v5-a-plein); border-color: var(--v5-a-plein); color: var(--v5-a-texte); }
+  .v5-dashboard .v5-a-traiter p.v5-a-jour { margin-top: 14px; opacity: .8; }
+  .v5-compact .v5-tdb-entete { margin-bottom: 10px; }
+  @media (max-width: 900px) {
+    .v5-charts.v5-charts-z { grid-template-columns: minmax(0, 1fr); }
+    .v5-tdb-outils { margin-left: 0; }
+  }
+}
+
 @media print {
   .v5-workspace > main { max-width: none; }
   .v5-workspace > main:has(.v5-dashboard) { padding: 0; color: #000; }

@@ -118,10 +118,13 @@ function courbeTdb(points, series, gran) {
 let minuterieTdb;
 let requeteTdb = 0;
 
-function tableauHeroV5(marque, logo, rapport) {
-  return h("section", { class: "v5-hero v5-enter" },
-    h("div", {}, h("h1", {}, rapport ? libelleModuleV5("Rapports") : ["Tableau de bord", ` ${marque.nom}`]), h("p", {}, marque.activite)),
-    h("div", { class: "v5-orb" }, h("div", { class: "v5-logo-stage" }, h("img", { src: logo, alt: "Logo " + marque.nom }))));
+/** Lecture en Z : la marque et le titre en haut à gauche, la période et l'action principale en haut à droite. */
+function enteteTableauV5(marque, logo, rapport, outils) {
+  return h("section", { class: "v5-tdb-entete v5-enter" },
+    h("div", { class: "v5-tdb-titre" },
+      h("div", { class: "v5-logo-stage" }, h("img", { src: logo, alt: "Logo " + marque.nom })),
+      h("div", {}, h("small", {}, marque.activite.toLocaleUpperCase("fr")), h("h1", {}, rapport ? libelleModuleV5("Rapports") : `Tableau de bord ${marque.nom}`))),
+    h("div", { class: "v5-tdb-outils pas-imprimer" }, outils));
 }
 
 function indicateursV5(t, formation) {
@@ -153,19 +156,32 @@ function tuilesV5(indicateurs, periode) {
   return [h("div", { class: "v5-grid v5-enter" }, tuiles), detail];
 }
 
-function analyseV5(t, formation, appeler, secondaire) {
+/** Marge de gestion de la période (bénéfice sur ventes, ou solde brut sur entrées pour la formation), pas un résultat comptable. */
+function margeV5(t, formation) {
   const base = formation ? t.finances?.entrees : t.ventes?.total;
   const benefice = formation ? t.finances?.benefice : t.resume?.benefice;
-  const marge = benefice !== undefined && Number(base) > 0
-    ? `${(100 * benefice / Number(base)).toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %` : "—";
-  return h("div", { class: "v5-insights" },
-    h("section", { class: "v5-card" }, h("span", { class: "v5-eyebrow" }, "ANALYSE · RÈGLE LOCALE"), h("h3", {}, marge),
-      h("p", {}, formation ? "Solde brut / entrées · indicateur de gestion." : "Bénéfice / ventes · indicateur de gestion.")),
-    appeler ? h("section", { class: "v5-card" }, h("span", { class: "v5-eyebrow" }, "POINT DE VIGILANCE"),
-      h("h3", {}, formation ? "Suivi des présences" : "Suivi des commandes"),
-      h("p", {}, formation ? "Vérifier les présences des sessions du jour." : "Vérifier les opérations en attente.")) : null,
-    secondaire ? h("section", { class: "v5-card" }, h("span", { class: "v5-eyebrow" }, "ACTION RAPIDE"), h("h3", {}, libelleModuleV5(secondaire)),
-      boutonV5("Consulter →", () => ouvrirModuleV5(secondaire))) : null);
+  return benefice !== undefined && Number(base) > 0
+    ? `${(100 * benefice / Number(base)).toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %` : null;
+}
+
+/** Ce qui attend quelqu'un, calculé par le serveur dans chaque module ; chaque ligne mène à l'écran où le faire. */
+function aTraiterV5(liste, formation, modules) {
+  const commandes = (etape) => () => ouvrirDestination("Commandes en ligne", () => ecranCommandesEnLigne(null, etape, ""));
+  const ouvrir = {
+    confirmer: commandes("a_traiter"), terminer: commandes("a_traiter"), retrait: commandes("a_traiter"),
+    rembourser: () => ouvrirDestination("Commandes en ligne", () => ecranPaiementsEnLigne()),
+  };
+  const lignes = formation
+    ? (modules.has("Appel") ? [{ code: "appel", libelle: "Présences à saisir pour les sessions du jour", module: "Appel" }] : [])
+    : liste.filter((x) => modules.has(x.module));
+  return h("section", { class: "v5-card v5-a-traiter" },
+    h("div", { class: "v5-line" }, h("h3", {}, "À traiter maintenant"),
+      lignes.length && !formation ? h("small", {}, `${lignes.reduce((s, x) => s + x.nombre, 0)} en attente`) : null),
+    lignes.length ? h("ul", {}, lignes.map((x) => h("li", {},
+      h("b", { class: "v5-compte", "aria-hidden": x.nombre ? null : "true" }, x.nombre ? String(x.nombre) : "•"),
+      h("span", {}, x.libelle, h("small", {}, libelleModuleV5(x.module))),
+      boutonV5("Ouvrir →", ouvrir[x.code] || (() => ouvrirModuleV5(x.module)), { "aria-label": `Ouvrir : ${x.libelle}` }))))
+      : h("p", { class: "v5-a-jour" }, "Rien n'attend : tout est à jour."));
 }
 
 function periodeV5(reglage, bornes) {
@@ -186,7 +202,7 @@ function periodeV5(reglage, bornes) {
     formulaire(async (x) => ecranTableauDeBord({ code: "perso", du: x.du, au: x.au }), [h("div", { class: "grille" },
       champ("Du", { name: "du", type: "date", value: bornes.du, required: true }),
       champ("Au", { name: "au", type: "date", value: bornes.au, max: aujourdhui(), required: true }))], "Afficher cette période"));
-  return [h("div", { class: "v5-line v5-overview" }, h("h3", {}, "Vue d'ensemble"), periode), personnalisee];
+  return { periode, personnalisee };
 }
 
 function classementV5(lignes, valeur, titre, detail) {
@@ -221,9 +237,11 @@ function operationsV5(v, f) {
   const operations = [
     ...(v?.dernieres || []).map((x) => ({ ref: x.ref, operation: SOURCES_TDB[x.source], montant: x.montant, date: x.quand,
       detail: [x.client, x.employe].filter(Boolean).join(" · ") })),
-    ...(f?.operations || []).map((x) => ({ ref: x.portefeuille, operation: x.libelle, montant: x.montant, date: x.cree_le,
+    ...(f?.operations || []).map((x) => ({ mouvement: true, ref: x.portefeuille, operation: x.libelle, montant: x.montant, date: x.cree_le,
       detail: x.annulation ? "Annulation" : x.sens === "sortie" ? "Sortie" : "Entrée" })),
-  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+    .filter((x) => !x.mouvement || !(v?.dernieres || []).some((y) => y.ref && x.operation?.includes(y.ref)))
+    .slice(0, 6);
   return h("section", { class: "v5-card" }, h("h3", {}, "Dernières opérations"),
     operations.length ? h("div", { class: "defilant", tabindex: 0, "aria-label": "Tableau des dernières opérations" }, h("table", {},
       h("thead", {}, h("tr", {}, ["Référence", "Opération", "Montant"].map((n) => h("th", { scope: "col" }, n)))),
@@ -250,8 +268,10 @@ function activiteV5(t, formation, raccourcis) {
 function detailsTableauV5(t, formation) {
   const { ventes: v, finances: f, formation: fo, creances, stocks } = t;
   if (!v && !f && !fo && !creances && !stocks) return null;
+  const marge = margeV5(t, formation);
   return h("details", { class: "v5-card v5-more" }, h("summary", {}, "Indicateurs complémentaires"),
     h("div", { class: "v5-activity" },
+      marge ? h("p", {}, `Marge de gestion : ${marge} (${formation ? "solde brut sur entrées" : "bénéfice sur ventes"}, pas un résultat comptable)`) : null,
       f ? h("p", {}, `Trésorerie disponible : ${fcfa(f.tresorerie)}`) : null,
       f && !formation ? h("p", {}, `Entrées dans les portefeuilles : ${fcfa(f.entrees)}`) : null,
       creances ? h("p", {}, `${fcfa(creances.montant)} à encaisser sur ${creances.factures} facture(s)`) : null,
@@ -278,17 +298,20 @@ async function ecranTableauDeBord(choix) {
   const bornes = reglage.code === "perso" ? { du: reglage.du, au: reglage.au } : bornesPeriode(reglage.code);
   const depart = navigation;
   const requete = ++requeteTdb;
-  const t = await api("GET", `/tableau-de-bord/branche?${new URLSearchParams({ espace, ...bornes })}`);
+  const [t, aTraiter] = await Promise.all([
+    api("GET", `/tableau-de-bord/branche?${new URLSearchParams({ espace, ...bornes })}`),
+    formation ? [] : api("GET", "/a-traiter").catch(() => []),
+  ]);
   if (requete !== requeteTdb) return;
   const logo = await logoEspace(true);
   if (depart !== navigation || espace !== espaceCourant() || requete !== requeteTdb) return;
   ecrireLocal(localStorage, clePeriode, reglage);
   const periode = reglage.code === "perso" ? `du ${dateFr(bornes.du)} au ${dateFr(bornes.au)}` : PERIODES_TDB.find(([code]) => code === reglage.code)[1].toLowerCase();
   const modules = new Set(groupesVisiblesV5().flatMap(([, entrees]) => entrees.map(([nom]) => nom)));
-  const examiner = formation ? "Appel" : "Commandes en ligne";
-  const secondaire = formation ? "Inscriptions" : "Stocks";
-  const commandes = () => ecranCommandesEnLigne(null, "a_preparer", "");
-  const action = formation ? () => ouvrirModuleV5(examiner) : () => ouvrirDestination(examiner, commandes);
+  const commandes = () => ecranCommandesEnLigne(null, "a_traiter", "");
+  // L'action principale, en haut à droite : le geste le plus fréquent de l'espace.
+  const principale = (formation ? [["Appel", "Faire l'appel"], ["Formations", "Sessions de formation"]] : [["Caisse", "Nouvelle vente"], ["Commandes en ligne", "Commandes en ligne"]])
+    .find(([nom]) => modules.has(nom));
   const raccourcis = (formation
     ? [["Sessions du jour"], ["Appel"], ["Inscriptions"], ["Cours en ligne"]]
     : [["Commandes en ligne", commandes], ["Stocks", () => ecranStocks(null, { etat: "alerte" })], ["Caisse"]])
@@ -304,24 +327,22 @@ async function ecranTableauDeBord(choix) {
   const complement = detailsTableauV5(t, formation);
   if (rapport && complement) complement.open = true;
   const logoAffiche = logosLocauxV5.get(espace) || logo;
+  const { periode: choixPeriode, personnalisee } = periodeV5(reglage, bornes);
+  const action = principale ? h("button", { type: "button", class: "v5-button v5-principale", onclick: () => principale[0] === "Commandes en ligne" ? ouvrirDestination(principale[0], commandes) : ouvrirModuleV5(principale[0]) }, principale[1]) : null;
+  const colonne = classement || activite ? h("div", { class: "v5-colonne" }, classement, activite) : null;
   const contenu = h("div", { class: "v5-dashboard-contenu" },
-    analyseV5(t, formation, modules.has(examiner), modules.has(secondaire) && secondaire),
-    modules.has(examiner) ? h("div", { class: "v5-priority pas-imprimer" }, h("div", {}, h("small", {}, "À TRAITER"),
-      h("p", {}, formation ? "Présences à saisir · sessions du jour" : "Commandes à préparer · contrôle du stock")),
-    boutonV5("Examiner →", action)) : null,
-    periodeV5(reglage, bornes),
+    enteteTableauV5(marque, logoAffiche, rapport, [choixPeriode, action]),
+    personnalisee,
     indicateurs.length ? tuilesV5(indicateurs, periode) : null,
-    flux || classement ? h("div", { class: "v5-charts v5-enter" }, flux, classement) : null,
-    operations || activite ? h("div", { class: "v5-charts v5-enter" }, operations, activite) : null,
+    h("div", { class: "v5-charts v5-charts-z v5-enter" }, aTraiterV5(aTraiter, formation, modules), flux),
+    operations || colonne ? h("div", { class: "v5-charts v5-enter" }, operations, colonne) : null,
     complement);
   const precedent = racine.querySelector(".v5-dashboard-contenu");
   if (precedent && !focusNavigation) {
     const actif = precedent.contains(document.activeElement);
-    const image = racine.querySelector(".v5-logo-stage img");
-    if (image && image.getAttribute("src") !== logoAffiche) image.src = logoAffiche;
     precedent.replaceWith(contenu);
     if (actif) contenu.querySelector(".v5-select").focus({ preventScroll: true });
-  } else vue(h("div", { class: "v5-dashboard" }, tableauHeroV5(marque, logoAffiche, rapport), contenu));
+  } else vue(h("div", { class: "v5-dashboard" }, contenu));
 
   clearTimeout(minuterieTdb);
   const actualiser = () => {
