@@ -26,3 +26,31 @@ it("rend une fiche canonique et exclut l’aperçu et les SKU retirés", async (
     expect((await sitemap()).body).not.toContain(id);
   } finally { await vitrine.close(); }
 });
+
+// PNG d'un pixel, pour les photos.
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+it("retire de la fiche une photo supprimée et n'indexe que l'organisation par défaut", async () => {
+  const b = await boutique(env);
+  const id = await b.article("MEDIA");
+  const fiche = async () => (await env.api("GET", `/marketplaces/glomari/produits/${id}?o=${b.org}`)).corps as string;
+  expect((await b.api("PUT", `/produits/${id}/photos/1`, { image: PNG })).statut).toBe(200);
+  const avec = await fiche();
+  expect(avec).toContain(`/produits/${id}/photos/1`);
+  expect(avec).toContain('"image":');
+  expect((await b.api("DELETE", `/produits/${id}/photos/1`)).statut).toBe(200);
+  const sans = await fiche();
+  expect(sans).not.toContain("/photos/");
+  expect(sans).not.toContain('"image":');
+
+  const autre = await env.app.inject(`/marketplaces/glomari/produits/${id}?o=${b.org}`);
+  expect(autre.headers["x-robots-tag"]).toBe("noindex");
+  expect(autre.body).toContain(`produits/${id}?o=${b.org}"`);
+  const vitrine = await creerServeur(env.poolApp, { ...OPTIONS, vitrines: { organisation: b.org } });
+  try {
+    const parDefaut = await vitrine.inject(`/marketplaces/glomari/produits/${id}`);
+    expect(parDefaut.statusCode).toBe(200);
+    expect(parDefaut.headers["x-robots-tag"]).toBeUndefined();
+    expect(parDefaut.body).toContain(`/marketplaces/glomari/produits/${id}"`);
+  } finally { await vitrine.close(); }
+});

@@ -19,6 +19,9 @@ export async function etapesJourney(c: Client, id: string) {
       select p.id::text, 'paiement_echoue', p.traite_le from paiements_en_ligne p join commande w on p.commande_id = w.id
       where p.statut = 'echoue' and p.traite_le is not null
       union all
+      select p.id::text || ':rembourse', 'rembourse', p.rembourse_le from paiements_en_ligne p join commande w on p.commande_id = w.id
+      where p.statut = 'rembourse' and p.rembourse_le is not null
+      union all
       select e.id::text, e.statut, e.le from etapes_colis e join commande w on w.colis_id = e.colis_id
       where e.statut in ('prepare','expedie','en_transit','arrive','en_livraison','echec','retour','livre')
       union all
