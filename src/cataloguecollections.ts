@@ -19,6 +19,8 @@ type Contenu = {
   points?: Point[];
   avantage?: { nature: typeof naturesAvantage[number]; seuilPoints: number; referenceValidation: string };
   composants?: ComposantPack[];
+  /** Pack : ce qu'il faut prévoir (prise, place, abonnement…). Passerelle : compétence visée et pack GLOMARI associé. */
+  contraintes?: string[]; competence?: string; cible?: string;
   media?: { url: string; source: string; expireLe?: string; sousTitres?: string; alt: string };
 };
 type Ligne = { id: string; revision: number; etat: string; donnees: Contenu; publication: Contenu | null };
@@ -42,6 +44,7 @@ const proprietes = {
     sku: uuid, quantite: { type: "integer", minimum: 1, maximum: 100 }, essentiel: { type: "boolean" },
     alternatives: { type: "array", maxItems: 3, uniqueItems: true, items: uuid },
   } } },
+  contraintes: { type: "array", maxItems: 6, items: texte(200) }, competence: texte(200), cible: slug,
   media: { type: "object", required: ["url", "source", "alt"], properties: {
     url: texte(500), source: texte(500), alt: texte(300), expireLe: texte(10), sousTitres: texte(500),
   } },
@@ -65,6 +68,13 @@ async function verifierContenu(c: Client, branche: string, d: Contenu) {
   if ((d.type === "pack" && (!d.budget || !d.composants?.length)) || (d.type === "passerelle" && !d.cours)) {
     throw new ErreurApi(400, "donnees_invalides");
   }
+  if ((d.contraintes && (d.type !== "pack" || d.contraintes.some((x) => !x.trim())))
+    || ((d.competence !== undefined || d.cible) && d.type !== "passerelle") || d.competence?.trim() === "") {
+    throw new ErreurApi(400, "donnees_invalides");
+  }
+  if (d.cible && !(await c.query(
+    "select 1 from catalogue_contenus where branche_id = $1 and slug = $2 and type = 'pack' and publication is not null", [branche, d.cible],
+  )).rowCount) throw new ErreurApi(409, "catalogue_preuves");
   if (d.cours && !(await c.query(`select 1 from cours c where c.id = $1 and ${coursGta}`, [d.cours])).rowCount) {
     throw new ErreurApi(409, "catalogue_preuves");
   }
@@ -107,6 +117,16 @@ function mediaPublic(d: Contenu, jour: string) {
     return { url: m.url, alt: m.alt, sousTitres: m.sousTitres };
   }
   return undefined;
+}
+
+/** Pack visé par une passerelle, seulement s'il est publié et dans sa période. */
+async function packPublie(c: Client, branche: string, slug: string) {
+  const { rows: [p] } = await c.query<{ slug: string; titre: string }>(
+    `select slug, publication->>'titre' as titre from catalogue_contenus
+     cross join (select (now() at time zone 'Africa/Douala')::date::text as jour) date_locale
+     where slug = $1 and branche_id = $2 and type = 'pack' and ${periodePublique}`, [slug, branche],
+  );
+  return p ?? null;
 }
 
 export function enregistrerContenusCatalogue(app: FastifyInstance, pool: pg.Pool, outils: Outils) {
@@ -188,7 +208,7 @@ export function enregistrerContenusCatalogue(app: FastifyInstance, pool: pg.Pool
        where slug = $1 and branche_id = $2 and type <> 'avantage' and ${periodePublique}`, [req.params.slug, b.branche],
     );
     if (!r) throw new ErreurApi(404, "introuvable");
-    const { titre, slug, type, description, budget, cours, univers, famille } = r.publication;
+    const { titre, slug, type, description, budget, cours, univers, famille, contraintes, competence } = r.publication;
       const formation = cours ? (await c.query<{ id: string; titre: string }>(`select c.id, c.titre from cours c where c.id = $1 and ${coursGta}`, [cours])).rows[0] : null;
     const media = mediaPublic(r.publication, r.jour);
     const composants = await composantsPublies(c, b.branche, r.publication.composants ?? []);
@@ -197,7 +217,9 @@ export function enregistrerContenusCatalogue(app: FastifyInstance, pool: pg.Pool
       typeof p?.sku === "string" && actifs.has(p.sku.toLowerCase()) && typeof p.libelle === "string" && p.libelle.trim()
       && Number.isFinite(p.x) && p.x >= 0 && p.x <= 100 && Number.isFinite(p.y) && p.y >= 0 && p.y <= 100,
     ).map(({ sku, libelle, x, y }) => ({ sku: sku.toLowerCase(), libelle, x, y })) : [];
-    return { titre, slug, type, description, budget, formation, univers, famille, media, composants, ...(type === "world" && { points }) };
+    const cible = type === "passerelle" && r.publication.cible ? await packPublie(c, b.branche, r.publication.cible) : null;
+    return { titre, slug, type, description, budget, formation, univers, famille, media, composants, ...(type === "world" && { points }),
+      ...(type === "pack" && { contraintes: contraintes ?? [] }), ...(type === "passerelle" && { competence: competence ?? null, cible }) };
     }, "GLOMARI");
   });
 
@@ -206,8 +228,11 @@ export function enregistrerContenusCatalogue(app: FastifyInstance, pool: pg.Pool
   }, (req, reply) => {
     reply.header("Cache-Control", "no-store");
     return parBoutique(pool, req.params.org, async (c, b) => {
-      const { rows } = await c.query<{ publication: Contenu }>(
-        `select publication from catalogue_contenus
+      // La cible d'une passerelle ne sort que si son pack est encore publié et dans sa période.
+      const { rows } = await c.query<{ publication: Contenu; cible: string | null }>(
+        `select publication, (select x.slug from catalogue_contenus x where x.branche_id = $1 and x.type = 'pack'
+           and x.slug = catalogue_contenus.publication->>'cible' and ${periodePublique}) as cible
+         from catalogue_contenus
          cross join (select (now() at time zone 'Africa/Douala')::date::text as jour) date_locale
          where branche_id = $1 and type <> 'avantage' and ($2::text is null or type = $2) and ${periodePublique}
          and ($4::text is null or publication->>'univers' = $4)
@@ -215,7 +240,9 @@ export function enregistrerContenusCatalogue(app: FastifyInstance, pool: pg.Pool
            select 1 from cours c where c.id::text = $3 and ${coursGta}
          ))) order by slug limit 60`, [b.branche, req.query.type ?? null, req.query.cours?.toLowerCase() ?? null, req.query.univers ?? null],
       );
-      return { contenus: rows.map(({ publication: { titre, slug, type, description, univers, famille } }) => ({ titre, slug, type, description, univers, famille })) };
+      return { contenus: rows.map(({ publication: { titre, slug, type, description, univers, famille, competence }, cible }) => ({
+        titre, slug, type, description, univers, famille, ...(type === "passerelle" && { competence: competence ?? null, cible }),
+      })) };
     }, "GLOMARI");
   });
 }
