@@ -135,6 +135,10 @@ h3 { font-size: 1.28rem; letter-spacing: -.02em; }
 }
 .skip:focus { transform: none; }
 
+.bandeau-essai { color: #4a3b00; background: #fdf6c3; border-bottom: 1px solid #e6d77a; padding: 6px 12px; text-align: center; font-size: .9rem; font-weight: 600; }
+.dark .bandeau-essai { color: #fdf6c3; background: #3d3a1c; border-bottom-color: #5a5530; }
+@media print { .bandeau-essai { display: none; } }
+
 .groupbar { color: #fff; background: var(--deep); font-size: .84rem; }
 .groupbar-inner { min-height: 33px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .groupbar-inner > span { color: var(--hero-soft); }

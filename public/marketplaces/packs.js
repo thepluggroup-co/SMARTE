@@ -109,6 +109,7 @@ function afficherPack(pack, demonstration = false, options = {}) {
   }));
   afficher(pack.titre, ...(demonstration ? [element("p", {}, "Démonstration · tarifs indicatifs")] : []),
     ...(pack.description ? [element("p", {}, pack.description)] : []),
+    ...(pack.contraintes?.length ? [element("p", {}, "À prévoir"), element("ul", {}, ...pack.contraintes.map((c) => element("li", {}, c)))] : []),
     ...(options.manquants ? [element("p", { role: "status" }, `${options.manquants} référence(s) indisponible(s) dans cette composition.`)] : []),
     element("label", {}, "Budget ", budget),
     element("ul", {}, ...lignes.map((l) => l.noeud)), resume, progression, element("div", { class: "actions" }, ...actions));
@@ -139,8 +140,10 @@ async function equipementsFormation(offre) {
   const q = new URLSearchParams({ cours: offre.id });
   try {
     const { contenus } = await requetePublique(adresseCollections(`?${q}`));
+    // Une passerelle mène au pack GLOMARI qu'elle vise, et rappelle la compétence travaillée.
     afficher("Équipements associés", contenus.length ? element("ul", {}, ...contenus.map((p) => element("li", {},
-      lien(p.titre, `glomari.html?${new URLSearchParams({ v3: "1", o: contexte.organisationId, pack: p.slug })}`, "button button-secondary"))))
+      lien(p.titre, `glomari.html?${new URLSearchParams({ v3: "1", o: contexte.organisationId, pack: p.cible || p.slug })}`, "button button-secondary"),
+      ...(p.competence ? [element("p", {}, p.competence)] : []))))
       : element("p", {}, "Aucun équipement associé n’est publié pour ce cours."));
   } catch {
     afficher("Équipements associés", element("p", { role: "alert" }, "La sélection GLOMARI est indisponible."));

@@ -25,4 +25,13 @@ test("ouvre une fiche depuis le relais et reprend la commande factice", async ({
 test("affiche un cours publié dans la vitrine GTA", async ({ page }) => {
   await page.goto("/marketplaces/gta.html");
   await expect(page.getByRole("heading", { name: "Premiers pas en e-commerce" })).toBeVisible();
+  await expect(page.locator(".bandeau-essai")).toHaveCount(0);
+});
+
+test("rappelle les données fictives sur les vitrines du serveur d'essai", async ({ page }) => {
+  await page.route("**/environnement", (route) => route.fulfill({ json: { essai: true } }));
+  for (const vitrine of ["glomari", "gta"]) {
+    await page.goto(`/marketplaces/${vitrine}.html`);
+    await expect(page.locator(".bandeau-essai")).toHaveText("Essai, données fictives");
+  }
 });

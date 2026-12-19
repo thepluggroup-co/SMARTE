@@ -68,6 +68,58 @@ it("utilise plusieurs paliers fractionnaires pour le TTC à l’unité", async (
   expect(v3[0].prixMinTtc).toBe(894);
 });
 
+it("filtre par lieu servi et par stock vendable, et refuse un lieu non servi", async () => {
+  const b = await boutique(env);
+  const enStock = await b.article("LIEU-STOCK", 2000);
+  const epuise = await b.article("LIEU-VIDE", 2000, 0, 0);
+  const base = `/marketplace/${b.org}/catalogue/v3/produits`;
+  const skus = async (filtre: string) => (await env.api("GET", `${base}?${filtre}`)).corps.produits.flatMap((p: { skuIds: string[] }) => p.skuIds);
+  expect(await skus(`lieu=${b.lieu}`)).toEqual(expect.arrayContaining([enStock, epuise]));
+  const disponibles = await skus(`lieu=${b.lieu}&disponible=true`);
+  expect(disponibles).toContain(enStock);
+  expect(disponibles).not.toContain(epuise);
+  expect((await env.api("GET", `${base}?disponible=true`)).statut).toBe(400);
+  const ailleurs = await env.api("GET", `${base}?lieu=${b.G}`);
+  expect([ailleurs.statut, ailleurs.corps.erreur]).toEqual([400, "lieu_invalide"]);
+});
+
+it("applique les promotions au jour de Douala et périme un curseur d'un autre jour", async () => {
+  const b = await boutique(env);
+  const finie = await b.article("PROMO-HIER", 10000);
+  const future = await b.article("PROMO-DEMAIN", 10000);
+  await b.api("POST", "/promotions", { produitId: finie, nom: "Finie hier", type: "montant", valeur: 1000, debut: jour(-2), fin: jour(-1) });
+  await b.api("POST", "/promotions", { produitId: future, nom: "Dès demain", type: "montant", valeur: 1000, debut: jour(1), fin: jour(2) });
+  const base = `/marketplace/${b.org}/catalogue/v3/produits?tri=prix_asc&limite=1`;
+  const premier = await env.api("GET", base);
+  expect(premier.corps.produits[0].prixMinTtc).toBe(10000);
+  const suivant = await env.api("GET", `${base}&curseur=${premier.corps.curseurSuivant}`);
+  expect(suivant.corps.produits[0].prixMinTtc).toBe(10000);
+  // Le curseur porte l'empreinte du jour et des filtres : après minuit à Douala, la page suivante est à recharger.
+  const ancre = JSON.parse(Buffer.from(premier.corps.curseurSuivant, "base64url").toString("utf8"));
+  const veille = Buffer.from(JSON.stringify({ ...ancre, contexte: "0".repeat(64) })).toString("base64url");
+  const perime = await env.api("GET", `${base}&curseur=${veille}`);
+  expect([perime.statut, perime.corps.erreur]).toEqual([409, "curseur_perime"]);
+  expect((await env.api("GET", `${base}&q=autre&curseur=${premier.corps.curseurSuivant}`)).statut).toBe(409);
+});
+
+it("garde un produit dont une seule variante tient dans le budget, sans la variante trop chère", async () => {
+  const b = await boutique(env);
+  const modele = (await b.api("POST", "/produits", { entiteId: b.G, code: "VAR-MOD", nom: "Climatiseur Inverter", suiviStock: false, prixVente: 0 })).corps.id;
+  const petit = await b.article("VAR-9000", 150000);
+  const grand = await b.article("VAR-18000", 260000);
+  await b.sql("update produits set parent_id = $1 where id = any($2)", [modele, [petit, grand]]);
+  const chercher = async (budget?: number) => (await env.api("GET",
+    `/marketplace/${b.org}/catalogue/v3/produits?q=climatiseur${budget ? `&prixMax=${budget}` : ""}`)).corps.produits;
+  const tous = await chercher();
+  expect(tous).toHaveLength(1);
+  expect(tous[0]).toMatchObject({ id: modele, prixMinTtc: 150000 });
+  expect(tous[0].skuIds).toEqual([petit, grand]);
+  const budget = await chercher(200000);
+  expect(budget).toHaveLength(1);
+  expect(budget[0].skuIds).toEqual([petit]);
+  expect(await chercher(100000)).toEqual([]);
+});
+
 /** Avis vérifié d'un client sur un article, comme dans avispublics.test.ts. */
 const avis = (b: Awaited<ReturnType<typeof boutique>>, produitId: string, nom: string, note: number, statut = "publie") => b.sql(
   `with t as (insert into tiers (organisation_id, type, nom, telephone, roles, branche_id) values (org_courante(), 'personne', $1, '237699000078', '{client}', $2) returning id),

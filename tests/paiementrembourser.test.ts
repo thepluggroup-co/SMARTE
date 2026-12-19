@@ -30,7 +30,7 @@ describe("paiement en ligne : tardif, en trop, ou vente à terminer", () => {
     expect(await taches(b, "Rembourser le paiement")).toHaveLength(2);
   });
 
-  it("payé après une annulation : à rembourser, motif annulée", async () => {
+  it("payé après une annulation : à rembourser, motif annulée, puis remboursé dans le suivi du client", async () => {
     const b = await boutiquePayante(env);
     const p = await b.article("TABLE", 60000, 0, 1);
     const c = await commandeMobile(env, b, p);
@@ -38,7 +38,14 @@ describe("paiement en ligne : tardif, en trop, ou vente à terminer", () => {
     const id = (await b.sql("select id from commandes_web where reference = $1", [c.reference])).rows[0]!.id;
     expect((await b.api("POST", `/commandes-web/${id}/annuler`, { motif: "Client injoignable" })).statut).toBe(200);
     expect((await reussi(b, await referencePaiement(b, c.reference), c.total_ttc)).corps.statut).toBe("a_rembourser");
-    expect((await b.sql("select motif from paiements_en_ligne")).rows[0]!.motif).toBe("annulee");
+    const { rows: [paiement] } = await b.sql("select id, motif from paiements_en_ligne");
+    expect(paiement!.motif).toBe("annulee");
+    const etapes = async () => (await env.api("GET", `/marketplace/${b.org}/commandes/${c.reference}?jeton=${c.jeton}&journey=1`))
+      .corps.etapes.map((e: { statut: string }) => e.statut);
+    expect(await etapes()).toContain("a_rembourser");
+    expect(await etapes()).not.toContain("rembourse");
+    expect((await b.api("POST", `/paiements-en-ligne/${paiement!.id}/remboursement`, { referenceOperateur: "OM-REMB-1" })).statut).toBe(200);
+    expect((await etapes()).slice(-1)).toEqual(["rembourse"]);
   });
 
   it("P8 : un second paiement réussi pour une commande déjà facturée est à rembourser, sans seconde facture", async () => {
